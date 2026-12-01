@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { ArrowDown, ArrowUp, Image, Plus, Star, Tags, Trash2, Video, X } from "../Icons";
 import type { ContentAsset } from "../../types/content";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
-import { MediaThumb } from "./MediaAsset";
+import { Button } from "../Button";
+import { ArrowDown, ArrowUp, Image, Plus, Star, Tags, Trash2, Video, X } from "../Icons";
+import { TextInput } from "../TextInput";
 import { MarkdownPreview } from "./MarkdownPreview";
+import { MediaThumb } from "./MediaAsset";
 
 const ACCEPT_IMAGE = "image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
 const ACCEPT_VIDEO = "video/mp4,video/quicktime,video/webm";
@@ -170,92 +172,90 @@ export function ContentEditor({ preview }: { preview: boolean }) {
     <div className="h-full w-full overflow-y-auto bg-surface">
       {fileInputs}
 
-      {/* Unified Single-Column Editorial Canvas */}
-      <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col px-8 py-7">
-        {/* Subtle inline action strip above title (Notion/Ghost style) */}
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-[11.5px] text-ink-muted">
-          <button
-            type="button"
+      <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col px-8 py-6">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => coverInput.current?.click()}
             disabled={Boolean(busy)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-subtle hover:text-ink disabled:opacity-50"
           >
-            <Star size={11} />
+            <Star size={12} />
             {busy === "cover" ? "导入中..." : editor.cover ? "更换封面" : "添加封面"}
-          </button>
+          </Button>
 
           {(editor.kind === "imageText" || isArticleKind) && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => imageInput.current?.click()}
               disabled={Boolean(busy)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-subtle hover:text-ink disabled:opacity-50"
             >
-              <Image size={11} />
+              <Image size={12} />
               {busy === "image" ? "导入中..." : "添加图片"}
-            </button>
+            </Button>
           )}
 
           {(editor.kind === "video" || isArticleKind) && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => videoInput.current?.click()}
               disabled={Boolean(busy) || (editor.kind === "video" && Boolean(video))}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-subtle hover:text-ink disabled:opacity-50"
             >
-              <Video size={11} />
+              <Video size={12} />
               {busy === "video" ? "导入中..." : video ? "已导入视频" : "导入视频"}
-            </button>
+            </Button>
           )}
 
           {editor.source && (
-            <span className="ml-auto rounded-xs border border-sky-border bg-sky-bg px-1.5 py-px font-mono text-[10px] text-sky-text">
+            <span className="ml-auto text-xs text-ink-muted">
               派生自 {editor.source.contentId.slice(0, 8)}
             </span>
           )}
         </div>
 
-        {/* Cover Banner (only takes space when a cover image is actually set) */}
+        {/* Cover Banner */}
         {editor.cover && (
-          <div className="group relative mb-5 overflow-hidden rounded-md border border-line bg-subtle">
+          <div className="group relative mb-4 overflow-hidden border border-line bg-subtle">
             <MediaThumb
               source={{ kind: "content", packageId: editor.id }}
               asset={editor.cover}
               className="max-h-[220px] w-full object-cover"
             />
-            <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
-              <button
-                type="button"
+            <div className="absolute right-2 bottom-2 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => coverInput.current?.click()}
-                className="cursor-pointer rounded-sm bg-black/70 px-2 py-1 text-[10.5px] font-medium text-white backdrop-blur-xs hover:bg-black/85"
               >
                 更换封面
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={() => updateEditor({ cover: null })}
                 aria-label="清除封面"
-                className="grid h-6 w-6 cursor-pointer place-items-center rounded-sm bg-black/70 text-white backdrop-blur-xs hover:bg-coral-text"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm bg-black/75 text-white hover:bg-black"
               >
-                <X size={11} />
+                <X size={12} />
               </button>
             </div>
           </div>
         )}
 
-        {/* Borderless Document Title */}
+        {/* Title */}
         <input
           value={editor.title}
           onChange={(event) => updateEditor({ title: event.target.value })}
           aria-label="内容标题"
           placeholder="无标题内容..."
-          className="w-full border-0 bg-transparent text-[26px] leading-tight font-semibold tracking-[-0.025em] text-ink placeholder:text-ink-faint focus:outline-none"
+          className="w-full border-0 bg-transparent text-lg font-semibold text-ink placeholder:text-ink-faint focus:outline-none"
         />
 
-        {/* Quiet Inline Metadata Row (No Nested Cards) */}
-        <div className="mt-3 flex flex-col gap-2 border-b border-line pb-4 sm:flex-row sm:items-center sm:gap-5">
+        {/* Inline Metadata Row */}
+        <div className="mt-3 flex flex-col gap-2 border-b border-line pb-4 sm:flex-row sm:items-center sm:gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
-            <Tags size={12} className="shrink-0 text-ink-faint" />
+            <Tags size={13} className="shrink-0 text-ink-faint" />
             <input
               value={editor.tags.join(", ")}
               onChange={(event) =>
@@ -267,13 +267,13 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                 })
               }
               placeholder="添加标签（逗号分隔，如 Rust, 本地优先）"
-              className="min-w-0 flex-1 bg-transparent text-[12px] text-ink-secondary placeholder:text-ink-faint focus:text-ink focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-xs text-ink-secondary placeholder:text-ink-faint focus:text-ink focus:outline-none"
             />
           </div>
 
           {isArticleKind && (
-            <div className="flex min-w-0 flex-[1.3] items-center gap-2 border-t border-line/60 pt-2 text-xs sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
-              <label htmlFor="article-summary" className="shrink-0 text-[11px] text-ink-muted">
+            <div className="flex min-w-0 flex-[1.3] items-center gap-2 border-t border-line pt-2 text-xs sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+              <label htmlFor="article-summary" className="shrink-0 text-xs text-ink-muted">
                 摘要
               </label>
               <input
@@ -281,41 +281,41 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                 value={editor.summary}
                 onChange={(event) => updateEditor({ summary: event.target.value })}
                 placeholder="一句话摘要（用于平台稿与预览）"
-                className="min-w-0 flex-1 bg-transparent text-[12px] text-ink-secondary placeholder:text-ink-faint focus:text-ink focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-xs text-ink-secondary placeholder:text-ink-faint focus:text-ink focus:outline-none"
               />
             </div>
           )}
         </div>
 
-        {/* Mode-Specific Body — All in One Calm Flow */}
-        <div className="mt-5 flex min-h-0 flex-1 flex-col">
-          {/* Video Mode */}
+        {/* Mode-Specific Body */}
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
           {editor.kind === "video" && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div>
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-medium text-ink">主视频</span>
                   {video ? (
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-[11px] text-ink-muted">
+                    <div className="flex items-center gap-3">
+                      <span className="text-ink-muted">
                         {video.originalName}
                         {video.byteSize ? ` · ${formatByteSize(video.byteSize)}` : ""}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-err"
                         onClick={() => removeMedia(video.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-ink-muted transition-colors hover:bg-coral-bg hover:text-coral-text"
                       >
-                        <Trash2 size={11} /> 移除
-                      </button>
+                        <Trash2 size={12} /> 移除
+                      </Button>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-ink-muted">MP4 / MOV / WebM</span>
+                    <span className="text-ink-muted">MP4 / MOV / WebM</span>
                   )}
                 </div>
 
                 {video ? (
-                  <div className="overflow-hidden rounded-md border border-line bg-black">
+                  <div className="overflow-hidden border border-line bg-black">
                     <MediaThumb
                       source={{ kind: "content", packageId: editor.id }}
                       asset={video}
@@ -324,18 +324,17 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                     />
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => videoInput.current?.click()}
-                    disabled={Boolean(busy)}
-                    className="flex h-48 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong bg-canvas/60 text-center transition-colors hover:border-accent hover:bg-accent-soft/20 disabled:opacity-50"
-                  >
-                    <Video size={20} className="text-ink-muted" />
-                    <strong className="text-xs font-medium text-ink">点击导入主视频</strong>
-                    <span className="text-[11px] text-ink-muted">
-                      视频主稿不要求 Markdown 正文
-                    </span>
-                  </button>
+                  <div className="flex items-center justify-between border-y border-line py-6">
+                    <span className="text-sm text-ink-muted">尚未导入视频文件</span>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => videoInput.current?.click()}
+                      disabled={Boolean(busy)}
+                    >
+                      点击导入主视频
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -344,9 +343,7 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                   <label htmlFor="video-summary" className="text-xs font-medium text-ink">
                     视频简介与章节
                   </label>
-                  <span className="font-mono text-[10.5px] text-ink-muted">
-                    {editor.summary.length} 字
-                  </span>
+                  <span className="text-xs text-ink-muted">{editor.summary.length} 字</span>
                 </div>
                 <textarea
                   id="video-summary"
@@ -354,34 +351,32 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                   value={editor.summary}
                   onChange={(event) => updateEditor({ summary: event.target.value })}
                   placeholder="填写视频简介、章节时间轴或发布说明..."
-                  className="w-full resize-y bg-transparent text-[13.5px] leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
+                  className="w-full resize-y bg-transparent text-editor leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
                 />
               </div>
             </div>
           )}
 
-          {/* ImageText Mode */}
           {editor.kind === "imageText" && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div>
-                <div className="mb-2.5 flex items-center justify-between text-xs">
+                <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-medium text-ink">图集图片（{images.length} 张）</span>
-                  <span className="text-[11px] text-ink-muted">拖拽或使用箭头调整顺序</span>
+                  <span className="text-ink-muted">拖拽或使用箭头调整顺序</span>
                 </div>
 
                 {images.length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => imageInput.current?.click()}
-                    disabled={Boolean(busy)}
-                    className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line-strong bg-canvas/60 text-center transition-colors hover:border-accent hover:bg-accent-soft/20"
-                  >
-                    <Image size={18} className="text-ink-muted" />
-                    <strong className="text-xs font-medium text-ink">点击添加图集图片</strong>
-                    <span className="text-[11px] text-ink-muted">
-                      支持多选导入 PNG / JPG / WebP
-                    </span>
-                  </button>
+                  <div className="flex items-center justify-between border-y border-line py-6">
+                    <span className="text-sm text-ink-muted">尚未添加图片（支持 PNG / JPG / WebP）</span>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => imageInput.current?.click()}
+                      disabled={Boolean(busy)}
+                    >
+                      添加图集图片
+                    </Button>
+                  </div>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {images.map((asset, index) => (
@@ -396,71 +391,68 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                           if (dragAssetId.current) reorderMedia(dragAssetId.current, asset.id);
                           dragAssetId.current = "";
                         }}
-                        className={`rounded-md border bg-canvas/50 p-2 transition-colors ${
+                        className={`border bg-canvas/50 p-2 transition-colors ${
                           editor.cover?.id === asset.id
                             ? "border-accent"
                             : "border-line hover:border-line-strong"
                         }`}
                       >
-                        <div className="relative overflow-hidden rounded-sm">
+                        <div className="relative overflow-hidden">
                           <MediaThumb
                             source={{ kind: "content", packageId: editor.id }}
                             asset={asset}
                             className="h-28 w-full object-cover"
                           />
-                          <span className="absolute top-1.5 left-1.5 rounded-xs bg-black/70 px-1.5 py-px font-mono text-[9.5px] text-white">
+                          <span className="absolute top-1 left-1 rounded-sm bg-black/75 px-2 py-0 text-xs text-white">
                             {index + 1}
                           </span>
                           {editor.cover?.id === asset.id && (
-                            <span className="absolute top-1.5 right-1.5 rounded-xs bg-accent px-1.5 py-px text-[9.5px] font-medium text-accent-on">
+                            <span className="absolute top-1 right-1 rounded-sm bg-accent px-2 py-0 text-xs font-medium text-accent-on">
                               封面
                             </span>
                           )}
                         </div>
-                        <input
+                        <TextInput
+                          size="sm"
                           value={asset.caption}
                           onChange={(event) =>
                             updateMedia(asset.id, { caption: event.target.value })
                           }
                           placeholder="图片说明..."
-                          className="mt-2 w-full rounded-sm border border-line bg-surface px-2 py-1 text-[11px] text-ink outline-none focus:border-accent"
+                          className="mt-2 w-full"
                         />
-                        <div className="mt-1.5 flex items-center justify-between">
+                        <div className="mt-2 flex items-center justify-between">
                           <div className="flex gap-1">
                             <button
                               type="button"
                               aria-label="上移图片"
                               disabled={index === 0}
                               onClick={() => moveMedia(asset.id, -1)}
-                              className="grid h-6 w-6 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-ink disabled:opacity-30"
+                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-ink disabled:opacity-30"
                             >
-                              <ArrowUp size={9} />
+                              <ArrowUp size={12} />
                             </button>
                             <button
                               type="button"
                               aria-label="下移图片"
                               disabled={index === images.length - 1}
                               onClick={() => moveMedia(asset.id, 1)}
-                              className="grid h-6 w-6 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-ink disabled:opacity-30"
+                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-ink disabled:opacity-30"
                             >
-                              <ArrowDown size={9} />
+                              <ArrowDown size={12} />
                             </button>
                           </div>
                           <div className="flex gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setCover(asset)}
-                              className="cursor-pointer rounded-sm border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary hover:border-line-strong hover:text-ink"
-                            >
+                            <Button variant="secondary" size="sm" onClick={() => setCover(asset)}>
                               设为封面
-                            </button>
+                            </Button>
                             <button
                               type="button"
                               aria-label="删除图片"
                               onClick={() => removeMedia(asset.id)}
-                              className="grid h-6 w-6 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:border-coral-border hover:bg-coral-bg hover:text-coral-text"
+                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-err"
                             >
-                              <Trash2 size={9} />
+                              <Trash2 size={12} />
                             </button>
                           </div>
                         </div>
@@ -475,68 +467,66 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                   <label htmlFor="imagetext-summary" className="text-xs font-medium text-ink">
                     短文案
                   </label>
-                  <span className="font-mono text-[10.5px] text-ink-muted">
-                    {editor.summary.length} 字
-                  </span>
+                  <span className="text-xs text-ink-muted">{editor.summary.length} 字</span>
                 </div>
                 <textarea
                   id="imagetext-summary"
                   rows={8}
                   value={editor.summary}
                   onChange={(event) => updateEditor({ summary: event.target.value })}
-                  placeholder="输入图文短文案；逐图说明可在上方图片卡片中维护..."
-                  className="w-full resize-y bg-transparent text-[13.5px] leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
+                  placeholder="输入图文短文案..."
+                  className="w-full resize-y bg-transparent text-editor leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
                 />
               </div>
             </div>
           )}
 
-          {/* Article / ImageArticle Mode */}
           {isArticleKind && (
             <div className="relative flex min-h-0 flex-1 flex-col">
-              {/* Compact Horizontal Inline Media Strip (Only shown when imageArticle has images) */}
               {editor.kind === "imageArticle" && images.length > 0 && (
-                <div className="mb-4 rounded-md border border-line bg-subtle/50 p-2.5">
-                  <div className="mb-2 flex items-center justify-between text-[11px] text-ink-muted">
+                <div className="mb-4 border border-line bg-subtle/50 p-3">
+                  <div className="mb-2 flex items-center justify-between text-xs text-ink-muted">
                     <span className="font-medium text-ink-secondary">
                       内联图片素材 ({images.length})
                     </span>
                     <span>点击可插入正文光标处</span>
                   </div>
-                  <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  <div className="flex gap-2 overflow-x-auto pb-1">
                     {images.map((asset) => (
                       <div
                         key={asset.id}
-                        className="flex w-44 shrink-0 flex-col rounded-sm border border-line bg-surface p-1.5"
+                        className="flex w-44 shrink-0 flex-col border border-line bg-surface p-2"
                       >
                         <MediaThumb
                           source={{ kind: "content", packageId: editor.id }}
                           asset={asset}
-                          className="h-18 w-full rounded-xs object-cover"
+                          className="h-20 w-full object-cover"
                         />
-                        <input
+                        <TextInput
+                          size="sm"
                           value={asset.caption}
                           onChange={(event) =>
                             updateMedia(asset.id, { caption: event.target.value })
                           }
                           placeholder="图片说明"
-                          className="mt-1.5 w-full rounded-xs border border-line bg-canvas px-1.5 py-0.5 text-[10.5px] text-ink outline-none focus:border-accent"
+                          className="mt-2 w-full"
                         />
-                        <div className="mt-1.5 flex items-center gap-1">
-                          <button
-                            type="button"
+                        <div className="mt-2 flex items-center gap-1">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="flex-1"
                             onClick={() => insertMediaReference(asset)}
-                            className="flex-1 cursor-pointer rounded-xs bg-subtle py-0.5 text-[10.5px] font-medium text-ink-secondary transition-colors hover:bg-accent-soft hover:text-accent-deep"
                           >
                             插入正文
-                          </button>
+                          </Button>
                           <button
                             type="button"
                             aria-label="删除图片"
                             onClick={() => removeMedia(asset.id)}
-                            className="grid h-5 w-5 cursor-pointer place-items-center rounded-xs text-ink-muted hover:bg-coral-bg hover:text-coral-text"
+                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted hover:text-err"
                           >
-                            <Trash2 size={9} />
+                            <Trash2 size={12} />
                           </button>
                         </div>
                       </div>
@@ -563,15 +553,13 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                   aria-label="Markdown 正文"
                   spellCheck={false}
                   placeholder="开始写作 Markdown 正文；输入 / 可唤起块级命令..."
-                  className="min-h-[460px] w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13.5px] leading-[1.85] text-ink placeholder:text-ink-faint focus:outline-none"
+                  className="min-h-[460px] w-full flex-1 resize-none border-0 bg-transparent text-editor leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
                 />
               )}
 
               {slashOpen && !preview && (
-                <div className="absolute top-2 right-0 z-20 w-48 overflow-hidden rounded-md border border-line-strong bg-surface p-1 shadow-lg">
-                  <div className="px-2 py-1 text-[10px] font-medium text-ink-muted">
-                    快捷块级命令
-                  </div>
+                <div className="absolute top-2 right-0 z-20 w-48 border border-line-strong bg-surface p-1 shadow-overlay">
+                  <div className="px-2 py-1 text-xs font-medium text-ink-muted">快捷块级命令</div>
                   {[
                     ["二级标题", "## 标题\n"],
                     ["引用块", "> 引用内容\n"],
@@ -582,10 +570,10 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                       key={label}
                       type="button"
                       onClick={() => insertSlash(snippet)}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-left text-xs text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+                      className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-xs text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
                     >
                       {label}
-                      <Plus size={10} />
+                      <Plus size={12} />
                     </button>
                   ))}
                 </div>

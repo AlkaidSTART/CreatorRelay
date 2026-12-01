@@ -1,15 +1,46 @@
 @import "tailwindcss";
 
-@theme inline {
-  /* Architectural precision border-radius scale (replaces oversized default radii) */
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 5px;
-  --radius-xl: 6px;
-  --radius-2xl: 8px;
-  --radius-3xl: 10px;
+@theme {
+  /* Strict typography scale: 12 (meta), 13 (body/controls), 15 (group heading), 20 (page title), 16 (editor) */
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 1.5;
+  --text-sm: 13px;
+  --text-sm--line-height: 1.5;
+  --text-md: 15px;
+  --text-md--line-height: 1.5;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.5;
+  --text-editor: 16px;
+  --text-editor--line-height: 1.75;
 
+  /* Weights: 400 / 500, 600 only for page title */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* No custom letter-spacing */
+  --tracking-*: initial;
+
+  /* Line heights: 1.5 UI, 1.75 long-form */
+  --leading-*: initial;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.75;
+
+  /* Radii: 4px controls, 0px containers, full for 6px status dots */
+  --radius-*: initial;
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-full: 9999px;
+
+  /* Shadows only for overlays; no backdrop-blur */
+  --shadow-*: initial;
+  --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.08);
+  --blur-*: initial;
+}
+
+@theme inline {
   --color-canvas: var(--bg-canvas);
   --color-sidebar: var(--bg-sidebar);
   --color-surface: var(--bg-surface);
@@ -28,29 +59,57 @@
   --color-accent-border: var(--accent-border);
   --color-accent-deep: var(--accent-deep);
   --color-accent-on: var(--accent-on);
-  --color-rose-bg: var(--macaron-rose-bg);
-  --color-rose-border: var(--macaron-rose-border);
-  --color-rose-text: var(--macaron-rose-text);
-  --color-mint-bg: var(--macaron-mint-bg);
-  --color-mint-border: var(--macaron-mint-border);
-  --color-mint-text: var(--macaron-mint-text);
-  --color-lemon-bg: var(--macaron-lemon-bg);
-  --color-lemon-border: var(--macaron-lemon-border);
-  --color-lemon-text: var(--macaron-lemon-text);
-  --color-sky-bg: var(--macaron-sky-bg);
-  --color-sky-border: var(--macaron-sky-border);
-  --color-sky-text: var(--macaron-sky-text);
-  --color-coral-bg: var(--macaron-coral-bg);
-  --color-coral-border: var(--macaron-coral-border);
-  --color-coral-text: var(--macaron-coral-text);
+
+  /* 3 status colors: ok, warn, err */
+  --color-ok: var(--status-ok);
+  --color-warn: var(--status-warn);
+  --color-err: var(--status-err);
+
   --color-toast-bg: var(--toast-bg);
   --color-toast-ink: var(--toast-ink);
 }
 
 /* =========================================================
-   Theme 1 (Default): Studio Slate · 石墨靛蓝
+   Theme 1 (Default): 暖石素纸
    ========================================================= */
 :root,
+[data-theme="peach"] {
+  --bg-canvas: #f8f6f3;
+  --bg-sidebar: #f1eee9;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #fcfbfa;
+  --bg-subtle: #f3f0eb;
+  --bg-hover: #e9e4dd;
+  --border-hairline: #e4ded7;
+  --border-strong: #d1c9c0;
+
+  --ink-primary: #1f1b18;
+  --ink-secondary: #574f49;
+  --ink-muted: #7c736c;
+  --ink-faint: #afa69e;
+
+  --accent-primary: #b44c37;
+  --accent-primary-hover: #9b3e2b;
+  --accent-soft: #fbf0ed;
+  --accent-border: #eec9c0;
+  --accent-deep: #803020;
+  --accent-on: #ffffff;
+  --selection-bg: #f4dcd6;
+  --scrollbar-thumb: #d4cbc2;
+  --scrollbar-thumb-hover: #b5aa9f;
+  --toast-bg: #1f1b18;
+  --toast-ink: #faf8f5;
+
+  --status-ok: #166534;
+  --status-warn: #92400e;
+  --status-err: #991b1b;
+
+  color-scheme: light;
+}
+
+/* =========================================================
+   Theme 2: 石墨靛蓝
+   ========================================================= */
 [data-theme="taro"] {
   --bg-canvas: #f7f7f8;
   --bg-sidebar: #f1f1f3;
@@ -78,31 +137,15 @@
   --toast-bg: #18181b;
   --toast-ink: #fafafa;
 
-  --macaron-rose-bg: #fdf2f4;
-  --macaron-rose-border: #f5ccd4;
-  --macaron-rose-text: #9f1239;
-
-  --macaron-mint-bg: #ecfdf5;
-  --macaron-mint-border: #a7f3d0;
-  --macaron-mint-text: #065f46;
-
-  --macaron-lemon-bg: #fffbeb;
-  --macaron-lemon-border: #fde68a;
-  --macaron-lemon-text: #92400e;
-
-  --macaron-sky-bg: #f0f9ff;
-  --macaron-sky-border: #bae6fd;
-  --macaron-sky-text: #075985;
-
-  --macaron-coral-bg: #fef2f2;
-  --macaron-coral-border: #fecaca;
-  --macaron-coral-text: #991b1b;
+  --status-ok: #166534;
+  --status-warn: #92400e;
+  --status-err: #991b1b;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 2: Pine Studio · 松烟墨绿
+   Theme 3: 松烟墨绿
    ========================================================= */
 [data-theme="matcha"] {
   --bg-canvas: #f6f8f7;
@@ -131,84 +174,15 @@
   --toast-bg: #17211c;
   --toast-ink: #f8faf9;
 
-  --macaron-rose-bg: #fdf2f4;
-  --macaron-rose-border: #f3cdd4;
-  --macaron-rose-text: #9f1239;
-
-  --macaron-mint-bg: #ecfdf5;
-  --macaron-mint-border: #a7f3d0;
-  --macaron-mint-text: #065f46;
-
-  --macaron-lemon-bg: #fffbeb;
-  --macaron-lemon-border: #fde68a;
-  --macaron-lemon-text: #92400e;
-
-  --macaron-sky-bg: #f0f9ff;
-  --macaron-sky-border: #bae6fd;
-  --macaron-sky-text: #075985;
-
-  --macaron-coral-bg: #fef2f2;
-  --macaron-coral-border: #fecaca;
-  --macaron-coral-text: #991b1b;
+  --status-ok: #166534;
+  --status-warn: #92400e;
+  --status-err: #991b1b;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 3: Editorial Paper · 暖石素纸
-   ========================================================= */
-[data-theme="peach"] {
-  --bg-canvas: #f8f6f3;
-  --bg-sidebar: #f1eee9;
-  --bg-surface: #ffffff;
-  --bg-surface-soft: #fcfbfa;
-  --bg-subtle: #f3f0eb;
-  --bg-hover: #e9e4dd;
-  --border-hairline: #e4ded7;
-  --border-strong: #d1c9c0;
-
-  --ink-primary: #1f1b18;
-  --ink-secondary: #574f49;
-  --ink-muted: #7c736c;
-  --ink-faint: #afa69e;
-
-  --accent-primary: #b44c37;
-  --accent-primary-hover: #9b3e2b;
-  --accent-soft: #fbf0ed;
-  --accent-border: #eec9c0;
-  --accent-deep: #803020;
-  --accent-on: #ffffff;
-  --selection-bg: #f4dcd6;
-  --scrollbar-thumb: #d4cbc2;
-  --scrollbar-thumb-hover: #b5aa9f;
-  --toast-bg: #1f1b18;
-  --toast-ink: #faf8f5;
-
-  --macaron-rose-bg: #fdf2f4;
-  --macaron-rose-border: #f4cdd4;
-  --macaron-rose-text: #9f1239;
-
-  --macaron-mint-bg: #ecfdf5;
-  --macaron-mint-border: #a7f3d0;
-  --macaron-mint-text: #065f46;
-
-  --macaron-lemon-bg: #fffbeb;
-  --macaron-lemon-border: #fde68a;
-  --macaron-lemon-text: #92400e;
-
-  --macaron-sky-bg: #f0f9ff;
-  --macaron-sky-border: #bae6fd;
-  --macaron-sky-text: #075985;
-
-  --macaron-coral-bg: #fef2f2;
-  --macaron-coral-border: #fecaca;
-  --macaron-coral-text: #991b1b;
-
-  color-scheme: light;
-}
-
-/* =========================================================
-   Theme 4: Nordic Blue · 极地钴蓝
+   Theme 4: 极地钴蓝
    ========================================================= */
 [data-theme="seasalt"] {
   --bg-canvas: #f6f8fb;
@@ -237,31 +211,15 @@
   --toast-bg: #0f172a;
   --toast-ink: #f8fafc;
 
-  --macaron-rose-bg: #fdf2f4;
-  --macaron-rose-border: #f3cdd6;
-  --macaron-rose-text: #9f1239;
-
-  --macaron-mint-bg: #ecfdf5;
-  --macaron-mint-border: #a7f3d0;
-  --macaron-mint-text: #065f46;
-
-  --macaron-lemon-bg: #fffbeb;
-  --macaron-lemon-border: #fde68a;
-  --macaron-lemon-text: #92400e;
-
-  --macaron-sky-bg: #f0f9ff;
-  --macaron-sky-border: #bae6fd;
-  --macaron-sky-text: #075985;
-
-  --macaron-coral-bg: #fef2f2;
-  --macaron-coral-border: #fecaca;
-  --macaron-coral-text: #991b1b;
+  --status-ok: #166534;
+  --status-warn: #92400e;
+  --status-err: #991b1b;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 5: Obsidian Dark · 深空石墨
+   Theme 5: 深空石墨
    ========================================================= */
 [data-theme="espresso"] {
   --bg-canvas: #0f1012;
@@ -290,25 +248,9 @@
   --toast-bg: #ededef;
   --toast-ink: #0f1012;
 
-  --macaron-rose-bg: #2e1920;
-  --macaron-rose-border: #522936;
-  --macaron-rose-text: #fda4af;
-
-  --macaron-mint-bg: #112a21;
-  --macaron-mint-border: #1d4d3c;
-  --macaron-mint-text: #6ee7b7;
-
-  --macaron-lemon-bg: #2d2312;
-  --macaron-lemon-border: #54401e;
-  --macaron-lemon-text: #fcd34d;
-
-  --macaron-sky-bg: #122436;
-  --macaron-sky-border: #1e4060;
-  --macaron-sky-text: #7dd3fc;
-
-  --macaron-coral-bg: #2f171a;
-  --macaron-coral-border: #59272d;
-  --macaron-coral-text: #fca5a5;
+  --status-ok: #6ee7b7;
+  --status-warn: #fcd34d;
+  --status-err: #fca5a5;
 
   color-scheme: dark;
 }

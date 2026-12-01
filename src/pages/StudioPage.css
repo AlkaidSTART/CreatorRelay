@@ -1,21 +1,8 @@
-/* Co-located Markdown preview typography for StudioPage */
-.studio-onboarding-stage {
-  background-color: var(--bg-canvas);
-}
-
-.studio-onboarding-preview {
-  background-color: var(--bg-subtle);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--border-strong) 55%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 16px 16px;
-}
-
+/* Co-located Markdown preview typography for Studio */
 .studio-markdown-preview {
   color: var(--ink-primary);
-  font-size: 15px;
-  line-height: 1.8;
+  font-size: 16px;
+  line-height: 1.75;
 }
 
 .studio-markdown-preview h1,
@@ -23,41 +10,39 @@
 .studio-markdown-preview h3 {
   color: var(--ink-primary);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .studio-markdown-preview h1 {
-  margin: 0 0 18px;
-  font-size: 26px;
+  margin: 0 0 16px;
+  font-size: 20px;
 }
 
 .studio-markdown-preview h2 {
-  margin: 28px 0 12px;
-  padding-bottom: 6px;
+  margin: 24px 0 12px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border-hairline);
-  font-size: 19px;
+  font-size: 16px;
 }
 
 .studio-markdown-preview h3 {
-  margin: 22px 0 8px;
-  font-size: 15.5px;
+  margin: 16px 0 8px;
+  font-size: 15px;
 }
 
 .studio-markdown-preview p {
-  margin: 0 0 15px;
+  margin: 0 0 16px;
 }
 
 .studio-markdown-preview strong {
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .studio-markdown-preview blockquote {
-  margin: 18px 0;
-  padding: 6px 0 6px 14px;
+  margin: 16px 0;
+  padding: 8px 0 8px 16px;
   border-left: 2px solid var(--accent-primary);
-  border-radius: 0 4px 4px 0;
   background: var(--bg-subtle);
   color: var(--ink-secondary);
 }
@@ -65,7 +50,7 @@
 .studio-markdown-preview ul,
 .studio-markdown-preview ol {
   margin: 0 0 16px;
-  padding-left: 22px;
+  padding-left: 24px;
 }
 
 .studio-markdown-preview ul {
@@ -81,23 +66,22 @@
 }
 
 .studio-markdown-preview code {
-  border-radius: 3px;
-  padding: 1.5px 5px;
+  border-radius: 4px;
+  padding: 2px 4px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-subtle);
   color: var(--ink-primary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 0.85em;
+  font-size: 13px;
 }
 
 .studio-markdown-preview pre {
   overflow-x: auto;
   margin: 16px 0;
-  padding: 14px 16px;
+  padding: 16px;
   border: 1px solid var(--border-hairline);
-  border-radius: 6px;
   background: var(--bg-subtle);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .studio-markdown-preview pre code {
@@ -124,5 +108,5 @@
 .studio-markdown-preview th {
   background: var(--bg-subtle);
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 500;
 }

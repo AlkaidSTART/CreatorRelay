@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { AlertTriangle, ArrowRight, Check, ChevronRight, Save, Sparkles } from "../Icons";
+import { useOperationsStore } from "../../stores/operationsStore";
 import { usePlatformStore } from "../../stores/platformStore";
 import { usePluginStore } from "../../stores/pluginStore";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
-import { useOperationsStore } from "../../stores/operationsStore";
-import { buildDraftTargets } from "../../utils/contentTargets";
 import { evaluateContentChecks } from "../../utils/contentChecks";
+import { buildDraftTargets } from "../../utils/contentTargets";
 import { formatRelativeTime } from "../../utils/format";
+import { Button } from "../Button";
+import { AlertTriangle, ChevronRight } from "../Icons";
+import { StatusText } from "../StatusText";
+import { TextInput } from "../TextInput";
 import { MediaThumb } from "./MediaAsset";
 
 export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void }) {
@@ -98,7 +101,7 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
       scheduledAt: null,
     });
     if (tasks.length > 0) {
-      showToast(`已为 ${draftEditor.platformName} 创建发布任务，请预览最终内容包后确认`);
+      showToast(`已为 ${draftEditor.platformName} 创建发布任务`);
       navigate("/publishing");
     }
   }
@@ -118,47 +121,42 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
     );
     return (
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+        <div className="flex items-center justify-between border-b border-line px-3 py-2">
           <button
             type="button"
             onClick={() => setDetailOpen(false)}
-            className="text-[11px] font-medium text-ink-muted hover:text-ink"
+            className="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink"
           >
-            ← 返回目标列表
+            ← 返回列表
           </button>
-          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] text-accent-deep">
-            独立平台稿
-          </span>
+          <span className="text-xs text-ink-muted">独立平台稿</span>
         </div>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <strong className="text-xs text-ink">{draftEditor.platformName}</strong>
-              <span className="text-[10px] text-ink-muted">{draftEditor.accountAlias}</span>
+              <span className="text-sm font-medium text-ink">{draftEditor.platformName}</span>
+              <span className="text-xs text-ink-muted">{draftEditor.accountAlias}</span>
             </div>
-            <p className="mt-0.5 text-[10px] text-ink-muted">
+            <p className="mt-1 text-xs text-ink-muted">
               生成于 {formatRelativeTime(draftEditor.generatedAt)}
             </p>
           </div>
 
           {draftEditor.sourceChanged && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-950">
-              <div className="flex items-center gap-1.5 font-medium">
-                <AlertTriangle size={12} /> 源内容已变化
-              </div>
-              <p className="mt-1 leading-relaxed">
-                当前平台稿基于旧版本生成。手动修改已保留，不会自动覆盖。
-              </p>
-              <div className="mt-2 flex gap-1.5">
-                <button
-                  type="button"
+            <div className="space-y-2 border-y border-line py-3">
+              <StatusText tone="warn">源内容已变化，当前保留手动修改</StatusText>
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => void acknowledgeDraftSource(draftEditor.id)}
-                  className="rounded border border-amber-400 bg-white px-2 py-1 text-[10px] font-medium"
                 >
                   保留当前平台稿
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     if (
                       draftEditor.manuallyEdited &&
@@ -168,59 +166,66 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
                     }
                     void regenerateDraft(draftEditor.id);
                   }}
-                  className="rounded bg-amber-200 px-2 py-1 text-[10px] font-medium"
                 >
-                  重新按主稿生成
-                </button>
+                  重新生成
+                </Button>
               </div>
             </div>
           )}
 
-          {draftError && (
-            <p className="rounded-lg bg-coral-bg px-2.5 py-2 text-[10.5px] text-coral-text">
-              {draftError}
-            </p>
-          )}
+          {draftError && <p className="text-xs text-err">{draftError}</p>}
 
-          <label className="block text-[11px] text-ink-muted">
-            平台稿标题
-            <input
+          <div>
+            <label htmlFor="draft-title" className="mb-1 block text-xs text-ink-muted">
+              平台稿标题
+            </label>
+            <TextInput
+              id="draft-title"
+              size="sm"
               value={draftEditor.title}
               onChange={(event) => updateDraftEditor({ title: event.target.value })}
-              className="mt-1 w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink outline-none focus:border-accent"
+              className="w-full"
             />
-          </label>
-          <label className="block text-[11px] text-ink-muted">
-            摘要 / 短文案
+          </div>
+
+          <div>
+            <label htmlFor="draft-summary" className="mb-1 block text-xs text-ink-muted">
+              摘要 / 短文案
+            </label>
             <textarea
+              id="draft-summary"
               value={draftEditor.summary}
               onChange={(event) => updateDraftEditor({ summary: event.target.value })}
-              className="mt-1 min-h-20 w-full resize-y rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink outline-none focus:border-accent"
+              className="min-h-20 w-full resize-y rounded-sm border border-line-strong bg-surface p-2 text-sm text-ink outline-none focus:border-accent"
             />
-          </label>
-          <label className="block text-[11px] text-ink-muted">
-            正文
+          </div>
+
+          <div>
+            <label htmlFor="draft-body" className="mb-1 block text-xs text-ink-muted">
+              正文
+            </label>
             <textarea
+              id="draft-body"
               value={draftEditor.body}
               onChange={(event) => updateDraftEditor({ body: event.target.value })}
-              className="mt-1 min-h-44 w-full resize-y rounded-lg border border-line bg-surface p-2 font-mono text-[11px] leading-relaxed text-ink outline-none focus:border-accent"
+              className="min-h-44 w-full resize-y rounded-sm border border-line-strong bg-surface p-2 text-sm text-ink outline-none focus:border-accent"
             />
-          </label>
+          </div>
 
           {draftEditor.media.length > 0 && (
             <div>
-              <span className="text-[11px] text-ink-muted">
-                素材快照（{draftEditor.media.length}）
+              <span className="text-xs text-ink-muted">
+                素材快照 ({draftEditor.media.length})
               </span>
-              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+              <div className="mt-2 grid grid-cols-3 gap-2">
                 {draftEditor.media.slice(0, 6).map((asset) => (
-                  <div key={asset.id} className="rounded-lg border border-line p-1">
+                  <div key={asset.id} className="border border-line p-1">
                     <MediaThumb
                       source={{ kind: "draft", draftId: draftEditor.id }}
                       asset={asset}
                       className="h-14 w-full"
                     />
-                    <span className="mt-0.5 block truncate text-[9px] text-ink-muted">
+                    <span className="mt-1 block truncate text-xs text-ink-muted">
                       {asset.order}. {asset.originalName}
                     </span>
                   </div>
@@ -229,58 +234,52 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
             </div>
           )}
 
-          <div className="rounded-xl border border-line bg-canvas p-2.5">
+          <div className="border-t border-line pt-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-ink">平台检查</span>
+              <span className="text-xs font-medium text-ink">平台检查</span>
               <button
                 type="button"
                 onClick={onShowChecks}
-                className="text-[10px] font-medium text-accent hover:text-accent-deep"
+                className="cursor-pointer text-xs text-accent hover:text-accent-hover"
               >
                 查看完整规则
               </button>
             </div>
-            <div className="mt-1.5 flex gap-2 text-[10px]">
-              <span className="rounded bg-coral-bg px-1.5 py-0.5 text-coral-text">
+            <div className="mt-2 flex items-center gap-4 text-xs">
+              <StatusText tone={check.errorCount > 0 ? "err" : "muted"} showDot={false}>
                 {check.errorCount} 错误
-              </span>
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
+              </StatusText>
+              <StatusText tone={check.warningCount > 0 ? "warn" : "muted"} showDot={false}>
                 {check.warningCount} 警告
-              </span>
-              <span className="rounded bg-sidebar px-1.5 py-0.5 text-ink-muted">
-                {check.uncheckedCount} 未检查
-              </span>
+              </StatusText>
+              <span className="text-ink-muted">{check.uncheckedCount} 未检查</span>
             </div>
           </div>
         </div>
-        <div className="border-t border-line p-3">
-          <button
-            type="button"
+
+        <div className="space-y-2 border-t border-line p-3">
+          <Button
+            variant="primary"
+            size="md"
+            className="w-full"
             onClick={() => void saveDraft()}
             disabled={draftSaveState === "saving"}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent py-2 text-xs font-medium text-accent-on disabled:opacity-50"
           >
-            {draftSaveState === "saved" ? <Check size={12} /> : <Save size={12} />}
             {draftSaveState === "saving"
               ? "保存中..."
               : draftSaveState === "saved"
-                ? "平台稿已独立保存"
+                ? "平台稿已保存"
                 : "保存平台稿"}
-          </button>
-          {draftSaveState === "saved" && (
-            <p className="mt-1.5 text-center text-[10px] text-ink-muted">
-              修改不会影响主稿或其他平台稿
-            </p>
-          )}
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            className="w-full"
             onClick={() => void handleCreatePublishTask()}
             disabled={draftSaveState === "saving"}
-            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-accent-border bg-accent-soft py-2 text-xs font-medium text-accent-deep disabled:opacity-50"
           >
-            <ArrowRight size={12} />
-            创建发布任务并预览确认
-          </button>
+            创建发布任务
+          </Button>
         </div>
       </div>
     );
@@ -288,56 +287,47 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-line px-4 py-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-[13px] font-semibold text-ink">平台适配目标</h3>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-              仅列出账号声明与运行时探测结果；能力未知不会显示为支持。
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={checkedTargets.length === 0 || creating}
-            className="mt-0.5 shrink-0 cursor-pointer whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 text-[11px] font-medium text-accent-on shadow-xs transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {creating
-              ? "生成中..."
-              : checkedTargets.length > 0
-                ? `生成 ${checkedTargets.length} 份`
-                : "生成平台稿"}
-          </button>
-        </div>
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <span className="text-sm font-medium text-ink">适配目标</span>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={handleGenerate}
+          disabled={checkedTargets.length === 0 || creating}
+        >
+          {creating
+            ? "生成中..."
+            : checkedTargets.length > 0
+              ? `生成 ${checkedTargets.length} 份`
+              : "生成平台稿"}
+        </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
         {targets.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line-strong bg-surface/75 p-5 text-center">
-            <p className="text-xs font-medium text-ink-secondary">暂无可用适配目标</p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
-              请先在「平台账号」连接账号，或在「适配器与插件」中启用测试适配器。
+          <div className="space-y-3 py-4">
+            <p className="text-xs text-ink-muted">
+              暂无可用目标，请先连接账号或启用测试适配器。
             </p>
-            <button
-              type="button"
-              onClick={() => navigate("/platforms")}
-              className="mt-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[11px] font-medium text-ink-secondary shadow-xs transition-colors hover:border-accent hover:text-accent-deep"
-            >
+            <Button variant="secondary" size="sm" onClick={() => navigate("/platforms")}>
               前往平台账号
-              <ArrowRight size={10} />
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-line border-y border-line">
             {targets.map((target) => {
               const key = `${target.platformId}:${target.accountId}`;
+              const tone =
+                target.capability === "supported"
+                  ? "ok"
+                  : target.capability === "experimental" || target.capability === "restricted"
+                    ? "warn"
+                    : "muted";
               return (
                 <label
                   key={key}
-                  className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition-all ${
-                    target.selectable
-                      ? "border-line bg-surface hover:border-accent-border"
-                      : "cursor-not-allowed border-line bg-canvas/70 opacity-65"
+                  className={`flex cursor-pointer items-start gap-2 py-3 ${
+                    target.selectable ? "hover:bg-hover/40" : "cursor-not-allowed opacity-60"
                   }`}
                 >
                   <input
@@ -347,32 +337,21 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
                     onChange={(event) =>
                       setSelected((current) => ({ ...current, [key]: event.target.checked }))
                     }
-                    className="mt-0.5 accent-[var(--color-accent)]"
+                    className="mt-1 accent-[var(--accent-primary)]"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <strong className="truncate text-xs font-medium text-ink">
+                      <span className="truncate text-sm font-medium text-ink">
                         {target.platformName}
-                      </strong>
-                      <span
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
-                          target.capability === "supported"
-                            ? "bg-mint-bg text-mint-text"
-                            : target.capability === "experimental" ||
-                                target.capability === "restricted"
-                              ? "bg-lemon-bg text-lemon-text"
-                              : "bg-subtle text-ink-muted"
-                        }`}
-                      >
-                        {target.capability}
                       </span>
+                      <StatusText tone={tone} showDot={false}>
+                        {target.capability}
+                      </StatusText>
                     </div>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-ink-muted">
+                    <div className="truncate text-xs text-ink-muted">
                       {target.source === "adapter" ? "Adapter 探测" : target.accountAlias}
-                    </span>
-                    <p className="mt-1 text-[10.5px] leading-snug text-ink-secondary">
-                      {target.reason}
-                    </p>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-secondary">{target.reason}</p>
                   </div>
                 </label>
               );
@@ -380,57 +359,51 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
           </div>
         )}
 
-        <div className="mt-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[13px] font-semibold text-ink">已生成平台稿</h3>
-            <span className="rounded-full bg-subtle px-2 py-0.5 text-[10.5px] font-medium text-ink-muted">
-              {drafts.length} 份
-            </span>
+        <div className="space-y-2">
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-sm font-medium text-ink">已生成平台稿</h3>
+            <span className="text-xs text-ink-muted">{drafts.length}</span>
           </div>
-          <div className="mt-2.5 space-y-2">
-            {drafts.length === 0 ? (
-              <div className="rounded-xl border border-line/70 bg-canvas/70 px-3.5 py-4 text-center text-[11px] text-ink-muted">
-                暂无平台稿。选择兼容目标后即可生成独立副本。
-              </div>
-            ) : (
-              drafts.map((draft) => (
+
+          {drafts.length === 0 ? (
+            <p className="py-3 text-xs text-ink-muted">暂无已生成平台稿。</p>
+          ) : (
+            <div className="divide-y divide-line border-y border-line">
+              {drafts.map((draft) => (
                 <button
                   key={draft.id}
                   type="button"
                   onClick={() => void openDraft(draft.id)}
-                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all ${
-                    selectedDraftId === draft.id
-                      ? "border-accent bg-accent-soft/50 shadow-xs"
-                      : "border-line bg-surface hover:border-accent-border"
+                  className={`flex w-full cursor-pointer items-center gap-2 px-2 py-3 text-left transition-colors ${
+                    selectedDraftId === draft.id ? "bg-accent-soft" : "hover:bg-hover/40"
                   }`}
                 >
-                  <Sparkles size={12} className="shrink-0 text-accent" />
                   <div className="min-w-0 flex-1">
-                    <strong className="block truncate text-xs font-medium text-ink">
+                    <div className="truncate text-sm font-medium text-ink">
                       {draft.platformName}
-                    </strong>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-ink-muted">
+                    </div>
+                    <div className="mt-1 truncate text-xs text-ink-muted">
                       {draft.title || "未命名"} · {draft.manuallyEdited ? "已手动修改" : "自动生成"}
-                    </span>
+                    </div>
                   </div>
-                  {draft.sourceChanged && <AlertTriangle size={12} className="text-amber-600" />}
-                  <ChevronRight size={11} className="text-ink-muted" />
+                  {draft.sourceChanged && <AlertTriangle size={13} className="shrink-0 text-warn" />}
+                  <ChevronRight size={13} className="shrink-0 text-ink-muted" />
                 </button>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="border-t border-line px-4 py-3">
-        <button
-          type="button"
+      <div className="border-t border-line p-3">
+        <Button
+          variant="secondary"
+          size="md"
+          className="w-full"
           onClick={() => navigate("/publishing")}
-          className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-all hover:border-accent hover:text-accent-deep"
         >
           前往发布中心
-          <ArrowRight size={11} />
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -1,19 +1,14 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo, useState } from "react";
-import {
-  CheckCircle2,
-  KeyRound,
-  Pencil,
-  Plus,
-  RefreshCw,
-  ShieldAlert,
-  Trash2,
-  X,
-} from "../components/Icons";
+import { Button } from "../components/Button";
+import { CreatorCentersPanel } from "../components/CreatorCentersPanel";
+import { MoreHorizontal, Plus, X } from "../components/Icons";
 import { PageHeader } from "../components/PageHeader";
 import { PlatformLogo } from "../components/PlatformLogo";
-import { CreatorCentersPanel } from "../components/CreatorCentersPanel";
+import { Select } from "../components/Select";
+import { StatusText, type StatusTone } from "../components/StatusText";
+import { TextInput } from "../components/TextInput";
 import { PLATFORM_CATEGORIES } from "../data/demoData";
 import { usePlatformStore, useUiStore } from "../stores";
 import type {
@@ -26,24 +21,24 @@ import type {
   PlatformCategory,
 } from "../types/platform";
 
-const accountStatusLabel: Record<AccountStatus, { label: string; className: string }> = {
-  ACTIVE: { label: "会话有效", className: "bg-mint-bg text-mint-text" },
-  AUTHENTICATING: { label: "验证中", className: "bg-lemon-bg text-lemon-text" },
-  EXPIRED: { label: "会话已过期", className: "bg-coral-bg text-coral-text" },
-  NEEDS_REAUTH: { label: "需重新授权", className: "bg-lemon-bg text-lemon-text" },
-  UNAUTHORIZED: { label: "未登录", className: "bg-sidebar text-ink-secondary" },
-  ERROR: { label: "校验失败", className: "bg-coral-bg text-coral-text" },
-  DISABLED: { label: "已禁用", className: "bg-sidebar text-ink-muted" },
+const ACCOUNT_STATUS_META: Record<AccountStatus, { label: string; tone: StatusTone }> = {
+  ACTIVE: { label: "会话有效", tone: "ok" },
+  AUTHENTICATING: { label: "验证中", tone: "warn" },
+  EXPIRED: { label: "会话已过期", tone: "err" },
+  NEEDS_REAUTH: { label: "需重新授权", tone: "warn" },
+  UNAUTHORIZED: { label: "未登录", tone: "muted" },
+  ERROR: { label: "校验失败", tone: "err" },
+  DISABLED: { label: "已禁用", tone: "muted" },
 };
 
-const capabilityLabel: Record<string, string> = {
-  supported: "已验证支持",
-  restricted: "受限 / 人工",
-  experimental: "实验性",
-  unsupported: "不支持自动化",
+const CAPABILITY_LABEL: Record<string, string> = {
+  supported: "可用",
+  restricted: "受限",
+  experimental: "实验",
+  unsupported: "不支持",
 };
 
-const authMethodLabel: Record<string, string> = {
+const AUTH_METHOD_LABEL: Record<string, string> = {
   browser: "系统浏览器",
   oauth: "官方 OAuth",
   manual: "人工流程",
@@ -60,6 +55,7 @@ type EditState = {
   alias: string;
   enabled: boolean;
   isDefault: boolean;
+  profileId?: string | null;
 };
 
 type AuthState = {
@@ -101,10 +97,21 @@ function usableAuthMethod(platform?: PlatformCatalogEntry): PlatformAuthMethod |
   return platform?.authMethods.find((method) => method.available && method.method === "browser");
 }
 
+function capabilitySummary(account: PlatformAccountItem): string {
+  const { contentRead, contentPublish, analytics } = account.capabilities;
+  const restricted: string[] = [];
+  if (contentRead !== "supported") restricted.push(`读取:${CAPABILITY_LABEL[contentRead] ?? contentRead}`);
+  if (contentPublish !== "supported")
+    restricted.push(`发布:${CAPABILITY_LABEL[contentPublish] ?? contentPublish}`);
+  if (analytics !== "supported") restricted.push(`分析:${CAPABILITY_LABEL[analytics] ?? analytics}`);
+  if (restricted.length === 0) return "读 / 发 / 分析可用";
+  return restricted.join(" · ");
+}
+
 function ModalShell({
   children,
   onClose,
-  width = "560px",
+  width = "520px",
   label,
 }: {
   children: React.ReactNode;
@@ -114,7 +121,7 @@ function ModalShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -124,7 +131,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative max-h-[min(760px,calc(100vh-32px))] w-full overflow-y-auto rounded-2xl border border-line bg-surface-soft p-6 shadow-xl"
+        className="relative max-h-[min(760px,calc(100vh-32px))] w-full overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay"
         style={{ maxWidth: width }}
       >
         {children}
@@ -139,9 +146,9 @@ function CloseButton({ onClick, label = "关闭" }: { onClick: () => void; label
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="absolute top-4 right-4 grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-sidebar hover:text-ink"
+      className="absolute top-4 right-4 grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
     >
-      <X size={14} />
+      <X size={15} />
     </button>
   );
 }
@@ -172,11 +179,19 @@ export function PlatformsPage() {
   const [manualPrompt, setManualPrompt] = useState<ManualPrompt | null>(null);
   const [deleteState, setDeleteState] = useState<DeleteState | null>(null);
   const [busyAccountId, setBusyAccountId] = useState("");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [showCreatorCenters, setShowCreatorCenters] = useState(false);
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const close = () => setOpenMenuId(null);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [openMenuId]);
 
   const visibleGroups = useMemo(
     () =>
@@ -234,6 +249,7 @@ export function PlatformsPage() {
       alias: account.alias,
       enabled: account.enabled !== false,
       isDefault: account.isDefault === true,
+      profileId: account.profileId,
     });
   }
 
@@ -279,7 +295,7 @@ export function PlatformsPage() {
         title: `${account.platformName} · 人工流程`,
         steps: manual?.manualSteps ??
           platform?.authMethods.flatMap((item) => item.manualSteps) ?? [
-            "该平台尚未提供可验证的会话流程。",
+            "该平台尚未提供可用的会话流程。",
           ],
         loginUrl: manual?.loginUrl,
       });
@@ -373,38 +389,37 @@ export function PlatformsPage() {
   return (
     <main className="flex h-full min-w-0 flex-col bg-canvas">
       <PageHeader
-        eyebrow="PLATFORMS"
         title="平台账号"
-        description="管理平台账号、真实会话校验、系统凭据与隔离会话容器；未验证身份不会显示为已连接。"
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+          <>
+            <Button
+              variant="secondary"
+              size="md"
               onClick={() => setShowCreatorCenters((value) => !value)}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-sidebar"
             >
               {showCreatorCenters ? "返回账号" : "创作者中心与浏览器"}
-            </button>
+            </Button>
             {!showCreatorCenters && (
-              <button
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on transition-colors hover:bg-accent-hover"
+              <Button
+                variant="primary"
+                size="md"
                 onClick={() => {
                   setAddPlatformId(catalog[0]?.id ?? null);
                   setAddAlias("");
                 }}
               >
-                <Plus size={13} />
+                <Plus size={14} />
                 接入平台账号
-              </button>
+              </Button>
             )}
-          </div>
+          </>
         }
       />
 
       <div
-        className={`${showCreatorCenters ? "hidden " : ""}min-h-0 flex-1 space-y-7 overflow-y-auto px-6 py-5`}
+        className={`${showCreatorCenters ? "hidden " : ""}min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6`}
       >
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="平台类型筛选">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="平台类型筛选">
           {categoryFilterOptions.map((option) => {
             const count =
               option.id === "ALL"
@@ -412,172 +427,178 @@ export function PlatformsPage() {
                 : accounts.filter((account) => account.category === option.id).length;
             const selected = categoryFilter === option.id;
             return (
-              <button
+              <Button
                 key={option.id}
                 role="tab"
                 aria-selected={selected}
+                size="sm"
+                variant={selected ? "primary" : "secondary"}
                 onClick={() => setCategoryFilter(option.id)}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
-                  selected
-                    ? "border-accent bg-accent text-accent-on"
-                    : "border-line bg-surface text-ink-secondary hover:bg-subtle"
-                }`}
               >
                 <span>{option.label}</span>
-                <span
-                  className={`rounded-full px-1.5 text-[10px] ${
-                    selected ? "bg-surface/20 text-white" : "bg-sidebar text-ink-muted"
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
+                <span className={selected ? "opacity-80" : "text-ink-muted"}>{count}</span>
+              </Button>
             );
           })}
         </div>
 
         {accounts.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-line-strong bg-surface p-10 text-center">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-accent-soft text-accent-deep">
-              <KeyRound size={19} />
-            </div>
-            <h2 className="mt-3 text-sm font-semibold text-ink">还没有平台账号</h2>
-            <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-ink-secondary">
-              添加账号后，CreatorRelay 会先验证平台返回的真实 UID/昵称，再把会话写入系统 Keychain。
-            </p>
-          </section>
+          <div className="flex items-center justify-between border-y border-line py-6">
+            <span className="text-sm text-ink-secondary">还没有绑定任何平台账号。</span>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setAddPlatformId(catalog[0]?.id ?? null);
+                setAddAlias("");
+              }}
+            >
+              接入平台账号
+            </Button>
+          </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-8">
             {visibleGroups.map((group) => (
               <section key={group.id} className="space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-ink">{group.label}</h2>
-                    <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-                      {group.accounts.length} 个账号
-                    </span>
-                  </div>
-                  <p className="text-xs text-ink-muted">{group.description}</p>
+                <div className="flex items-baseline gap-2">
+                  <h2 className="text-md font-medium text-ink">{group.label}</h2>
+                  <span className="text-xs text-ink-muted">{group.accounts.length}</span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="divide-y divide-line border-y border-line">
                   {group.accounts.map((account) => {
-                    const status = accountStatusLabel[account.status];
+                    const status = ACCOUNT_STATUS_META[account.status];
                     const disabled = account.enabled === false;
                     const busy = busyAccountId === account.id;
                     const verifiedIdentity = account.nickname || account.uid;
+                    const menuOpen = openMenuId === account.id;
+
                     return (
-                      <article
+                      <div
                         key={account.id}
-                        className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5"
+                        className="group relative flex flex-wrap items-center gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white">
-                              <PlatformLogo
-                                platformId={account.platformId}
-                                platformName={account.platformName}
-                                size={28}
-                              />
+                        {/* Icon + Platform & Alias */}
+                        <div className="flex min-w-[200px] flex-1 items-center gap-3">
+                          <PlatformLogo
+                            platformId={account.platformId}
+                            platformName={account.platformName}
+                            size={24}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-sm font-medium text-ink">
+                                {account.platformName} · {account.alias}
+                              </span>
+                              {account.isDefault && (
+                                <span className="text-xs text-accent-deep">默认</span>
+                              )}
                             </div>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <h3 className="truncate text-sm font-semibold text-ink">
-                                  {account.platformName} · {account.alias}
-                                </h3>
-                                {account.isDefault && (
-                                  <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent-deep">
-                                    默认
-                                  </span>
-                                )}
-                              </div>
-                              <small className="block truncate text-[11px] text-ink-muted">
-                                {verifiedIdentity
-                                  ? `已验证：${account.nickname || "未提供昵称"} · UID ${account.uid}`
-                                  : "尚未验证平台身份"}
-                              </small>
-                              <small className="block truncate text-[11px] text-ink-muted">
-                                认证方式：{authMethodLabel[account.authMode] ?? account.authMode} ·
-                                检测：{formatCheckedAt(account.lastCheckedAt)}
-                              </small>
-                            </div>
-                          </div>
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium ${status.className}`}
-                          >
-                            {account.status === "ACTIVE" ? (
-                              <CheckCircle2 size={11} />
-                            ) : (
-                              <ShieldAlert size={11} />
+                            {account.lastError && (
+                              <p className="mt-1 truncate text-xs text-err">{account.lastError}</p>
                             )}
-                            {status.label}
-                          </span>
-                        </div>
-
-                        {account.lastError && (
-                          <p className="rounded-xl bg-coral-bg px-3 py-2 text-[11px] leading-relaxed text-coral-text">
-                            {account.lastError}
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap gap-1.5">
-                          <span className="rounded-lg border border-line bg-canvas px-2 py-0.5 text-[11px] text-ink-secondary">
-                            作品读取：{capabilityLabel[account.capabilities.contentRead]}
-                          </span>
-                          <span className="rounded-lg border border-line bg-canvas px-2 py-0.5 text-[11px] text-ink-secondary">
-                            发布能力：{capabilityLabel[account.capabilities.contentPublish]}
-                          </span>
-                          <span className="rounded-lg border border-line bg-canvas px-2 py-0.5 text-[11px] text-ink-secondary">
-                            数据分析：{capabilityLabel[account.capabilities.analytics]}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                          <div className="flex items-center gap-2 text-[11px] text-ink-muted">
-                            <span className="font-mono">
-                              profile: {account.profileId?.slice(0, 18) ?? "独立容器"}
-                            </span>
                           </div>
-                          <div className="flex flex-wrap items-center justify-end gap-2">
-                            <button
-                              type="button"
+                        </div>
+
+                        {/* Identity */}
+                        <div className="min-w-[180px] flex-1">
+                          <div className="truncate text-sm text-ink-secondary">
+                            {verifiedIdentity
+                              ? `${account.nickname || "—"} · ${account.uid}`
+                              : "未验证身份"}
+                          </div>
+                          <div className="text-xs text-ink-muted">
+                            {AUTH_METHOD_LABEL[account.authMode] ?? account.authMode} ·{" "}
+                            {formatCheckedAt(account.lastCheckedAt)}
+                          </div>
+                        </div>
+
+                        {/* Capabilities Summary */}
+                        <div className="hidden min-w-[160px] text-xs text-ink-muted xl:block">
+                          {capabilitySummary(account)}
+                        </div>
+
+                        {/* Status */}
+                        <div className="w-28 shrink-0">
+                          <StatusText tone={status.tone}>{status.label}</StatusText>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="relative flex shrink-0 items-center gap-1">
+                          {!disabled && account.status !== "ACTIVE" ? (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => void handleBeginAuth(account)}
+                            >
+                              {account.status === "UNAUTHORIZED" ? "验证身份" : "重新授权"}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               disabled={busy || disabled}
                               onClick={() => void handleCheck(account)}
-                              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink-secondary hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              <RefreshCw size={11} />
                               检测状态
-                            </button>
-                            {!disabled && account.status !== "ACTIVE" && (
+                            </Button>
+                          )}
+
+                          <button
+                            type="button"
+                            aria-label={`更多操作 ${account.platformName} ${account.alias}`}
+                            aria-expanded={menuOpen}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setOpenMenuId(menuOpen ? null : account.id);
+                            }}
+                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
+
+                          {menuOpen && (
+                            <div
+                              onClick={(event) => event.stopPropagation()}
+                              className="absolute top-full right-0 z-30 mt-1 w-36 border border-line-strong bg-surface p-1 shadow-overlay"
+                            >
+                              <button
+                                type="button"
+                                disabled={busy || disabled}
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  void handleCheck(account);
+                                }}
+                                className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                              >
+                                检测状态
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  openEdit(account);
+                                }}
+                                className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                              >
+                                编辑设置
+                              </button>
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => void handleBeginAuth(account)}
-                                className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-accent px-2.5 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  void handlePreviewDelete(account);
+                                }}
+                                className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-err hover:bg-hover disabled:opacity-45"
                               >
-                                {account.status === "UNAUTHORIZED" ? "验证身份" : "重新授权"}
+                                删除账号
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openEdit(account)}
-                              aria-label={`编辑 ${account.platformName} ${account.alias}`}
-                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg border border-line text-ink-secondary hover:bg-subtle"
-                            >
-                              <Pencil size={11} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void handlePreviewDelete(account)}
-                              aria-label={`删除 ${account.platformName} ${account.alias}`}
-                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg border border-line text-coral-text hover:bg-coral-bg disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              <Trash2 size={11} />
-                            </button>
-                          </div>
+                            </div>
+                          )}
                         </div>
-                      </article>
+                      </div>
                     );
                   })}
                 </div>
@@ -587,67 +608,46 @@ export function PlatformsPage() {
         )}
 
         <section className="space-y-3">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">平台目录与认证能力</h2>
-            <p className="mt-1 text-xs text-ink-muted">
-              只有实际完成身份校验的方式标记为可用；OAuth、WebView 和人工流程不会互相伪装。
-            </p>
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-md font-medium text-ink">支持平台目录</h2>
+            <span className="text-xs text-ink-muted">{visibleCatalog.length}</span>
           </div>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
-            {visibleCatalog.map((platform) => (
-              <article key={platform.id} className="rounded-2xl border border-line bg-surface p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <PlatformLogo platformId={platform.id} platformName={platform.name} size={24} />
-                    <div>
-                      <h3 className="text-xs font-semibold text-ink">{platform.name}</h3>
-                      <p className="text-[10.5px] text-ink-muted">
+
+          <div className="divide-y divide-line border-y border-line">
+            {visibleCatalog.map((platform) => {
+              const availableMethods = platform.authMethods.filter((method) => method.available);
+              return (
+                <div
+                  key={platform.id}
+                  className="flex flex-wrap items-center gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+                >
+                  <div className="flex min-w-[200px] flex-1 items-center gap-3">
+                    <PlatformLogo platformId={platform.id} platformName={platform.name} size={20} />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-ink">{platform.name}</div>
+                      <div className="text-xs text-ink-muted">
                         {platform.categoryLabel} · {platform.contentFormats}
-                      </p>
+                      </div>
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <div className="min-w-[220px] flex-1 text-xs text-ink-secondary">
+                    {availableMethods.length > 0
+                      ? availableMethods.map((method) => method.label).join("、")
+                      : "暂无可用自动认证方式"}
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       setAddPlatformId(platform.id);
                       setAddAlias("");
                     }}
-                    className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-lg border border-line px-2 text-[10.5px] font-medium text-ink-secondary hover:bg-subtle"
                   >
-                    <Plus size={9} />
                     添加
-                  </button>
+                  </Button>
                 </div>
-                <div className="mt-3 space-y-1.5">
-                  {platform.authMethods.map((method) => (
-                    <div
-                      key={method.method}
-                      className="flex items-start justify-between gap-2 rounded-lg bg-canvas px-2.5 py-1.5"
-                    >
-                      <div className="min-w-0">
-                        <strong className="block text-[10.5px] font-medium text-ink-secondary">
-                          {method.label}
-                        </strong>
-                        {method.reason && (
-                          <small className="block text-[10px] leading-relaxed text-ink-muted">
-                            {method.reason}
-                          </small>
-                        )}
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9.5px] font-medium ${
-                          method.available
-                            ? "bg-mint-bg text-mint-text"
-                            : "bg-sidebar text-ink-muted"
-                        }`}
-                      >
-                        {method.available ? "可用" : "未开放"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
@@ -656,293 +656,272 @@ export function PlatformsPage() {
       {addPlatformId && selectedPlatform && (
         <ModalShell label="添加平台账号" onClose={() => setAddPlatformId(null)}>
           <CloseButton onClick={() => setAddPlatformId(null)} />
-          <h2 className="text-lg font-semibold tracking-tight text-ink">添加平台账号</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-            同一平台可以添加多个账号；每个账号拥有独立凭据引用和会话容器。
-          </p>
-          <form className="mt-5 space-y-4" onSubmit={handleCreate}>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-ink">平台</span>
-              <select
+          <h2 className="text-md font-medium text-ink">添加平台账号</h2>
+          <form className="mt-4 space-y-4" onSubmit={handleCreate}>
+            <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+              <label htmlFor="add-platform" className="text-sm text-ink-secondary">
+                平台
+              </label>
+              <Select
+                id="add-platform"
+                size="md"
                 value={addPlatformId}
                 onChange={(event) => setAddPlatformId(event.target.value)}
-                className="h-9.5 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none"
+                className="w-full"
               >
                 {catalog.map((platform) => (
                   <option key={platform.id} value={platform.id}>
                     {platform.name} · {platform.categoryLabel}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-ink">账号别名</span>
-              <input
+              </Select>
+            </div>
+            <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+              <label htmlFor="add-alias" className="text-sm text-ink-secondary">
+                账号别名
+              </label>
+              <TextInput
+                id="add-alias"
+                size="md"
                 autoFocus
                 value={addAlias}
                 maxLength={80}
                 onChange={(event) => setAddAlias(event.target.value)}
                 placeholder="例如：技术主号"
-                className="h-9.5 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                className="w-full"
               />
-            </label>
-            <div className="rounded-xl border border-line bg-canvas p-3">
-              <span className="text-[11px] font-medium text-ink-secondary">可用认证方式</span>
-              <div className="mt-1.5 space-y-1">
+            </div>
+            <div className="border-t border-line pt-3">
+              <span className="text-xs text-ink-muted">可用认证方式</span>
+              <div className="mt-2 space-y-1">
                 {selectedPlatform.authMethods.map((method) => (
-                  <p key={method.method} className="text-[10.5px] leading-relaxed text-ink-muted">
-                    {method.available ? "✓" : "—"} {method.label}
+                  <p key={method.method} className="text-xs text-ink-secondary">
+                    {method.available ? "可用" : "未开放"} · {method.label}
                     {!method.available && method.reason ? `：${method.reason}` : ""}
                   </p>
                 ))}
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setAddPlatformId(null)}
-                className="h-8.5 cursor-pointer rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-secondary hover:bg-sidebar"
-              >
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" size="md" onClick={() => setAddPlatformId(null)}>
                 取消
-              </button>
-              <button
-                type="submit"
-                disabled={!addAlias.trim()}
-                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line-strong"
-              >
-                <Plus size={12} />
+              </Button>
+              <Button type="submit" variant="primary" size="md" disabled={!addAlias.trim()}>
                 添加账号
-              </button>
+              </Button>
             </div>
           </form>
         </ModalShell>
       )}
 
       {editState && (
-        <ModalShell label="编辑平台账号" onClose={() => setEditState(null)} width="470px">
+        <ModalShell label="编辑平台账号" onClose={() => setEditState(null)} width="460px">
           <CloseButton onClick={() => setEditState(null)} />
-          <h2 className="text-lg font-semibold tracking-tight text-ink">编辑账号设置</h2>
-          <form className="mt-5 space-y-4" onSubmit={handleUpdate}>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-ink">账号别名</span>
-              <input
+          <h2 className="text-md font-medium text-ink">编辑账号设置</h2>
+          <form className="mt-4 space-y-4" onSubmit={handleUpdate}>
+            <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+              <label htmlFor="edit-alias" className="text-sm text-ink-secondary">
+                账号别名
+              </label>
+              <TextInput
+                id="edit-alias"
+                size="md"
                 autoFocus
                 value={editState.alias}
                 maxLength={80}
                 onChange={(event) => setEditState({ ...editState, alias: event.target.value })}
-                className="h-9.5 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none"
+                className="w-full"
               />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2.5">
-              <span>
-                <strong className="block text-xs font-medium text-ink">启用账号</strong>
-                <small className="text-[10.5px] text-ink-muted">
-                  禁用会阻止依赖该账号的任务，但不会删除凭据。
-                </small>
+            </div>
+
+            <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+              <span className="text-sm text-ink-secondary">会话容器</span>
+              <span className="truncate text-xs text-ink-muted">
+                {editState.profileId ?? "独立容器"}
               </span>
-              <input
-                type="checkbox"
-                checked={editState.enabled}
-                onChange={(event) => setEditState({ ...editState, enabled: event.target.checked })}
-                className="h-4 w-4 accent-[var(--accent)]"
-              />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2.5">
-              <span>
-                <strong className="block text-xs font-medium text-ink">设为该平台默认账号</strong>
-                <small className="text-[10.5px] text-ink-muted">同一平台只保留一个默认账号。</small>
-              </span>
-              <input
-                type="checkbox"
-                disabled={!editState.enabled}
-                checked={editState.isDefault}
-                onChange={(event) =>
-                  setEditState({ ...editState, isDefault: event.target.checked })
-                }
-                className="h-4 w-4 accent-[var(--accent)]"
-              />
-            </label>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setEditState(null)}
-                className="h-8.5 cursor-pointer rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-secondary hover:bg-sidebar"
-              >
+            </div>
+
+            <div className="divide-y divide-line border-y border-line">
+              <label className="flex cursor-pointer items-center justify-between py-3">
+                <span>
+                  <span className="block text-sm font-medium text-ink">启用账号</span>
+                  <span className="text-xs text-ink-muted">禁用会暂停依赖该账号的任务</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={editState.enabled}
+                  onChange={(event) => setEditState({ ...editState, enabled: event.target.checked })}
+                  className="h-4 w-4 accent-[var(--accent-primary)]"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between py-3">
+                <span>
+                  <span className="block text-sm font-medium text-ink">设为该平台默认账号</span>
+                  <span className="text-xs text-ink-muted">同一平台只保留一个默认账号</span>
+                </span>
+                <input
+                  type="checkbox"
+                  disabled={!editState.enabled}
+                  checked={editState.isDefault}
+                  onChange={(event) =>
+                    setEditState({ ...editState, isDefault: event.target.checked })
+                  }
+                  className="h-4 w-4 accent-[var(--accent-primary)]"
+                />
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" size="md" onClick={() => setEditState(null)}>
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="primary"
+                size="md"
                 disabled={!editState.alias.trim() || busyAccountId === editState.accountId}
-                className="h-8.5 cursor-pointer rounded-xl bg-accent px-3.5 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line-strong"
               >
                 保存设置
-              </button>
+              </Button>
             </div>
           </form>
         </ModalShell>
       )}
 
       {authState && authAccount && (
-        <ModalShell label="验证平台身份" onClose={() => void closeAuth()} width="590px">
+        <ModalShell label="验证平台身份" onClose={() => void closeAuth()} width="540px">
           <CloseButton onClick={() => void closeAuth()} />
-          <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl border border-accent-border bg-accent-soft text-accent-deep">
-            <KeyRound size={18} />
-          </div>
-          <h2 className="text-lg font-semibold tracking-tight text-ink">
+          <h2 className="text-md font-medium text-ink">
             验证 {authAccount.platformName} · {authAccount.alias}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-            CreatorRelay 会先调用平台身份接口，只有拿到真实 UID 和昵称后才会把账号标记为 ACTIVE。
-          </p>
-          <ol className="mt-4 space-y-2 rounded-xl border border-line bg-canvas p-4">
+          <ol className="mt-4 space-y-2 border-y border-line py-3">
             {authState.challenge.manualSteps.map((step, index) => (
-              <li key={step} className="flex gap-2 text-[11px] leading-relaxed text-ink-secondary">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-surface text-[10px] font-semibold text-accent-deep">
-                  {index + 1}
-                </span>
+              <li key={step} className="flex gap-2 text-xs text-ink-secondary">
+                <span className="text-ink-muted">{index + 1}.</span>
                 <span>{step}</span>
               </li>
             ))}
           </ol>
-          <button
-            type="button"
-            onClick={() => void handleOpenExternal(authState.challenge.loginUrl)}
-            className="mt-3 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-subtle"
-          >
-            打开平台登录页
-          </button>
-          <form className="mt-4 space-y-3" onSubmit={handleCompleteAuth}>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-ink">
+          <div className="mt-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void handleOpenExternal(authState.challenge.loginUrl)}
+            >
+              打开平台登录页
+            </Button>
+          </div>
+          <form className="mt-4 space-y-4" onSubmit={handleCompleteAuth}>
+            <div>
+              <label
+                htmlFor="auth-credential"
+                className="mb-2 block text-xs font-medium text-ink-secondary"
+              >
                 {authState.challenge.credentialLabel}
-              </span>
-              <input
+              </label>
+              <TextInput
+                id="auth-credential"
+                size="md"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
                 value={credential}
                 onChange={(event) => setCredential(event.target.value)}
                 placeholder="粘贴完整 Cookie，例如 SESSDATA=..."
-                className="h-9.5 w-full rounded-xl border border-line-strong bg-surface px-3 font-mono text-xs text-ink placeholder:font-sans placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                className="w-full"
               />
-            </label>
-            <p className="text-[10.5px] leading-relaxed text-ink-muted">
-              {authState.challenge.credentialHelp}
-            </p>
-            {authError && (
-              <p className="rounded-xl bg-coral-bg px-3 py-2 text-[11px] leading-relaxed text-coral-text">
-                {authError}
-              </p>
-            )}
+              <p className="mt-2 text-xs text-ink-muted">{authState.challenge.credentialHelp}</p>
+            </div>
+            {authError && <p className="text-xs text-err">{authError}</p>}
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => void closeAuth()}
-                className="h-8.5 cursor-pointer rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-secondary hover:bg-sidebar"
-              >
+              <Button variant="secondary" size="md" onClick={() => void closeAuth()}>
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="primary"
+                size="md"
                 disabled={!credential.trim() || authBusy}
-                className="h-8.5 cursor-pointer rounded-xl bg-accent px-3.5 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line-strong"
               >
                 {authBusy ? "正在校验..." : "校验身份并保存会话"}
-              </button>
+              </Button>
             </div>
           </form>
         </ModalShell>
       )}
 
       {manualPrompt && (
-        <ModalShell label="平台人工流程" onClose={() => setManualPrompt(null)} width="520px">
+        <ModalShell label="平台人工流程" onClose={() => setManualPrompt(null)} width="500px">
           <CloseButton onClick={() => setManualPrompt(null)} />
-          <h2 className="text-lg font-semibold tracking-tight text-ink">{manualPrompt.title}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-            该平台没有经过验证的自动身份接口，CreatorRelay 不会用本地文件存在或人工输入冒充 ACTIVE
-            会话。
-          </p>
-          <ol className="mt-4 space-y-2 rounded-xl border border-line bg-canvas p-4">
+          <h2 className="text-md font-medium text-ink">{manualPrompt.title}</h2>
+          <ol className="mt-4 space-y-2 border-y border-line py-3">
             {manualPrompt.steps.map((step, index) => (
-              <li key={step} className="flex gap-2 text-[11px] leading-relaxed text-ink-secondary">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-surface text-[10px] font-semibold text-accent-deep">
-                  {index + 1}
-                </span>
+              <li key={step} className="flex gap-2 text-xs text-ink-secondary">
+                <span className="text-ink-muted">{index + 1}.</span>
                 <span>{step}</span>
               </li>
             ))}
           </ol>
           <div className="mt-4 flex justify-end gap-2">
             {manualPrompt.loginUrl && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={() => void handleOpenExternal(manualPrompt.loginUrl)}
-                className="h-8.5 cursor-pointer rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-secondary hover:bg-subtle"
               >
                 打开平台页面
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              onClick={() => setManualPrompt(null)}
-              className="h-8.5 cursor-pointer rounded-xl bg-accent px-3.5 text-xs font-medium text-accent-on hover:bg-accent-hover"
-            >
+            <Button variant="primary" size="md" onClick={() => setManualPrompt(null)}>
               我知道了
-            </button>
+            </Button>
           </div>
         </ModalShell>
       )}
 
       {deleteState && (
-        <ModalShell label="删除平台账号" onClose={() => setDeleteState(null)} width="570px">
+        <ModalShell label="删除平台账号" onClose={() => setDeleteState(null)} width="520px">
           <CloseButton onClick={() => setDeleteState(null)} />
-          <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl border border-coral-text/20 bg-coral-bg text-coral-text">
-            <Trash2 size={17} />
-          </div>
-          <h2 className="text-lg font-semibold tracking-tight text-ink">
+          <h2 className="text-md font-medium text-ink">
             删除 {deleteState.preview.platformName} · {deleteState.preview.alias}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-            删除范围需要逐项确认。账号删除是不可逆操作，历史作品和本地主稿不会连带删除。
+          <p className="mt-1 text-xs text-ink-secondary">
+            删除前请逐项确认删除范围；历史作品和本地主稿保留。
           </p>
-          <div className="mt-4 space-y-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-canvas px-3 py-2.5">
+          <div className="mt-4 divide-y divide-line border-y border-line">
+            <label className="flex cursor-pointer items-start gap-3 py-3">
               <input
                 type="checkbox"
                 checked={deleteState.credentials}
                 onChange={(event) =>
                   setDeleteState({ ...deleteState, credentials: event.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
               />
               <span>
-                <strong className="block text-xs font-medium text-ink">
+                <span className="block text-sm font-medium text-ink">
                   删除系统 Keychain 中的会话凭据
-                </strong>
-                <small className="text-[10.5px] text-ink-muted">
-                  不会删除其他账号的同平台凭据。
-                </small>
+                </span>
+                <span className="text-xs text-ink-muted">不会影响同平台其他账号</span>
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-canvas px-3 py-2.5">
+            <label className="flex cursor-pointer items-start gap-3 py-3">
               <input
                 type="checkbox"
                 checked={deleteState.sessions}
                 onChange={(event) =>
                   setDeleteState({ ...deleteState, sessions: event.target.checked })
                 }
-                className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
               />
               <span className="min-w-0">
-                <strong className="block text-xs font-medium text-ink">
-                  删除该账号的隔离会话容器
-                </strong>
-                <small className="block break-all font-mono text-[10px] text-ink-muted">
+                <span className="block text-sm font-medium text-ink">删除该账号的隔离会话容器</span>
+                <span className="block break-all text-xs text-ink-muted">
                   {deleteState.preview.willDeleteSessionProfile}
-                </small>
+                </span>
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-canvas px-3 py-2.5">
+            <label className="flex cursor-pointer items-start gap-3 py-3">
               <input
                 type="checkbox"
                 checked={deleteState.historyRetainedUnderstood}
@@ -952,35 +931,30 @@ export function PlatformsPage() {
                     historyRetainedUnderstood: event.target.checked,
                   })
                 }
-                className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
               />
               <span>
-                <strong className="block text-xs font-medium text-ink">
-                  我了解历史作品会被保留
-                </strong>
-                <small className="text-[10.5px] text-ink-muted">
-                  将保留 {deleteState.preview.retainedHistoryCount} 条作品记录，并解除其账号关联。
-                </small>
+                <span className="block text-sm font-medium text-ink">保留历史作品记录</span>
+                <span className="text-xs text-ink-muted">
+                  将保留 {deleteState.preview.retainedHistoryCount} 条作品记录并解除账号关联
+                </span>
               </span>
             </label>
           </div>
-          <ul className="mt-3 space-y-1 rounded-xl bg-sidebar px-3 py-2.5">
-            {deleteState.preview.retainedData.map((item) => (
-              <li key={item} className="text-[10.5px] leading-relaxed text-ink-secondary">
-                保留：{item}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setDeleteState(null)}
-              className="h-8.5 cursor-pointer rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-secondary hover:bg-sidebar"
-            >
+          {deleteState.preview.retainedData.length > 0 && (
+            <ul className="mt-3 space-y-1 text-xs text-ink-muted">
+              {deleteState.preview.retainedData.map((item) => (
+                <li key={item}>保留：{item}</li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-6 flex justify-end gap-2">
+            <Button variant="secondary" size="md" onClick={() => setDeleteState(null)}>
               取消
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
               disabled={
                 !deleteState.credentials ||
                 !deleteState.sessions ||
@@ -988,10 +962,9 @@ export function PlatformsPage() {
                 busyAccountId === deleteState.accountId
               }
               onClick={() => void handleDelete()}
-              className="h-8.5 cursor-pointer rounded-xl bg-coral-text px-3.5 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               确认删除账号
-            </button>
+            </Button>
           </div>
         </ModalShell>
       )}

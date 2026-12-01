@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { Button } from "../components/Button";
 import { ExternalLink, RefreshCw, Search, X } from "../components/Icons";
 import { PageHeader } from "../components/PageHeader";
 import { PlatformLogo } from "../components/PlatformLogo";
+import { Select } from "../components/Select";
+import { StatusText } from "../components/StatusText";
+import { TextInput } from "../components/TextInput";
 import { useOperationsStore, usePlatformStore, usePluginStore, useUiStore } from "../stores";
 import type { ContentKind } from "../types/content";
 import type { SyncRunResult } from "../types/operations";
@@ -96,7 +100,7 @@ export function ContentPage() {
     const account = accounts.find((item) => item.id === syncAccountId);
     const adapter = enabledAdapters.find((item) => item.id === syncAdapterId);
     if (!account || !adapter) {
-      showToast("请选择 ACTIVE 平台账号和已启用且可读取作品的适配器");
+      showToast("请选择有效平台账号和已启用且可读取作品的适配器");
       return;
     }
     setSyncing(true);
@@ -123,93 +127,89 @@ export function ContentPage() {
   return (
     <main className="flex h-full min-w-0 flex-col bg-canvas">
       <PageHeader
-        eyebrow="CONTENT"
         title="内容中心"
-        description="统一查看发布和同步的外部作品；保留平台原始类型与指标口径，不把不同形态强行合并。"
         actions={
-          <button
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-subtle"
-            onClick={() => void loadWorks()}
-          >
-            <RefreshCw size={12} /> 刷新
-          </button>
+          <Button variant="secondary" size="md" onClick={() => void loadWorks()}>
+            <RefreshCw size={14} />
+            刷新
+          </Button>
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-        <section className="rounded-2xl border border-line bg-surface p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-xs font-semibold text-ink">平台作品同步</h2>
-              <p className="mt-0.5 text-[11px] text-ink-muted">
-                同一作品按平台外部 ID 去重；同一作品同一指标每个 UTC 日只保留最新样本。
-              </p>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        {/* Sync Controls (no outer border card) */}
+        <section className="space-y-3 border-b border-line pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-md font-medium text-ink">作品同步</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                size="sm"
+                value={syncAccountId}
+                onChange={(event) => setSyncAccountId(event.target.value)}
+                aria-label="选择同步账号"
+                className="min-w-44"
+              >
+                <option value="">选择平台账号</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.platformName} · {account.alias} · {account.status}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                value={syncAdapterId}
+                onChange={(event) => setSyncAdapterId(event.target.value)}
+                aria-label="选择读取适配器"
+                className="min-w-48"
+              >
+                <option value="">选择读取适配器</option>
+                {enabledAdapters.map((adapter) => (
+                  <option key={adapter.id} value={adapter.id}>
+                    {adapter.name}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={syncing || !syncAccountId || !syncAdapterId}
+                onClick={() => void handleSync()}
+              >
+                <RefreshCw size={13} className={syncing ? "animate-spin" : ""} />
+                {syncing ? "同步中" : "同步作品与指标"}
+              </Button>
             </div>
-            <select
-              value={syncAccountId}
-              onChange={(event) => setSyncAccountId(event.target.value)}
-              className="h-8 min-w-44 rounded-lg border border-line bg-canvas px-2 text-xs text-ink"
-            >
-              <option value="">选择平台账号</option>
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.platformName} · {account.alias} · {account.status}
-                </option>
-              ))}
-            </select>
-            <select
-              value={syncAdapterId}
-              onChange={(event) => setSyncAdapterId(event.target.value)}
-              className="h-8 min-w-48 rounded-lg border border-line bg-canvas px-2 text-xs text-ink"
-            >
-              <option value="">选择读取适配器</option>
-              {enabledAdapters.map((adapter) => (
-                <option key={adapter.id} value={adapter.id}>
-                  {adapter.name}
-                </option>
-              ))}
-            </select>
-            <button
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={syncing || !syncAccountId || !syncAdapterId}
-              onClick={() => void handleSync()}
-            >
-              <RefreshCw size={12} className={syncing ? "animate-spin" : ""} />
-              {syncing ? "同步中" : "同步作品与指标"}
-            </button>
           </div>
+
           {lastSync && (
-            <div
-              className={`mt-3 rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
-                lastSync.status === "SUCCESS"
-                  ? "border-mint-border bg-mint-bg text-mint-text"
-                  : "border-lemon-border bg-lemon-bg text-lemon-text"
-              }`}
-            >
-              <strong>{lastSync.status}</strong> · {lastSync.message}
-              {lastSync.errors.length > 0 && <span> · {lastSync.errors.join("；")}</span>}
-            </div>
+            <StatusText tone={lastSync.status === "SUCCESS" ? "ok" : "warn"}>
+              {lastSync.status} · {lastSync.message}
+              {lastSync.errors.length > 0 ? ` · ${lastSync.errors.join("；")}` : ""}
+            </StatusText>
           )}
         </section>
 
+        {/* Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex h-8.5 w-full max-w-sm items-center gap-2 rounded-xl border border-line bg-surface px-3 text-ink-muted focus-within:border-accent">
-            <Search size={13} className="shrink-0" />
-            <input
+          <div className="relative flex w-full max-w-sm items-center">
+            <Search size={14} className="pointer-events-none absolute left-2 text-ink-muted" />
+            <TextInput
+              size="sm"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="按标题、平台、账号、原始类型或外部 ID 检索"
+              placeholder="按标题、平台、账号或外部 ID 检索"
               aria-label="检索跨平台作品"
-              className="min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-muted focus:outline-none"
+              className="w-full pl-8"
             />
           </div>
-          <select
+          <Select
+            size="sm"
             value={platformId}
             onChange={(event) => {
               setPlatformId(event.target.value);
               setAccountId("");
             }}
-            className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink-secondary"
           >
             <option value="">全部平台</option>
             {Array.from(
@@ -219,11 +219,11 @@ export function ContentPage() {
                 {name}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
+            size="sm"
             value={accountId}
             onChange={(event) => setAccountId(event.target.value)}
-            className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink-secondary"
           >
             <option value="">全部账号</option>
             {visibleAccounts.map((account) => (
@@ -231,188 +231,187 @@ export function ContentPage() {
                 {account.alias}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
+            size="sm"
             value={contentKind}
             onChange={(event) => setContentKind(event.target.value as typeof contentKind)}
-            className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink-secondary"
           >
             {KIND_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
+            size="sm"
             value={status}
             onChange={(event) => setStatus(event.target.value as typeof status)}
-            className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink-secondary"
           >
             <option value="ALL">全部状态</option>
             <option value="published">已发布</option>
             <option value="manual">人工发布</option>
             <option value="synced">已同步</option>
-          </select>
-          <select
+          </Select>
+          <Select
+            size="sm"
             value={range}
             onChange={(event) => setRange(event.target.value as typeof range)}
-            className="h-8 rounded-lg border border-line bg-surface px-2 text-xs text-ink-secondary"
           >
             <option value="ALL">全部时间</option>
             <option value="7d">近 7 天</option>
             <option value="30d">近 30 天</option>
             <option value="90d">近 90 天</option>
-          </select>
+          </Select>
         </div>
 
-        <article className="rounded-2xl border border-line bg-surface p-5">
-          <div className="divide-y divide-line">
-            <div className="grid grid-cols-[minmax(220px,2fr)_minmax(160px,1.2fr)_minmax(180px,1.4fr)_minmax(80px,0.6fr)] gap-4 pb-2.5 text-xs font-medium text-ink-muted">
-              <span>作品 / 外部 ID</span>
-              <span>平台 / 账号 / 形态</span>
-              <span>主指标（原文口径）</span>
-              <span>详情</span>
+        {/* Works Table (no outer card border, full row clickable) */}
+        <section>
+          <div className="divide-y divide-line border-y border-line">
+            <div className="grid grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(180px,1.2fr)] gap-4 px-3 py-2 text-xs font-medium text-ink-muted">
+              <span>作品</span>
+              <span>平台 · 账号 · 形态</span>
+              <span className="text-right">主指标</span>
             </div>
+
             {filtered.map((item) => {
               const metric = primaryMetric(item);
               return (
-                <div
+                <button
                   key={item.id}
-                  className="grid grid-cols-[minmax(220px,2fr)_minmax(160px,1.2fr)_minmax(180px,1.4fr)_minmax(80px,0.6fr)] items-center gap-4 py-3.5"
+                  type="button"
+                  onClick={() => selectWork(item)}
+                  className="grid w-full cursor-pointer grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(180px,1.2fr)] items-center gap-4 px-3 py-3 text-left transition-colors hover:bg-hover/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                 >
                   <div className="min-w-0">
-                    <strong className="block truncate text-xs font-medium text-ink">
-                      {item.title}
-                    </strong>
-                    <small className="text-[11px] text-ink-muted">
+                    <div className="truncate text-sm font-medium text-ink">{item.title}</div>
+                    <div className="mt-1 truncate text-xs text-ink-muted">
                       {item.externalId} · {formatDate(item.publishedAt)} · {workStatusLabel(item)}
-                    </small>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-sidebar px-2 py-0.5 text-[11px] text-ink-secondary">
-                        <PlatformLogo platformName={item.platformName} size={13} />
-                        {item.platformName}
-                      </span>
-                      <span className="rounded-md bg-sidebar px-2 py-0.5 text-[11px] text-ink-secondary">
-                        {contentKindText(item.contentKind)}
-                      </span>
-                      {item.contentKind === "unknown" && (
-                        <span className="rounded-md bg-lemon-bg px-2 py-0.5 text-[11px] text-lemon-text">
-                          原始：{item.originalContentType}
-                        </span>
-                      )}
                     </div>
-                    <small className="block text-[11px] text-ink-muted">{item.accountAlias}</small>
                   </div>
-                  <div>
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-sm text-ink-secondary">
+                      <PlatformLogo platformName={item.platformName} size={16} />
+                      <span className="truncate">
+                        {item.platformName} · {contentKindText(item.contentKind)}
+                      </span>
+                    </div>
+                    <div className="mt-1 truncate text-xs text-ink-muted">
+                      {item.accountAlias}
+                      {item.contentKind === "unknown" ? ` · ${item.originalContentType}` : ""}
+                    </div>
+                  </div>
+
+                  <div className="text-right">
                     {metric ? (
                       <>
-                        <strong className="block text-xs font-semibold tabular-nums text-ink">
+                        <div className="text-sm font-medium tabular-nums text-ink">
                           {formatMetricNumber(metric.value)} {metric.unit}
-                        </strong>
-                        <small className="block text-[11px] text-ink-muted">
-                          {metric.metricName} · 采集 {formatDate(metric.capturedAt)}
-                        </small>
+                        </div>
+                        <div className="mt-1 text-xs text-ink-muted">
+                          {metric.metricName} · {formatDate(metric.capturedAt)}
+                        </div>
                       </>
                     ) : (
-                      <small className="text-[11px] text-ink-muted">尚无指标采样</small>
+                      <span className="text-xs text-ink-muted">暂无指标</span>
                     )}
                   </div>
-                  <div>
-                    <button
-                      className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface-soft px-2.5 text-xs font-medium text-ink hover:border-accent-border hover:bg-accent-soft hover:text-accent-deep"
-                      onClick={() => selectWork(item)}
-                    >
-                      <ExternalLink size={11} /> 详情
-                    </button>
-                  </div>
-                </div>
+                </button>
               );
             })}
           </div>
+
           {!filtered.length && (
-            <div className="py-12 text-center text-xs text-ink-muted">
-              当前筛选条件下没有作品。可先同步账号作品，或调整平台、形态与时间筛选。
+            <div className="py-8 text-sm text-ink-muted">
+              当前筛选条件下没有作品，请先同步账号作品或调整筛选条件。
             </div>
           )}
-        </article>
+        </section>
       </div>
 
       {selectedWork && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-ink/30 backdrop-blur-sm">
-          <aside className="h-full w-full max-w-xl overflow-y-auto border-l border-line bg-surface p-6 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) selectWork(null);
+          }}
+        >
+          <aside className="h-full w-full max-w-xl overflow-y-auto border-l border-line-strong bg-surface p-6 shadow-overlay">
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-accent">作品详情</p>
-                <h2 className="mt-1 text-lg font-semibold text-ink">{selectedWork.title}</h2>
-                <p className="mt-1 text-xs text-ink-secondary">
+              <div className="min-w-0">
+                <h2 className="text-md font-medium text-ink">{selectedWork.title}</h2>
+                <p className="mt-1 text-xs text-ink-muted">
                   {selectedWork.platformName} · {selectedWork.accountAlias}
                 </p>
               </div>
               <button
-                className="cursor-pointer text-ink-muted hover:text-ink"
+                type="button"
+                aria-label="关闭详情"
+                className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-sm text-ink-muted hover:bg-hover hover:text-ink"
                 onClick={() => selectWork(null)}
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">外部作品 ID</span>
-                <strong className="mt-1 block break-all font-mono text-xs text-ink">
-                  {selectedWork.externalId}
-                </strong>
+
+            <div className="mt-4 divide-y divide-line border-y border-line text-sm">
+              <div className="flex items-center justify-between gap-4 py-2">
+                <span className="text-ink-muted">外部作品 ID</span>
+                <span className="truncate text-ink">{selectedWork.externalId}</span>
               </div>
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">来源</span>
-                <strong className="mt-1 block text-ink">{selectedWork.source}</strong>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <span className="text-ink-muted">来源</span>
+                <span className="text-ink">{selectedWork.source}</span>
               </div>
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">映射形态</span>
-                <strong className="mt-1 block text-ink">
-                  {contentKindText(selectedWork.contentKind)}
-                </strong>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <span className="text-ink-muted">映射形态</span>
+                <span className="text-ink">{contentKindText(selectedWork.contentKind)}</span>
               </div>
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">平台原始类型</span>
-                <strong className="mt-1 block text-ink">{selectedWork.originalContentType}</strong>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <span className="text-ink-muted">平台原始类型</span>
+                <span className="text-ink">{selectedWork.originalContentType}</span>
               </div>
             </div>
+
             {selectedWork.url && (
-              <button
-                className="mt-3 inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-accent-border bg-accent-soft text-xs font-medium text-accent-deep"
-                onClick={() => void openUrl(selectedWork.url!)}
-              >
-                <ExternalLink size={12} /> 打开外部作品
-              </button>
+              <div className="mt-4">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="w-full"
+                  onClick={() => void openUrl(selectedWork.url!)}
+                >
+                  <ExternalLink size={14} />
+                  打开外部作品
+                </Button>
+              </div>
             )}
-            <h3 className="mt-6 text-xs font-semibold text-ink">平台原始指标快照</h3>
-            <div className="mt-2 space-y-2">
+
+            <h3 className="mt-6 text-md font-medium text-ink">平台原始指标快照</h3>
+            <div className="mt-3 divide-y divide-line border-y border-line">
               {selectedWork.metrics.map((metric) => (
-                <div key={metric.id} className="rounded-xl border border-line bg-canvas p-3">
+                <div key={metric.id} className="py-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <strong className="text-xs text-ink">{metric.metricName}</strong>
-                      <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-                        {metric.metricDefinition || "平台未提供定义"}
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-ink">{metric.metricName}</div>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {metric.metricDefinition || "平台未提供指标定义"}
                       </p>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">
+                    <span className="shrink-0 text-sm font-medium tabular-nums text-ink">
                       {formatMetricNumber(metric.value)} {metric.unit}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-ink-muted">
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
                     <span>采集 {new Date(metric.capturedAt).toLocaleString("zh-CN")}</span>
                     <span>来源 {metric.source}</span>
-                    <span>{metric.comparable ? "有统一比较口径" : "不可跨平台聚合"}</span>
+                    <span>{metric.comparable ? "可跨平台比较" : "不可跨平台聚合"}</span>
                   </div>
                 </div>
               ))}
               {!selectedWork.metrics.length && (
-                <p className="rounded-xl border border-line bg-canvas p-3 text-xs text-ink-muted">
-                  此作品尚无指标采样；不会显示伪造的 0 值。
-                </p>
+                <p className="py-4 text-xs text-ink-muted">暂无指标采样</p>
               )}
             </div>
           </aside>

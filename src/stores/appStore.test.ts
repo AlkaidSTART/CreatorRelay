@@ -51,7 +51,7 @@ describe("stores", () => {
     ui.getState().toggleRightPanel("history");
     expect(ui.getState().rightPanel).toBe("none");
 
-    expect(ui.getState().theme).toBe("taro");
+    expect(ui.getState().theme).toBe("peach");
     ui.getState().setTheme("matcha");
     expect(ui.getState().theme).toBe("matcha");
     ui.getState().setTheme("espresso");

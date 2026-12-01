@@ -65,10 +65,10 @@ export function MarkdownPreview({
               <img
                 src={src}
                 alt={alt ?? ""}
-                className="my-4 max-h-[520px] w-full rounded-xl border border-line object-contain"
+                className="my-4 max-h-[520px] w-full border border-line object-contain"
               />
             ) : (
-              <span className="my-2 block rounded-lg border border-dashed border-line bg-sidebar px-3 py-2 text-xs text-ink-muted">
+              <span className="my-2 block border border-line bg-subtle px-3 py-2 text-xs text-ink-muted">
                 内联素材待载入：{alt || "图片"}
               </span>
             ),

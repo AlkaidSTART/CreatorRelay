@@ -1,121 +1,82 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Info, Shield } from "../Icons";
 import { usePlatformStore } from "../../stores/platformStore";
 import { usePluginStore } from "../../stores/pluginStore";
 import { useStudioStore } from "../../stores/studioStore";
-import { buildDraftTargets } from "../../utils/contentTargets";
 import { evaluateContentChecks, type CheckReport } from "../../utils/contentChecks";
+import { buildDraftTargets } from "../../utils/contentTargets";
+import { Button } from "../Button";
+import { Select } from "../Select";
+import { StatusText } from "../StatusText";
 
 function ReportView({ report }: { report: CheckReport }) {
   const errors = report.items.filter((item) => item.level === "error");
   const warnings = report.items.filter((item) => item.level === "warning");
   const unchecked = report.items.filter((item) => item.level === "unchecked");
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-1.5">
-        <div className="rounded-lg bg-coral-bg p-2 text-center">
-          <strong className="block text-sm text-coral-text">{report.errorCount}</strong>
-          <span className="text-[9.5px] text-coral-text">硬性错误</span>
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-2 border-y border-line py-3 text-center">
+        <div>
+          <div className="text-md font-medium text-err">{report.errorCount}</div>
+          <div className="text-xs text-ink-muted">错误</div>
         </div>
-        <div className="rounded-lg bg-amber-100 p-2 text-center">
-          <strong className="block text-sm text-amber-800">{report.warningCount}</strong>
-          <span className="text-[9.5px] text-amber-800">警告</span>
+        <div>
+          <div className="text-md font-medium text-warn">{report.warningCount}</div>
+          <div className="text-xs text-ink-muted">警告</div>
         </div>
-        <div className="rounded-lg bg-sidebar p-2 text-center">
-          <strong className="block text-sm text-ink-secondary">{report.uncheckedCount}</strong>
-          <span className="text-[9.5px] text-ink-muted">未检查</span>
+        <div>
+          <div className="text-md font-medium text-ink-secondary">{report.uncheckedCount}</div>
+          <div className="text-xs text-ink-muted">未检查</div>
         </div>
       </div>
-      <div
-        className={`rounded-lg border px-2.5 py-2 ${
-          report.verified && report.errorCount === 0
-            ? "border-mint-text/30 bg-mint-bg"
-            : report.verified
-              ? "border-coral-border bg-coral-bg"
-              : "border-line bg-surface"
-        }`}
-      >
-        <div className="flex items-center gap-1.5">
-          {report.verified && report.errorCount === 0 ? (
-            <CheckCircle2 size={11} className="text-mint-text" />
-          ) : report.verified ? (
-            <AlertTriangle size={11} className="text-coral-text" />
-          ) : (
-            <Info size={11} className="text-ink-muted" />
-          )}
-          <strong className="text-[10.5px] text-ink">{report.targetLabel}</strong>
+
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">{report.targetLabel}</span>
           {report.verified && (
-            <span
-              className={`ml-auto rounded px-1.5 py-0.5 text-[9px] font-medium ${
-                report.errorCount === 0
-                  ? "bg-white/60 text-mint-text"
-                  : "bg-white/60 text-coral-text"
-              }`}
-            >
-              {report.errorCount === 0 ? "检查通过" : "检查失败"}
-            </span>
+            <StatusText tone={report.errorCount === 0 ? "ok" : "err"}>
+              {report.errorCount === 0 ? "通过" : "失败"}
+            </StatusText>
           )}
         </div>
-        <p className="mt-0.5 text-[9.5px] leading-snug text-ink-muted">
-          {report.verified
-            ? "已应用本地可验证规则；未提供的规则保持为“未检查”。"
-            : "该目标没有可验证形态规则，不能把结果视为通过。"}
-        </p>
+        {!report.verified && (
+          <p className="text-xs text-ink-muted">该目标无可用形态规则，暂不判定通过。</p>
+        )}
       </div>
 
       {errors.length > 0 && (
-        <section>
-          <h4 className="mb-1 text-[10.5px] font-medium text-coral-text">硬性错误</h4>
-          <div className="space-y-1">
+        <section className="space-y-2">
+          <h4 className="text-xs font-medium text-err">硬性错误</h4>
+          <div className="divide-y divide-line border-y border-line">
             {errors.map((item) => (
-              <div
-                key={`${item.id}-error`}
-                className="flex gap-1.5 rounded-lg bg-coral-bg p-2 text-[10px] text-coral-text"
-              >
-                <AlertTriangle size={10} className="mt-0.5 shrink-0" />
-                <span>
-                  <strong>{item.label}：</strong>
-                  {item.message}
-                </span>
-              </div>
+              <p key={`${item.id}-error`} className="py-2 text-xs text-err">
+                {item.label}：{item.message}
+              </p>
             ))}
           </div>
         </section>
       )}
+
       {warnings.length > 0 && (
-        <section>
-          <h4 className="mb-1 text-[10.5px] font-medium text-amber-800">警告</h4>
-          <div className="space-y-1">
+        <section className="space-y-2">
+          <h4 className="text-xs font-medium text-warn">警告</h4>
+          <div className="divide-y divide-line border-y border-line">
             {warnings.map((item) => (
-              <div
-                key={`${item.id}-warning`}
-                className="flex gap-1.5 rounded-lg bg-amber-50 p-2 text-[10px] text-amber-900"
-              >
-                <AlertTriangle size={10} className="mt-0.5 shrink-0" />
-                <span>
-                  <strong>{item.label}：</strong>
-                  {item.message}
-                </span>
-              </div>
+              <p key={`${item.id}-warning`} className="py-2 text-xs text-warn">
+                {item.label}：{item.message}
+              </p>
             ))}
           </div>
         </section>
       )}
+
       {unchecked.length > 0 && (
-        <section>
-          <h4 className="mb-1 text-[10.5px] font-medium text-ink-muted">未检查</h4>
-          <div className="space-y-1">
+        <section className="space-y-2">
+          <h4 className="text-xs font-medium text-ink-muted">未检查</h4>
+          <div className="divide-y divide-line border-y border-line">
             {unchecked.map((item) => (
-              <div
-                key={`${item.id}-unchecked`}
-                className="flex gap-1.5 rounded-lg bg-canvas p-2 text-[10px] text-ink-muted"
-              >
-                <Info size={10} className="mt-0.5 shrink-0" />
-                <span>
-                  <strong>{item.label}：</strong>
-                  {item.message}
-                </span>
-              </div>
+              <p key={`${item.id}-unchecked`} className="py-2 text-xs text-ink-muted">
+                {item.label}：{item.message}
+              </p>
             ))}
           </div>
         </section>
@@ -188,49 +149,42 @@ export function ContentChecksPanel() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-line px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <Shield size={13} className="text-accent" />
-          <h3 className="text-[13px] font-semibold text-ink">平台内容检查</h3>
-        </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-          硬性错误、警告和未验证规则分开显示，不把未知检查写成通过。
-        </p>
-        <div className="mt-3 flex gap-1 rounded-xl bg-subtle p-1 ring-1 ring-line/60">
-          <button
-            type="button"
+      <div className="space-y-3 border-b border-line px-4 py-3">
+        <span className="block text-sm font-medium text-ink">平台内容检查</span>
+        <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant={mode === "source" ? "primary" : "secondary"}
+            className="flex-1"
             onClick={() => setMode("source")}
-            className={`flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all ${
-              mode === "source"
-                ? "bg-surface text-ink"
-                : "text-ink-muted hover:text-ink"
-            }`}
           >
             主稿
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant={mode === "draft" ? "primary" : "secondary"}
+            className="flex-1"
             disabled={!draftEditor}
             onClick={() => setMode("draft")}
-            className={`flex-1 cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
-              mode === "draft"
-                ? "bg-surface text-ink"
-                : "text-ink-muted hover:text-ink"
-            }`}
           >
             当前平台稿
-          </button>
+          </Button>
         </div>
       </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {mode === "source" ? (
-          <>
-            <label className="block text-[11px] font-medium text-ink-muted">
-              检查目标
-              <select
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="check-target" className="mb-1 block text-xs text-ink-muted">
+                检查目标
+              </label>
+              <Select
+                id="check-target"
+                size="sm"
                 value={targetKey}
                 onChange={(event) => setTargetKey(event.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-line bg-surface px-2.5 py-2 text-xs text-ink outline-none transition-colors focus:border-accent"
+                className="w-full"
               >
                 {targets.map((item) => (
                   <option
@@ -240,24 +194,18 @@ export function ContentChecksPanel() {
                     {item.platformName} · {item.capability}
                   </option>
                 ))}
-              </select>
-            </label>
-            <div className="mt-3.5">
-              {sourceReport ? (
-                <ReportView report={sourceReport} />
-              ) : (
-                <div className="rounded-xl border border-dashed border-line-strong bg-surface/75 p-4 text-center text-[11px] leading-relaxed text-ink-muted">
-                  没有可用检查目标。连接账号或启用测试适配器后可检查。
-                </div>
-              )}
+              </Select>
             </div>
-          </>
+            {sourceReport ? (
+              <ReportView report={sourceReport} />
+            ) : (
+              <p className="text-xs text-ink-muted">没有可用检查目标，请先连接账号。</p>
+            )}
+          </div>
         ) : draftReport && draftEditor ? (
           <ReportView report={draftReport} />
         ) : (
-          <div className="rounded-xl border border-dashed border-line-strong bg-surface/75 p-4 text-center text-[11px] text-ink-muted">
-            请先在平台稿面板打开一份平台稿。
-          </div>
+          <p className="text-xs text-ink-muted">请先在平台稿面板打开一份平台稿。</p>
         )}
       </div>
     </div>

@@ -1,20 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Clock3,
-  ExternalLink,
-  FolderOpen,
-  Play,
-  Plus,
-  RefreshCw,
-  X,
-} from "../components/Icons";
+import { Button } from "../components/Button";
+import { MoreHorizontal, Play, Plus, X } from "../components/Icons";
 import { PageHeader } from "../components/PageHeader";
 import { PlatformLogo } from "../components/PlatformLogo";
+import { StatusText, type StatusTone } from "../components/StatusText";
+import { TextInput } from "../components/TextInput";
 import { useOperationsStore, useUiStore } from "../stores";
 import type { PublishTask, PublishTaskStatus, ResolveUncertainInput } from "../types/operations";
 import {
@@ -32,6 +24,18 @@ const filterOptions: Array<{ id: "ALL" | PublishTaskStatus; label: string }> = [
   { id: "SUCCESS", label: "已发布" },
   { id: "FAILED", label: "失败" },
 ];
+
+const STATUS_TONE: Record<PublishTaskStatus, StatusTone> = {
+  CREATED: "muted",
+  VALIDATING: "warn",
+  PENDING: "muted",
+  SCHEDULED: "warn",
+  PUBLISHING: "warn",
+  SUCCESS: "ok",
+  FAILED: "err",
+  CANCELLED: "muted",
+  NEEDS_MANUAL_ACTION: "warn",
+};
 
 function formatTime(value?: string | null) {
   if (!value) return "—";
@@ -76,11 +80,19 @@ export function PublishingPage() {
   const [externalUrl, setExternalUrl] = useState("");
   const [working, setWorking] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   useEffect(() => {
     void initialize();
     void loadTasks();
   }, [initialize, loadTasks]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const close = () => setOpenMenuId(null);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [openMenuId]);
 
   const visibleTasks = useMemo(
     () => (filter === "ALL" ? tasks : tasks.filter((task) => task.status === filter)),
@@ -168,7 +180,7 @@ export function PublishingPage() {
     if (!resolveTask) return;
     const task = await resolveUncertainTask(resolveTask.id, input);
     if (task) {
-      showToast("已记录人工核对结果，不会自动重复提交");
+      showToast("已记录人工核对结果");
       setResolveTask(null);
       setExternalId("");
       setExternalUrl("");
@@ -178,13 +190,12 @@ export function PublishingPage() {
   return (
     <main className="flex h-full min-w-0 flex-col bg-canvas">
       <PageHeader
-        eyebrow="PUBLISHING"
         title="发布中心"
-        description="每个目标平台与账号都是独立任务；先预览并确认最终内容包，再执行自动发布或导出人工发布包。"
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle"
+          <>
+            <Button
+              variant="secondary"
+              size="md"
               onClick={async () => {
                 const executed = await runDueTasks();
                 showToast(
@@ -194,312 +205,335 @@ export function PublishingPage() {
                 );
               }}
             >
-              <Play size={12} />
+              <Play size={14} />
               运行到期任务
-            </button>
-            <button
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on transition-colors hover:bg-accent-hover"
-              onClick={() => navigate("/studio")}
-            >
-              <Plus size={13} />
+            </Button>
+            <Button variant="primary" size="md" onClick={() => navigate("/studio")}>
+              <Plus size={14} />
               从平台稿发起
-            </button>
-          </div>
+            </Button>
+          </>
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="任务状态筛选">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="任务状态筛选">
           {filterOptions.map((option) => {
             const count =
               option.id === "ALL"
                 ? tasks.length
                 : tasks.filter((task) => task.status === option.id).length;
+            const selected = filter === option.id;
             return (
-              <button
+              <Button
                 key={option.id}
                 role="tab"
-                aria-selected={filter === option.id}
+                aria-selected={selected}
+                size="sm"
+                variant={selected ? "primary" : "secondary"}
                 onClick={() => setFilter(option.id)}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
-                  filter === option.id
-                    ? "border-accent bg-accent text-accent-on"
-                    : "border-line bg-surface text-ink-secondary hover:bg-subtle"
-                }`}
               >
                 <span>{option.label}</span>
-                <span className="rounded-full bg-surface/20 px-1.5 text-[10px]">{count}</span>
-              </button>
+                <span className={selected ? "opacity-80" : "text-ink-muted"}>{count}</span>
+              </Button>
             );
           })}
         </div>
 
-        <div className="space-y-3">
-          {visibleTasks.map((task) => {
-            const meta = PUBLISH_STATUS_META[task.status];
-            return (
-              <article
-                key={task.id}
-                className="rounded-2xl border border-line bg-surface p-5"
-              >
-                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                  <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white">
-                      <PlatformLogo platformName={task.platformName} size={28} />
-                    </div>
+        <section>
+          <div className="divide-y divide-line border-y border-line">
+            {visibleTasks.map((task) => {
+              const meta = PUBLISH_STATUS_META[task.status];
+              const tone = task.paused ? "err" : STATUS_TONE[task.status];
+              const canCancel = !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
+              const isManualPending =
+                task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
+              const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
+              const menuOpen = openMenuId === task.id;
+
+              return (
+                <div
+                  key={task.id}
+                  className="relative flex flex-wrap items-center gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+                >
+                  {/* Platform Icon + Title & Meta */}
+                  <div className="flex min-w-[260px] flex-1 items-center gap-3">
+                    <PlatformLogo platformName={task.platformName} size={22} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <strong className="text-sm font-medium text-ink">{task.title}</strong>
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${meta.tone}`}
-                        >
-                          {meta.label}
-                        </span>
-                        <span className="rounded-md bg-sidebar px-2 py-0.5 text-[11px] text-ink-secondary">
-                          {contentKindText(task.contentKind)}
-                        </span>
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium text-ink">{task.title}</span>
                         {task.paused && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-coral-bg px-2 py-0.5 text-[11px] text-coral-text">
-                            <AlertTriangle size={10} /> 已暂停
-                          </span>
+                          <span className="shrink-0 text-xs text-err">已暂停</span>
                         )}
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                        {taskActionSummary(task)}
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-muted">
-                        <span>
-                          {task.platformName} · {task.accountAlias}
-                        </span>
-                        <span>{task.executionMode === "auto" ? "自动发布" : "人工发布"}</span>
-                        <span>内容版本 {task.contentVersion.slice(0, 10)}</span>
-                        <span>提交 {task.attemptCount} 次</span>
-                        <span>更新 {formatTime(task.updatedAt)}</span>
-                        {task.scheduledAt && <span>计划 {formatTime(task.scheduledAt)}</span>}
+                      <div className="mt-1 truncate text-xs text-ink-muted">
+                        {task.platformName} · {task.accountAlias} ·{" "}
+                        {contentKindText(task.contentKind)} ·{" "}
+                        {task.executionMode === "auto" ? "自动发布" : "人工发布"} ·{" "}
+                        {task.scheduledAt
+                          ? `计划 ${formatTime(task.scheduledAt)}`
+                          : formatTime(task.updatedAt)}
+                        {task.externalId ? ` · ID ${task.externalId}` : ""}
                       </div>
-                      {(task.externalId || task.externalUrl) && (
-                        <div className="mt-2 rounded-lg bg-mint-bg/60 px-2.5 py-1.5 text-[11px] text-mint-text">
-                          外部作品：{task.externalId ?? "未提供 ID"}
-                          {task.externalUrl ? ` · ${task.externalUrl}` : ""}
-                        </div>
+                      {(task.paused || task.errorMessage) && (
+                        <p className="mt-1 truncate text-xs text-err">{taskActionSummary(task)}</p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {/* Fixed Status Column */}
+                  <div className="w-28 shrink-0">
+                    <StatusText tone={tone}>{meta.label}</StatusText>
+                  </div>
+
+                  {/* 1 Contextual Primary Action + "..." Menu */}
+                  <div className="relative flex shrink-0 items-center gap-1">
                     {task.status === "CREATED" && (
-                      <>
-                        <button
-                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on hover:bg-accent-hover"
-                          disabled={working}
-                          onClick={() => void handlePreview(task)}
-                        >
-                          <ExternalLink size={12} /> 预览并确认
-                        </button>
-                        <button
-                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-subtle"
-                          onClick={() => {
-                            setScheduleTask(task);
-                            setScheduleValue("");
-                          }}
-                        >
-                          <Clock3 size={12} /> 定时
-                        </button>
-                      </>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={working}
+                        onClick={() => void handlePreview(task)}
+                      >
+                        预览并确认
+                      </Button>
                     )}
-                    {task.status === "SCHEDULED" && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-sky-text">
-                        <Clock3 size={12} /> 等待计划时间
-                      </span>
-                    )}
+
                     {task.status === "SUCCESS" && (
-                      <button
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-mint-border bg-mint-bg px-3 text-xs font-medium text-mint-text"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => void handleOpenResult(task)}
                       >
-                        <CheckCircle2 size={12} /> 查看外部作品
-                      </button>
+                        查看外部作品
+                      </Button>
                     )}
+
                     {task.status === "FAILED" && (
-                      <button
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-coral-border bg-coral-bg px-3 text-xs font-medium text-coral-text"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={async () => {
                           const updated = await retryTask(task.id);
-                          if (updated) showToast("已重新进入预览确认，不会自动提交");
+                          if (updated) showToast("已重新进入预览确认");
                         }}
                       >
-                        <RefreshCw size={12} /> 检查并重新准备
+                        重新准备
+                      </Button>
+                    )}
+
+                    {task.status === "NEEDS_MANUAL_ACTION" &&
+                      (task.paused ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={async () => {
+                            const resumed = await resumeAccountTasks(task.accountId);
+                            showToast(
+                              resumed.length
+                                ? "账号已恢复，可重新预览任务"
+                                : "账号仍不可用，请先在平台账号中重新授权",
+                            );
+                          }}
+                        >
+                          恢复账号任务
+                        </Button>
+                      ) : isUncertain(task) ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            setResolveTask(task);
+                            setExternalId(task.externalId ?? "");
+                            setExternalUrl(task.externalUrl ?? "");
+                          }}
+                        >
+                          核对平台结果
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => void handleExport(task)}
+                        >
+                          导出发布包
+                        </Button>
+                      ))}
+
+                    {hasMenu && (
+                      <button
+                        type="button"
+                        aria-label={`更多操作 ${task.title}`}
+                        aria-expanded={menuOpen}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOpenMenuId(menuOpen ? null : task.id);
+                        }}
+                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                      >
+                        <MoreHorizontal size={15} />
                       </button>
                     )}
-                    {task.status === "NEEDS_MANUAL_ACTION" && (
-                      <>
-                        {task.paused ? (
+
+                    {menuOpen && (
+                      <div
+                        onClick={(event) => event.stopPropagation()}
+                        className="absolute top-full right-0 z-30 mt-1 w-36 border border-line-strong bg-surface p-1 shadow-overlay"
+                      >
+                        {task.status === "CREATED" && (
                           <button
-                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-coral-border bg-coral-bg px-3 text-xs font-medium text-coral-text"
-                            onClick={async () => {
-                              const resumed = await resumeAccountTasks(task.accountId);
-                              showToast(
-                                resumed.length
-                                  ? "账号已恢复，可重新预览依赖任务"
-                                  : "账号仍不可用，请先在平台管理中重新授权",
-                              );
-                            }}
-                          >
-                            <RefreshCw size={12} /> 恢复账号任务
-                          </button>
-                        ) : isUncertain(task) ? (
-                          <button
-                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on hover:bg-accent-hover"
+                            type="button"
                             onClick={() => {
-                              setResolveTask(task);
-                              setExternalId(task.externalId ?? "");
-                              setExternalUrl(task.externalUrl ?? "");
+                              setOpenMenuId(null);
+                              setScheduleTask(task);
+                              setScheduleValue("");
                             }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
                           >
-                            <AlertCircle size={12} /> 核对平台结果
+                            定时发布
                           </button>
-                        ) : (
+                        )}
+                        {isManualPending && (
                           <>
                             <button
-                              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on hover:bg-accent-hover"
-                              onClick={() => void handleExport(task)}
-                            >
-                              <FolderOpen size={12} /> 导出发布包
-                            </button>
-                            <button
-                              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-subtle"
-                              onClick={() => void handleOpenPlatform(task)}
-                            >
-                              <ExternalLink size={12} /> 打开平台
-                            </button>
-                            <button
-                              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-mint-border bg-mint-bg px-3 text-xs font-medium text-mint-text"
+                              type="button"
                               onClick={() => {
+                                setOpenMenuId(null);
+                                void handleOpenPlatform(task);
+                              }}
+                              className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                            >
+                              打开平台
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
                                 setManualTask(task);
                                 setExternalId("");
                                 setExternalUrl("");
                               }}
+                              className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
                             >
-                              <CheckCircle2 size={12} /> 标记完成
+                              标记完成
                             </button>
                           </>
                         )}
-                      </>
-                    )}
-                    {!["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status) && (
-                      <button
-                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-line px-2.5 text-xs text-ink-muted hover:border-coral-border hover:bg-coral-bg hover:text-coral-text"
-                        onClick={async () => {
-                          const updated = await cancelTask(task.id, "用户从发布中心取消");
-                          if (updated) showToast("发布任务已取消");
-                        }}
-                      >
-                        <X size={12} /> 取消
-                      </button>
+                        {canCancel && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setOpenMenuId(null);
+                              const updated = await cancelTask(task.id, "用户从发布中心取消");
+                              if (updated) showToast("发布任务已取消");
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-err hover:bg-hover"
+                          >
+                            取消任务
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
-              </article>
-            );
-          })}
+              );
+            })}
+          </div>
 
           {!visibleTasks.length && (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface py-14 text-ink-muted">
-              <AlertCircle size={20} />
-              <strong className="text-xs font-medium text-ink-secondary">
-                当前筛选条件下暂无发布任务
-              </strong>
+            <div className="flex items-center justify-between py-6 text-sm text-ink-muted">
+              <span>当前筛选条件下暂无发布任务。</span>
+              <Button variant="secondary" size="sm" onClick={() => navigate("/studio")}>
+                前往内容工作室
+              </Button>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       {preview && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/35 p-5 backdrop-blur-sm">
-          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) clearPreview();
+          }}
+        >
+          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay">
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.18em] text-accent">
-                  最终发布确认
-                </p>
-                <h2 className="mt-1 text-lg font-semibold text-ink">{preview.task.title}</h2>
-                <p className="mt-1 text-xs text-ink-secondary">
+              <div className="min-w-0">
+                <h2 className="text-md font-medium text-ink">{preview.task.title}</h2>
+                <p className="mt-1 text-xs text-ink-muted">
                   {contentKindText(preview.task.contentKind)} · {preview.task.platformName} ·{" "}
                   {preview.task.accountAlias}
                 </p>
               </div>
               <button
-                className="cursor-pointer text-ink-muted hover:text-ink"
+                type="button"
+                aria-label="关闭确认窗口"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted hover:bg-hover hover:text-ink"
                 onClick={clearPreview}
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">执行方式</span>
-                <strong className="mt-1 block text-sm text-ink">
+            <div className="mt-4 divide-y divide-line border-y border-line text-sm">
+              <div className="flex items-center justify-between py-2">
+                <span className="text-ink-muted">执行方式</span>
+                <span className="text-ink">
                   {preview.executionMode === "auto" ? "自动发布" : "人工发布"}
-                </strong>
+                </span>
               </div>
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">运行时能力</span>
-                <strong className="mt-1 block text-sm text-ink">{preview.capability}</strong>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-ink-muted">运行时能力</span>
+                <span className="text-ink">{preview.capability}</span>
               </div>
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <span className="text-[11px] text-ink-muted">内容版本</span>
-                <strong className="mt-1 block truncate font-mono text-xs text-ink">
+              <div className="flex items-center justify-between gap-4 py-2">
+                <span className="text-ink-muted">内容版本</span>
+                <span className="truncate text-xs text-ink-secondary">
                   {preview.task.contentVersion}
-                </strong>
+                </span>
               </div>
             </div>
 
             {preview.capabilityReason && (
-              <p className="mt-3 rounded-xl border border-lemon-border bg-lemon-bg px-3 py-2 text-xs text-lemon-text">
-                {preview.capabilityReason}
-              </p>
+              <p className="mt-3 text-xs text-warn">{preview.capabilityReason}</p>
             )}
 
-            <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
-              <h3 className="text-xs font-semibold text-ink">正文 / 短文案</h3>
-              <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink-secondary">
-                {preview.task.body || "该形态没有 Markdown 正文；请核对下方媒体文件。"}
+            <div className="mt-4">
+              <h3 className="text-xs font-medium text-ink-secondary">正文 / 短文案</h3>
+              <pre className="mt-2 max-h-40 overflow-y-auto border border-line bg-canvas p-3 font-sans text-xs whitespace-pre-wrap text-ink-secondary">
+                {preview.task.body || "该形态无 Markdown 正文，请核对下方媒体文件。"}
               </pre>
             </div>
 
-            <div className="mt-3 rounded-xl border border-line bg-canvas p-4">
-              <h3 className="text-xs font-semibold text-ink">媒体顺序与封面</h3>
-              <ol className="mt-2 space-y-1.5">
-                {preview.task.media
-                  .reduce<typeof preview.task.media>((ordered, asset) => {
-                    const index = ordered.findIndex((item) => item.order > asset.order);
-                    if (index < 0) ordered.push(asset);
-                    else ordered.splice(index, 0, asset);
-                    return ordered;
-                  }, [])
-                  .map((asset) => (
-                    <li
-                      key={asset.id}
-                      className="flex items-center gap-2 text-xs text-ink-secondary"
-                    >
-                      <span className="grid h-5 w-5 place-items-center rounded bg-surface text-[10px] text-ink-muted">
-                        {asset.order}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{asset.originalName}</span>
-                      <span className="text-[10px] text-ink-muted">{asset.mimeType}</span>
-                      {preview.task.cover?.id === asset.id && (
-                        <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] text-accent-deep">
-                          封面
-                        </span>
-                      )}
-                    </li>
-                  ))}
-              </ol>
-              {!preview.task.media.length && (
-                <p className="text-xs text-ink-muted">
-                  此形态无媒体文件；正文和元数据将作为发布载荷。
-                </p>
+            <div className="mt-4">
+              <h3 className="text-xs font-medium text-ink-secondary">媒体顺序与封面</h3>
+              {preview.task.media.length > 0 ? (
+                <ol className="mt-2 divide-y divide-line border-y border-line">
+                  {preview.task.media
+                    .reduce<typeof preview.task.media>((ordered, asset) => {
+                      const index = ordered.findIndex((item) => item.order > asset.order);
+                      if (index < 0) ordered.push(asset);
+                      else ordered.splice(index, 0, asset);
+                      return ordered;
+                    }, [])
+                    .map((asset) => (
+                      <li
+                        key={asset.id}
+                        className="flex items-center gap-3 py-2 text-xs text-ink-secondary"
+                      >
+                        <span className="w-4 text-ink-muted">{asset.order}</span>
+                        <span className="min-w-0 flex-1 truncate">{asset.originalName}</span>
+                        <span className="text-ink-muted">{asset.mimeType}</span>
+                        {preview.task.cover?.id === asset.id && (
+                          <span className="text-accent-deep">封面</span>
+                        )}
+                      </li>
+                    ))}
+                </ol>
+              ) : (
+                <p className="mt-2 text-xs text-ink-muted">此形态无媒体文件。</p>
               )}
               {preview.task.cover &&
                 !preview.task.media.some((asset) => asset.id === preview.task.cover?.id) && (
@@ -510,42 +544,41 @@ export function PublishingPage() {
             </div>
 
             {preview.validation.issues.length > 0 && (
-              <div className="mt-3 rounded-xl border border-coral-border bg-coral-bg p-3 text-xs text-coral-text">
+              <div className="mt-4 space-y-1 text-xs text-err">
                 {preview.validation.issues.map((issue) => (
                   <p key={`${issue.field}-${issue.code}`}>· {issue.message}</p>
                 ))}
               </div>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <button
-                className="cursor-pointer text-xs text-ink-muted hover:text-coral-text"
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <Button
+                variant="ghost"
+                size="md"
+                className="text-err"
                 onClick={async () => {
                   const updated = await cancelTask(preview.taskId, "用户在发布确认界面取消");
                   if (updated) showToast("发布任务已取消");
                 }}
               >
                 取消任务
-              </button>
+              </Button>
               <div className="flex items-center gap-2">
-                <button
-                  className="inline-flex h-9 cursor-pointer items-center rounded-xl border border-line px-3 text-xs text-ink-secondary hover:bg-subtle"
-                  onClick={clearPreview}
-                >
+                <Button variant="secondary" size="md" onClick={clearPreview}>
                   返回检查
-                </button>
-                <button
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
                   disabled={!preview.validation.ok || !preview.confirmationToken || confirming}
                   onClick={() => void handleConfirm()}
                 >
-                  <CheckCircle2 size={13} />
                   {confirming
                     ? "正在执行..."
                     : preview.executionMode === "auto"
                       ? "确认并自动发布"
                       : "确认并进入人工发布"}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -553,92 +586,114 @@ export function PublishingPage() {
       )}
 
       {manualTask && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/35 p-5 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setManualTask(null);
+          }}
+        >
           <form
-            className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl"
+            className="w-full max-w-md border border-line-strong bg-surface p-6 shadow-overlay"
             onSubmit={handleManualComplete}
           >
-            <h2 className="text-base font-semibold text-ink">记录人工发布结果</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-              已完成平台操作后填写外部作品 ID 和链接。可留空，系统会生成可追溯的人工记录 ID。
-            </p>
-            <label className="mt-4 block text-xs text-ink-secondary">
-              外部作品 ID
-              <input
-                value={externalId}
-                onChange={(event) => setExternalId(event.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-line bg-canvas px-3 text-xs text-ink outline-none focus:border-accent"
-                placeholder="例如 bv1xx..."
-              />
-            </label>
-            <label className="mt-3 block text-xs text-ink-secondary">
-              外部作品 URL
-              <input
-                value={externalUrl}
-                onChange={(event) => setExternalUrl(event.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-line bg-canvas px-3 text-xs text-ink outline-none focus:border-accent"
-                placeholder="https://..."
-              />
-            </label>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                className="h-8 cursor-pointer rounded-xl border border-line px-3 text-xs text-ink-secondary"
-                onClick={() => setManualTask(null)}
-              >
+            <h2 className="text-md font-medium text-ink">记录人工发布结果</h2>
+            <div className="mt-4 space-y-4">
+              <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+                <label htmlFor="manual-ext-id" className="text-sm text-ink-secondary">
+                  外部作品 ID
+                </label>
+                <TextInput
+                  id="manual-ext-id"
+                  size="md"
+                  value={externalId}
+                  onChange={(event) => setExternalId(event.target.value)}
+                  placeholder="可留空，例如 bv1xx..."
+                  className="w-full"
+                />
+              </div>
+              <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+                <label htmlFor="manual-ext-url" className="text-sm text-ink-secondary">
+                  外部作品 URL
+                </label>
+                <TextInput
+                  id="manual-ext-url"
+                  size="md"
+                  value={externalUrl}
+                  onChange={(event) => setExternalUrl(event.target.value)}
+                  placeholder="https://..."
+                  className="w-full"
+                />
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" size="md" onClick={() => setManualTask(null)}>
                 取消
-              </button>
-              <button className="h-8 cursor-pointer rounded-xl bg-accent px-3 text-xs font-medium text-accent-on">
+              </Button>
+              <Button type="submit" variant="primary" size="md">
                 标记为已发布
-              </button>
+              </Button>
             </div>
           </form>
         </div>
       )}
 
       {resolveTask && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/35 p-5 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-2xl">
-            <div className="flex items-start gap-3">
-              <AlertTriangle size={18} className="mt-0.5 shrink-0 text-lemon-text" />
-              <div>
-                <h2 className="text-base font-semibold text-ink">核对平台实际结果</h2>
-                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                  上次请求超时或返回不一致。请先到平台作品列表确认，再记录结果；系统不会自动重复提交。
-                </p>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setResolveTask(null);
+          }}
+        >
+          <div className="w-full max-w-lg border border-line-strong bg-surface p-6 shadow-overlay">
+            <h2 className="text-md font-medium text-ink">核对平台实际结果</h2>
+            <p className="mt-2 text-xs text-warn">
+              上次请求超时或返回不一致，请到平台后台确认后记录结果。
+            </p>
+            <div className="mt-4 space-y-4">
+              <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+                <label htmlFor="resolve-ext-id" className="text-sm text-ink-secondary">
+                  外部作品 ID
+                </label>
+                <TextInput
+                  id="resolve-ext-id"
+                  size="md"
+                  value={externalId}
+                  onChange={(event) => setExternalId(event.target.value)}
+                  placeholder="已找到时填写外部作品 ID"
+                  className="w-full"
+                />
+              </div>
+              <div className="grid grid-cols-[100px_1fr] items-center gap-4">
+                <label htmlFor="resolve-ext-url" className="text-sm text-ink-secondary">
+                  外部作品 URL
+                </label>
+                <TextInput
+                  id="resolve-ext-url"
+                  size="md"
+                  value={externalUrl}
+                  onChange={(event) => setExternalUrl(event.target.value)}
+                  placeholder="可选"
+                  className="w-full"
+                />
               </div>
             </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <input
-                value={externalId}
-                onChange={(event) => setExternalId(event.target.value)}
-                className="h-9 rounded-xl border border-line bg-canvas px-3 text-xs text-ink outline-none focus:border-accent"
-                placeholder="已找到时填写外部作品 ID"
-              />
-              <input
-                value={externalUrl}
-                onChange={(event) => setExternalUrl(event.target.value)}
-                className="h-9 rounded-xl border border-line bg-canvas px-3 text-xs text-ink outline-none focus:border-accent"
-                placeholder="外部作品 URL（可选）"
-              />
-            </div>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button
-                className="h-8 cursor-pointer rounded-xl border border-line px-3 text-xs text-ink-secondary"
-                onClick={() => setResolveTask(null)}
-              >
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" size="md" onClick={() => setResolveTask(null)}>
                 稍后处理
-              </button>
-              <button
-                className="h-8 cursor-pointer rounded-xl border border-coral-border bg-coral-bg px-3 text-xs font-medium text-coral-text"
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                className="text-err"
                 onClick={() =>
                   void handleResolve({ outcome: "failed", note: "平台后台未找到作品" })
                 }
               >
                 确认未发布
-              </button>
-              <button
-                className="h-8 cursor-pointer rounded-xl bg-accent px-3 text-xs font-medium text-accent-on"
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
                 onClick={() =>
                   void handleResolve({
                     outcome: "success",
@@ -649,55 +704,54 @@ export function PublishingPage() {
                 }
               >
                 确认已发布
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       )}
 
       {scheduleTask && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/35 p-5 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setScheduleTask(null);
+          }}
+        >
           <form
-            className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl"
+            className="w-full max-w-md border border-line-strong bg-surface p-6 shadow-overlay"
             onSubmit={async (event) => {
               event.preventDefault();
               if (!scheduleValue) return;
               const scheduledAt = new Date(scheduleValue).toISOString();
               const updated = await updateTaskSchedule(scheduleTask.id, scheduledAt);
               if (updated) {
-                showToast("计划时间已保存；确认最终内容包后才会进入定时队列");
+                showToast("计划时间已保存，请确认最终内容包");
                 setScheduleTask(null);
                 await handlePreview(updated);
               }
             }}
           >
-            <h2 className="text-base font-semibold text-ink">设置计划发布时间</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-              只有账号与形态支持自动发布时才会在确认后进入定时队列；不支持时仍走人工发布包。
-            </p>
-            <label className="mt-4 block text-xs text-ink-secondary">
-              本地时间
-              <input
+            <h2 className="text-md font-medium text-ink">设置计划发布时间</h2>
+            <div className="mt-4 grid grid-cols-[100px_1fr] items-center gap-4">
+              <label htmlFor="schedule-time" className="text-sm text-ink-secondary">
+                本地时间
+              </label>
+              <TextInput
+                id="schedule-time"
+                size="md"
                 type="datetime-local"
                 value={scheduleValue}
                 onChange={(event) => setScheduleValue(event.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-line bg-canvas px-3 text-xs text-ink outline-none focus:border-accent"
+                className="w-full"
               />
-            </label>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                className="h-8 cursor-pointer rounded-xl border border-line px-3 text-xs text-ink-secondary"
-                onClick={() => setScheduleTask(null)}
-              >
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" size="md" onClick={() => setScheduleTask(null)}>
                 取消
-              </button>
-              <button
-                disabled={!scheduleValue}
-                className="h-8 cursor-pointer rounded-xl bg-accent px-3 text-xs font-medium text-accent-on disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" variant="primary" size="md" disabled={!scheduleValue}>
                 保存并预览
-              </button>
+              </Button>
             </div>
           </form>
         </div>

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { Clock3, Send, X } from "../Icons";
 import type { AiProvider } from "../../types/ai";
 import type { ContentPackageSummary } from "../../types/content";
 import type {
@@ -11,6 +10,10 @@ import type {
   McpToolDefinition,
   ModelContextScope,
 } from "../../types/mcp";
+import { Button } from "../Button";
+import { X } from "../Icons";
+import { Select } from "../Select";
+import { StatusText } from "../StatusText";
 import { PERMISSION_META, STATUS_META } from "./AssistantMessageStream";
 
 export type InspectorTab = "mcp" | "privacy" | "audit";
@@ -93,8 +96,7 @@ export function AssistantInspectorDrawer({
       className="flex h-full w-[336px] shrink-0 flex-col border-l border-line bg-surface-soft"
       aria-label="运行环境与审计面板"
     >
-      {/* Clean Underline Tab Header */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-line bg-surface px-3">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-line bg-surface px-3">
         <div className="flex h-full items-center gap-3">
           {(
             [
@@ -107,89 +109,74 @@ export function AssistantInspectorDrawer({
               key={id}
               type="button"
               onClick={() => onTabChange(id)}
-              className={`relative flex h-full cursor-pointer items-center text-[11.5px] font-medium transition-colors ${
+              className={`relative flex h-full cursor-pointer items-center text-xs font-medium transition-colors ${
                 tab === id ? "text-ink" : "text-ink-muted hover:text-ink-secondary"
               }`}
             >
               {label}
-              {tab === id && (
-                <span className="absolute right-0 bottom-0 left-0 h-[2px] bg-accent" />
-              )}
+              {tab === id && <span className="absolute right-0 bottom-0 left-0 h-0.5 bg-accent" />}
             </button>
           ))}
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="grid h-6.5 w-6.5 shrink-0 cursor-pointer place-items-center rounded-md text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+          className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
           title="收起检查面板"
           aria-label="收起检查面板"
         >
-          <X size={12} />
+          <X size={14} />
         </button>
       </div>
 
-      {/* Hairline-Divided Inspector Body */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "mcp" && (
           <div className="divide-y divide-line">
-            {/* Host Status */}
-            <section className="p-4">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    status?.state === "healthy" ? "bg-mint-text" : "bg-coral-text"
-                  }`}
-                />
-                <strong className="text-xs font-semibold text-ink">
+            <section className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <StatusText tone={status?.state === "healthy" ? "ok" : "err"}>
                   {status?.state === "healthy" ? "MCP Host 运行正常" : "MCP Host 未就绪"}
-                </strong>
-                <span className="ml-auto font-mono text-[10px] text-ink-muted">
-                  PID {status?.pid ?? "—"}
-                </span>
+                </StatusText>
+                <span className="text-xs text-ink-muted">PID {status?.pid ?? "—"}</span>
               </div>
-              <dl className="mt-2.5 grid grid-cols-2 gap-y-1.5 text-[11px] text-ink-secondary">
+              <dl className="grid grid-cols-2 gap-y-2 text-xs text-ink-secondary">
                 <dt className="text-ink-muted">Server</dt>
                 <dd className="truncate text-right font-medium text-ink">
                   {status?.serverName ?? "—"}
                 </dd>
                 <dt className="text-ink-muted">协议版本</dt>
-                <dd className="text-right font-mono">{status?.protocolVersion ?? "—"}</dd>
+                <dd className="text-right">{status?.protocolVersion ?? "—"}</dd>
                 <dt className="text-ink-muted">重启次数</dt>
                 <dd className="text-right tabular-nums">{status?.restartCount ?? 0} 次</dd>
                 <dt className="text-ink-muted">已发现工具</dt>
                 <dd className="text-right tabular-nums">{tools.length} 个</dd>
               </dl>
-              {status?.lastError && (
-                <p className="mt-2.5 rounded-sm border border-coral-border bg-coral-bg px-2.5 py-1.5 text-[10.5px] text-coral-text">
-                  {status.lastError}
-                </p>
-              )}
-              <div className="mt-3 grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
+              {status?.lastError && <p className="text-xs text-err">{status.lastError}</p>}
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={onStartServer}
                   disabled={Boolean(busyAction)}
-                  className="h-7 cursor-pointer rounded-md border border-line-strong bg-surface text-[11px] font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
                 >
                   启动 / 重启
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="text-err"
                   onClick={onStopServer}
                   disabled={Boolean(busyAction)}
-                  className="h-7 cursor-pointer rounded-md border border-line bg-surface text-[11px] font-medium text-ink-secondary transition-colors hover:border-coral-border hover:text-coral-text disabled:opacity-50"
                 >
                   停止 Server
-                </button>
+                </Button>
               </div>
             </section>
 
-            {/* Permission Policy */}
-            <section className="p-4">
-              <h3 className="text-xs font-semibold text-ink">权限策略</h3>
+            <section className="space-y-3 p-4">
+              <h3 className="text-sm font-medium text-ink">权限策略</h3>
               {settingsDraft && (
-                <div className="mt-2.5 space-y-2.5 text-[11.5px] text-ink-secondary">
+                <div className="space-y-3 text-xs text-ink-secondary">
                   <label className="flex cursor-pointer items-center justify-between gap-2">
                     允许只读工具
                     <input
@@ -216,9 +203,13 @@ export function AssistantInspectorDrawer({
                       }
                     />
                   </label>
-                  <label className="block">
-                    <span className="text-[10.5px] text-ink-muted">写操作授权</span>
-                    <select
+                  <div>
+                    <label htmlFor="drawer-write-policy" className="mb-1 block text-xs text-ink-muted">
+                      写操作授权
+                    </label>
+                    <Select
+                      id="drawer-write-policy"
+                      size="sm"
                       value={settingsDraft.writePolicy}
                       onChange={(event) =>
                         onSettingsDraftChange({
@@ -226,74 +217,60 @@ export function AssistantInspectorDrawer({
                           writePolicy: event.target.value as "confirm" | "allow",
                         })
                       }
-                      className="mt-1 w-full rounded-sm border border-line bg-surface px-2 py-1.5 text-[11px] text-ink outline-none focus:border-accent"
+                      className="w-full"
                     >
                       <option value="confirm">每次确认</option>
                       <option value="allow">允许已授权写入</option>
-                    </select>
-                  </label>
-                  <p className="text-[10.5px] leading-relaxed text-ink-muted">
-                    外部平台操作每次都需确认；浏览器中转只读页面可见文本，不会代替发布。
-                  </p>
-                  <button
-                    type="button"
+                    </Select>
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
                     onClick={() => onSaveSettings(settingsDraft)}
                     disabled={Boolean(busyAction)}
-                    className="h-7.5 w-full cursor-pointer rounded-md bg-accent text-[11.5px] font-medium text-accent-on transition-colors hover:bg-accent-hover disabled:opacity-50"
                   >
                     保存策略
-                  </button>
+                  </Button>
                 </div>
               )}
             </section>
 
-            {/* Security Isolation */}
             {security && (
-              <section className="p-4">
-                <h3 className="text-xs font-semibold text-ink">安全隔离边界</h3>
-                <p className="mt-1 font-mono text-[10.5px] text-ink-muted">{security.transport}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {security.processIsolated && (
-                    <span className="rounded-xs bg-mint-bg px-1.5 py-0.5 text-[10px] text-mint-text">
-                      进程隔离
-                    </span>
-                  )}
+              <section className="space-y-2 p-4">
+                <h3 className="text-sm font-medium text-ink">安全隔离边界</h3>
+                <p className="text-xs text-ink-muted">{security.transport}</p>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  {security.processIsolated && <StatusText tone="ok">进程隔离</StatusText>}
                   {!security.credentialReferencePassed && (
-                    <span className="rounded-xs bg-mint-bg px-1.5 py-0.5 text-[10px] text-mint-text">
-                      无凭据透传
-                    </span>
+                    <StatusText tone="ok">无凭据透传</StatusText>
                   )}
                   {security.businessToolsForwardToCore && (
-                    <span className="rounded-xs bg-sky-bg px-1.5 py-0.5 text-[10px] text-sky-text">
-                      Core 转发校验
-                    </span>
+                    <StatusText tone="ok">Core 转发校验</StatusText>
                   )}
                 </div>
               </section>
             )}
 
-            {/* Discovered Tools */}
-            <section className="p-4">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-ink">已发现工具</h3>
-                <span className="font-mono text-[10.5px] text-ink-muted">{tools.length}</span>
+            <section className="space-y-3 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-ink">已发现工具</h3>
+                <span className="text-xs text-ink-muted">{tools.length}</span>
               </div>
               {tools.length > 0 ? (
-                <div className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
+                <div className="divide-y divide-line border-y border-line">
                   {(["read", "write", "externalAction"] as const).map((permission) =>
                     groupedTools[permission].map((tool) => (
-                      <div key={tool.name} className="px-2.5 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <code className="min-w-0 flex-1 truncate font-mono text-[11px] font-medium text-ink">
+                      <div key={tool.name} className="py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate font-mono text-xs font-medium text-ink">
                             {tool.name}
-                          </code>
-                          <span
-                            className={`rounded-xs border px-1 py-px text-[9px] font-medium ${PERMISSION_META[permission].className}`}
-                          >
-                            {PERMISSION_META[permission].label}
                           </span>
+                          <StatusText tone={PERMISSION_META[permission].tone} showDot={false}>
+                            {PERMISSION_META[permission].label}
+                          </StatusText>
                         </div>
-                        <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-ink-muted">
+                        <p className="mt-1 line-clamp-2 text-xs text-ink-muted">
                           {tool.description}
                         </p>
                       </div>
@@ -301,38 +278,36 @@ export function AssistantInspectorDrawer({
                   )}
                 </div>
               ) : (
-                <p className="text-center text-[11px] text-ink-muted">
-                  启动 MCP Server 后显示工具目录。
-                </p>
+                <p className="text-xs text-ink-muted">启动 MCP Server 后显示工具目录。</p>
               )}
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
                 onClick={onRunHangCheck}
                 disabled={Boolean(busyAction)}
-                className="mt-3 flex h-7.5 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface text-[11px] text-ink-secondary transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
               >
-                <Clock3 size={11} />
                 运行超时 / 取消自检
-              </button>
+              </Button>
             </section>
           </div>
         )}
 
         {tab === "privacy" && (
           <div className="divide-y divide-line">
-            <section className="p-4">
-              <h3 className="text-xs font-semibold text-ink">发送前披露</h3>
-              <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-                工具调用不经过云端模型。只有点击确认发送时，选定范围才会发送给模型服务商。
-              </p>
-
-              <label className="mt-3 block text-[11px] text-ink-secondary">
-                模型服务商
-                <select
+            <section className="space-y-3 p-4">
+              <h3 className="text-sm font-medium text-ink">发送前披露</h3>
+              <div>
+                <label htmlFor="privacy-provider" className="mb-1 block text-xs text-ink-muted">
+                  模型服务商
+                </label>
+                <Select
+                  id="privacy-provider"
+                  size="sm"
                   value={providerId}
                   onChange={(event) => onProviderChange(event.target.value)}
-                  className="mt-1 w-full rounded-sm border border-line bg-surface px-2 py-1.5 text-[11.5px] text-ink outline-none focus:border-accent"
+                  className="w-full"
                 >
                   <option value="">本地编排器</option>
                   {providers.map((provider) => (
@@ -340,15 +315,19 @@ export function AssistantInspectorDrawer({
                       {provider.name} · {provider.model}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </div>
 
-              <label className="mt-2.5 block text-[11px] text-ink-secondary">
-                内容来源
-                <select
+              <div>
+                <label htmlFor="privacy-content" className="mb-1 block text-xs text-ink-muted">
+                  内容来源
+                </label>
+                <Select
+                  id="privacy-content"
+                  size="sm"
                   value={contentId}
                   onChange={(event) => onContentChange(event.target.value)}
-                  className="mt-1 w-full rounded-sm border border-line bg-surface px-2 py-1.5 text-[11.5px] text-ink outline-none focus:border-accent"
+                  className="w-full"
                 >
                   <option value="">不发送内容包</option>
                   {packages.map((item) => (
@@ -356,10 +335,10 @@ export function AssistantInspectorDrawer({
                       {item.title} · {item.kind}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 text-xs">
                 {(
                   [
                     ["标题", "includeTitle"],
@@ -370,7 +349,7 @@ export function AssistantInspectorDrawer({
                 ).map(([label, key]) => (
                   <label
                     key={key}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-surface px-2 py-1.5 text-ink-secondary"
+                    className="flex cursor-pointer items-center gap-2 border border-line bg-surface px-2 py-1 text-ink-secondary"
                   >
                     <input
                       type="checkbox"
@@ -383,58 +362,40 @@ export function AssistantInspectorDrawer({
               </div>
             </section>
 
-            <section className="p-4">
+            <section className="space-y-3 p-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-ink">实际发送上下文</h3>
+                <h3 className="text-sm font-medium text-ink">实际发送上下文</h3>
                 {contextPreview && (
-                  <span className="font-mono text-[10.5px] text-ink-muted">
-                    {contextPreview.characterCount} 字
-                  </span>
+                  <span className="text-xs text-ink-muted">{contextPreview.characterCount} 字</span>
                 )}
               </div>
 
               {contextPreview ? (
                 <>
-                  <p className="mt-1 font-mono text-[10.5px] text-ink-muted">
+                  <p className="text-xs text-ink-muted">
                     {contextPreview.providerName} · {contextPreview.model}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {contextPreview.includedFields.map((field) => (
-                      <span
-                        key={field}
-                        className="rounded-xs bg-mint-bg px-1.5 py-px text-[9.5px] text-mint-text"
-                      >
-                        包含 {field}
-                      </span>
-                    ))}
-                    {contextPreview.excludedFields.map((field) => (
-                      <span
-                        key={field}
-                        className="rounded-xs bg-subtle px-1.5 py-px text-[9.5px] text-ink-muted"
-                      >
-                        排除 {field}
-                      </span>
-                    ))}
-                  </div>
-                  <pre className="mt-2.5 max-h-56 overflow-auto whitespace-pre-wrap rounded-sm border border-line bg-surface p-2.5 font-mono text-[10.5px] leading-relaxed text-ink-secondary">
-                    {contextPreview.context || "未选择内容包；仅发送用户请求。"}
+                  <p className="text-xs text-ink-secondary">
+                    包含：{contextPreview.includedFields.join("、") || "无"} · 排除：
+                    {contextPreview.excludedFields.join("、") || "无"}
+                  </p>
+                  <pre className="max-h-56 overflow-auto border border-line bg-surface p-3 font-mono text-xs whitespace-pre-wrap text-ink-secondary">
+                    {contextPreview.context || "未选择内容包，仅发送用户请求。"}
                   </pre>
                 </>
               ) : (
-                <p className="mt-2 text-[11px] text-ink-muted">
-                  选择内容与范围后显示实际发送载荷（桌面端实时计算脱敏上下文）。
-                </p>
+                <p className="text-xs text-ink-muted">选择内容与范围后显示实际发送载荷。</p>
               )}
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full"
                 onClick={onGenerateReply}
                 disabled={Boolean(busyAction)}
-                className="mt-3 flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-accent text-[11.5px] font-medium text-accent-on transition-colors hover:bg-accent-hover disabled:opacity-50"
               >
-                <Send size={11} />
                 确认并发送到模型
-              </button>
+              </Button>
             </section>
           </div>
         )}
@@ -442,45 +403,35 @@ export function AssistantInspectorDrawer({
         {tab === "audit" && (
           <div>
             <div className="border-b border-line p-4">
-              <h3 className="text-xs font-semibold text-ink">调用审计日志</h3>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-ink-muted">
-                参数仅保存脱敏摘要；正文以字符数代替，不保存 API Key、Cookie、Token 或凭据引用。
-              </p>
+              <h3 className="text-sm font-medium text-ink">调用审计日志</h3>
             </div>
             {audit.length > 0 ? (
               <div className="divide-y divide-line">
                 {audit.map((record) => {
                   const statusBadge = STATUS_META[record.status];
                   return (
-                    <div key={record.id} className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <code className="min-w-0 flex-1 truncate font-mono text-[11px] font-medium text-ink">
+                    <div key={record.id} className="space-y-1 px-4 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate font-mono text-xs font-medium text-ink">
                           {record.toolName}
-                        </code>
-                        <span
-                          className={`rounded-xs px-1.5 py-px text-[9.5px] font-medium ${
-                            statusBadge?.className ?? "bg-subtle text-ink-secondary"
-                          }`}
-                        >
-                          {statusBadge?.label ?? record.status}
                         </span>
+                        <StatusText tone={statusBadge?.tone ?? "muted"} showDot={false}>
+                          {statusBadge?.label ?? record.status}
+                        </StatusText>
                       </div>
-                      <p className="mt-1 text-[10.5px] text-ink-muted">
-                        <span className="font-mono">{timeLabel(record.startedAt)}</span> ·{" "}
-                        {record.targetSummary}
+                      <p className="text-xs text-ink-muted">
+                        {timeLabel(record.startedAt)} · {record.targetSummary}
                       </p>
-                      <p className="mt-1 line-clamp-3 break-words font-mono text-[10px] text-ink-secondary">
+                      <p className="line-clamp-3 break-words font-mono text-xs text-ink-secondary">
                         {record.parameterSummary || "无参数摘要"}
                       </p>
-                      {record.errorMessage && (
-                        <p className="mt-1 text-[10px] text-coral-text">{record.errorMessage}</p>
-                      )}
+                      {record.errorMessage && <p className="text-xs text-err">{record.errorMessage}</p>}
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <p className="p-6 text-center text-[11px] text-ink-muted">暂无工具调用记录。</p>
+              <p className="p-6 text-center text-xs text-ink-muted">暂无工具调用记录。</p>
             )}
           </div>
         )}

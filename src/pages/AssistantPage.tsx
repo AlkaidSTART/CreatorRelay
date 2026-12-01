@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { Eye, History, PanelLeftOpen, Server, Settings2 } from "../components/Icons";
+import { Button } from "../components/Button";
+import { MoreHorizontal, PanelLeftOpen } from "../components/Icons";
+import { StatusText } from "../components/StatusText";
 import { AssistantComposer, type ComposerMode } from "../components/assistant/AssistantComposer";
 import {
   AssistantInspectorDrawer,
@@ -25,6 +27,7 @@ export function AssistantPage() {
   const [mode, setMode] = useState<ComposerMode>("mcp");
   const [threadRailOpen, setThreadRailOpen] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [providerId, setProviderId] = useState("");
   const [contentId, setContentId] = useState("");
   const [scope, setScope] = useState<ModelContextScope>({
@@ -44,6 +47,13 @@ export function AssistantPage() {
   useEffect(() => {
     setSettingsDraft(mcp.settings);
   }, [mcp.settings]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!providerId && providers.length > 0) {
@@ -68,6 +78,7 @@ export function AssistantPage() {
 
   function toggleInspector(target: InspectorTab) {
     setInspectorTab((current) => (current === target ? null : target));
+    setMenuOpen(false);
   }
 
   async function sendMcp(promptText?: string) {
@@ -100,7 +111,6 @@ export function AssistantPage() {
 
   return (
     <main className="flex h-full min-w-0 flex-col bg-surface">
-      {/* Unified Workspace Container */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {threadRailOpen && (
           <AssistantThreadRail
@@ -118,93 +128,91 @@ export function AssistantPage() {
           />
         )}
 
-        {/* Center Conversation & Composer Stage */}
         <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-          {/* Slim Single-Row Conversation Toolbar */}
-          <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
-            <div className="flex min-w-0 items-center gap-2">
+          {/* Single-row Toolbar with Consolidated Menu */}
+          <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
+            <div className="flex min-w-0 items-center gap-3">
               {!threadRailOpen && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setThreadRailOpen(true)}
-                  className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-[11.5px] font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
                   title="展开任务会话列表"
-                  aria-label="展开任务会话列表"
                 >
-                  <PanelLeftOpen size={12} />
+                  <PanelLeftOpen size={13} />
                   <span className="hidden sm:inline">会话</span>
-                </button>
+                </Button>
               )}
-              <h1 className="truncate text-[13px] font-semibold tracking-tight text-ink">
+              <h1 className="truncate text-sm font-medium text-ink">
                 {mcp.activeThread?.thread.title ?? "AI 助手"}
               </h1>
-              <span className="hidden truncate font-mono text-[10.5px] text-ink-muted md:inline">
+              <span className="hidden truncate text-xs text-ink-muted md:inline">
                 {mcp.activeThread?.thread.providerName ?? "本地编排器"} /{" "}
                 {mcp.activeThread?.thread.model ?? "deterministic-v1"}
               </span>
             </div>
 
-            {/* Right Controls: Clean On-Demand Inspector Toggles */}
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => toggleInspector("mcp")}
-                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-[11.5px] font-medium transition-colors ${
-                  inspectorTab === "mcp"
-                    ? "border-accent-border bg-accent-soft text-accent-deep"
-                    : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isHealthy ? "bg-mint-text" : "bg-coral-text"
-                  }`}
-                />
-                <Server size={11} />
-                <span>MCP</span>
-                <span className="font-mono text-[10px] opacity-75">{mcp.tools.length}</span>
-              </button>
+            <div className="relative flex shrink-0 items-center gap-2">
+              <StatusText tone={isHealthy ? "ok" : "err"}>
+                MCP {isHealthy ? `${mcp.tools.length}` : "未就绪"}
+              </StatusText>
 
-              <button
-                type="button"
-                onClick={() => toggleInspector("privacy")}
-                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11.5px] font-medium transition-colors ${
-                  inspectorTab === "privacy"
-                    ? "border-accent-border bg-accent-soft text-accent-deep"
-                    : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-                }`}
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label="工具与配置菜单"
+                aria-expanded={menuOpen}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMenuOpen((open) => !open);
+                }}
               >
-                <Eye size={11} />
-                <span className="hidden sm:inline">披露</span>
-              </button>
+                <MoreHorizontal size={14} />
+                <span>检查与配置</span>
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => toggleInspector("audit")}
-                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11.5px] font-medium transition-colors ${
-                  inspectorTab === "audit"
-                    ? "border-accent-border bg-accent-soft text-accent-deep"
-                    : "border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink"
-                }`}
-              >
-                <History size={11} />
-                <span className="hidden sm:inline">审计</span>
-                {mcp.audit.length > 0 && (
-                  <span className="font-mono text-[10px] opacity-75">{mcp.audit.length}</span>
-                )}
-              </button>
-
-              <span className="mx-0.5 hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
-
-              <button
-                type="button"
-                onClick={() => navigate("/settings/ai")}
-                title="管理模型与 API Key"
-                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line bg-surface px-2 text-[11.5px] font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
-              >
-                <Settings2 size={11} />
-                <span className="hidden lg:inline">模型配置</span>
-              </button>
+              {menuOpen && (
+                <div
+                  onClick={(event) => event.stopPropagation()}
+                  className="absolute top-full right-0 z-30 mt-1 w-48 border border-line-strong bg-surface p-1 shadow-overlay"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleInspector("mcp")}
+                    className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                  >
+                    <span>MCP Host</span>
+                    <span className="text-xs text-ink-muted">{mcp.tools.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleInspector("privacy")}
+                    className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                  >
+                    <span>发送披露</span>
+                    {inspectorTab === "privacy" && <span className="text-xs text-accent">已打开</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleInspector("audit")}
+                    className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                  >
+                    <span>调用审计</span>
+                    <span className="text-xs text-ink-muted">{mcp.audit.length}</span>
+                  </button>
+                  <div className="my-1 border-t border-line" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate("/settings/ai");
+                    }}
+                    className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                  >
+                    模型配置
+                  </button>
+                </div>
+              )}
             </div>
           </header>
 
@@ -245,7 +253,6 @@ export function AssistantPage() {
           />
         </section>
 
-        {/* On-Demand Right Inspector Drawer */}
         {inspectorTab && (
           <AssistantInspectorDrawer
             tab={inspectorTab}
@@ -276,7 +283,6 @@ export function AssistantPage() {
         )}
       </div>
 
-      {/* Tool Authorization Preview Modal */}
       {mcp.activePreview && (
         <ToolAuthorizationModal
           preview={mcp.activePreview}

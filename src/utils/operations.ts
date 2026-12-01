@@ -40,47 +40,47 @@ export const PUBLISH_STATUS_META: Record<
 > = {
   CREATED: {
     label: "待确认",
-    tone: "bg-sidebar text-ink-secondary",
+    tone: "text-ink-secondary",
     description: "已保存最终内容包快照，尚未执行外部副作用",
   },
   VALIDATING: {
     label: "校验中",
-    tone: "bg-sky-bg text-sky-text",
+    tone: "text-warn",
     description: "正在校验内容形态、账号和发布载荷",
   },
   PENDING: {
     label: "等待执行",
-    tone: "bg-sidebar text-ink-secondary",
+    tone: "text-ink-secondary",
     description: "已确认，等待调度器执行",
   },
   SCHEDULED: {
     label: "定时发布",
-    tone: "bg-sky-bg text-sky-text",
+    tone: "text-warn",
     description: "已确认，将在指定时间执行一次",
   },
   PUBLISHING: {
     label: "发布中",
-    tone: "bg-accent-soft text-accent-deep",
+    tone: "text-warn",
     description: "已提交给适配器，禁止重复提交",
   },
   SUCCESS: {
     label: "发布成功",
-    tone: "bg-mint-bg text-mint-text",
+    tone: "text-ok",
     description: "外部作品 ID、URL 和提交快照已归档",
   },
   FAILED: {
     label: "发布失败",
-    tone: "bg-coral-bg text-coral-text",
+    tone: "text-err",
     description: "结果明确失败，可人工检查后重新准备",
   },
   CANCELLED: {
     label: "已取消",
-    tone: "bg-sidebar text-ink-muted",
+    tone: "text-ink-muted",
     description: "任务未继续执行外部发布",
   },
   NEEDS_MANUAL_ACTION: {
     label: "需要人工处理",
-    tone: "bg-lemon-bg text-lemon-text",
+    tone: "text-warn",
     description: "自动发布不可用、结果不确定或账号失效",
   },
 };

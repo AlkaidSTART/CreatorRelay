@@ -2,97 +2,28 @@ import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo, useState } from "react";
 import { useEcosystemStore, useUiStore } from "../stores";
-import type {
-  AccountCapabilitySnapshot,
-  ContentKindCapability,
-  MarketplaceGate,
-  PlatformAdmission,
-} from "../types/ecosystem";
+import type { PlatformAdmission } from "../types/ecosystem";
 import type { CapabilityLevel } from "../types/plugin";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
-  Globe2,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-} from "./Icons";
+import { Button } from "./Button";
+import { ExternalLink, RefreshCw } from "./Icons";
 import { PlatformLogo } from "./PlatformLogo";
+import { StatusText, type StatusTone } from "./StatusText";
+import { TextInput } from "./TextInput";
 
-const levelCopy: Record<CapabilityLevel, { label: string; className: string; dot: string }> = {
-  supported: {
-    label: "已验证",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    dot: "bg-emerald-500",
-  },
-  restricted: {
-    label: "受限",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
-    dot: "bg-amber-500",
-  },
-  experimental: {
-    label: "实验",
-    className: "border-sky-200 bg-sky-50 text-sky-700",
-    dot: "bg-sky-500",
-  },
-  unsupported: {
-    label: "不支持",
-    className: "border-line bg-subtle text-ink-muted",
-    dot: "bg-ink-muted",
-  },
-  unavailable: {
-    label: "不可用",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
-    dot: "bg-rose-500",
-  },
+const LEVEL_META: Record<CapabilityLevel, { label: string; tone: StatusTone }> = {
+  supported: { label: "已验证", tone: "ok" },
+  restricted: { label: "受限", tone: "warn" },
+  experimental: { label: "实验", tone: "warn" },
+  unsupported: { label: "不支持", tone: "muted" },
+  unavailable: { label: "不可用", tone: "err" },
 };
 
-const evidenceCopy: Record<string, string> = {
+const EVIDENCE_LABEL: Record<string, string> = {
   runtime_verified: "运行验证",
   official_docs_only: "官方文档",
   official_scope: "官方范围",
   not_verified: "未运行验证",
 };
-
-function LevelBadge({ level }: { level: CapabilityLevel }) {
-  const copy = levelCopy[level];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${copy.className}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${copy.dot}`} />
-      {copy.label}
-    </span>
-  );
-}
-
-function CapabilityMatrix({ items }: { items: ContentKindCapability[] }) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-line">
-      <div className="grid grid-cols-[minmax(64px,1fr)_84px_84px] bg-sidebar px-2.5 py-1.5 text-[10px] font-medium text-ink-muted">
-        <span>内容形态</span>
-        <span>读取</span>
-        <span>发布</span>
-      </div>
-      {items.map((item) => (
-        <div
-          key={item.kind}
-          className="grid grid-cols-[minmax(64px,1fr)_84px_84px] items-center border-t border-line px-2.5 py-2 first:border-t-0"
-        >
-          <div>
-            <strong className="block text-[11px] font-medium text-ink">{item.label}</strong>
-            <span className="text-[9.5px] text-ink-muted">
-              {evidenceCopy[item.read.evidence]} / {evidenceCopy[item.publish.evidence]}
-            </span>
-          </div>
-          <LevelBadge level={item.read.level} />
-          <LevelBadge level={item.publish.level} />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function SourceLinks({ admission }: { admission: PlatformAdmission }) {
   const showToast = useUiStore((state) => state.showToast);
@@ -105,172 +36,21 @@ function SourceLinks({ admission }: { admission: PlatformAdmission }) {
     }
   }
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {admission.officialSources.map((source) => (
-        <button
+        <Button
           key={`${admission.platformId}-${source.url}`}
-          type="button"
+          variant="ghost"
+          size="sm"
+          className="border border-line"
           onClick={() => void open(source.url)}
-          className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md border border-line bg-canvas px-2 py-1 text-[10px] text-ink-secondary hover:bg-subtle"
           title={`${source.result} · ${source.checkedAt}`}
         >
-          <ExternalLink size={9} className="shrink-0" />
-          <span className="truncate">{source.title}</span>
-          <span className="shrink-0 text-ink-muted">{source.httpStatus ?? "未验证"}</span>
-        </button>
+          <ExternalLink size={12} />
+          <span className="max-w-[200px] truncate">{source.title}</span>
+          <span className="text-ink-muted">{source.httpStatus ?? "未验证"}</span>
+        </Button>
       ))}
-    </div>
-  );
-}
-
-function AdmissionCard({ admission }: { admission: PlatformAdmission }) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <article className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <PlatformLogo
-            platformId={admission.platformId}
-            platformName={admission.platformName}
-            size={26}
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="truncate text-xs font-semibold text-ink">{admission.platformName}</h3>
-              <span className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-medium text-amber-700">
-                准入评估
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10px] text-ink-muted">
-              合约 v{admission.adapterContractVersion} · 审查 {admission.reviewedAt}
-            </p>
-          </div>
-        </div>
-        <span className="shrink-0 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-medium text-rose-700">
-          自动发布关闭
-        </span>
-      </div>
-
-      <div className="mt-3">
-        <CapabilityMatrix items={admission.contentKinds} />
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="text-[10px] text-ink-muted">
-          人工发布：可用 · 账号类型：{admission.accountTypes.join("、")}
-        </span>
-        <button
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          className="shrink-0 cursor-pointer text-[10px] font-medium text-accent-deep hover:underline"
-        >
-          {expanded ? "收起依据" : "查看依据"}
-        </button>
-      </div>
-
-      {expanded && (
-        <div className="mt-3 space-y-2.5 border-t border-line pt-3">
-          <SourceLinks admission={admission} />
-          <p className="text-[10.5px] leading-relaxed text-ink-secondary">{admission.notes}</p>
-          {admission.unsupported.length > 0 && (
-            <div className="rounded-lg bg-coral-bg/60 px-2.5 py-2">
-              <strong className="block text-[10px] font-medium text-coral-text">明确不做</strong>
-              <p className="mt-0.5 text-[10px] leading-relaxed text-ink-secondary">
-                {admission.unsupported.join("；")}
-              </p>
-            </div>
-          )}
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {admission.contentKinds.map((item) => (
-              <p key={item.kind} className="text-[9.5px] leading-relaxed text-ink-muted">
-                <strong className="text-ink-secondary">{item.label}：</strong>
-                {item.publish.reason}
-              </p>
-            ))}
-          </div>
-        </div>
-      )}
-    </article>
-  );
-}
-
-function AccountCard({ account }: { account: AccountCapabilitySnapshot }) {
-  return (
-    <article className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-xs font-semibold text-ink">
-            {account.platformName} · {account.accountAlias}
-          </h3>
-          <p className="mt-0.5 text-[10px] text-ink-muted">
-            账号 {account.accountStatus} · 准入 {account.admissionStatus} · 分发{" "}
-            {account.publishDispatch}
-          </p>
-        </div>
-        <span
-          className={`rounded-md border px-1.5 py-0.5 text-[9.5px] font-medium ${
-            account.degraded
-              ? "border-rose-200 bg-rose-50 text-rose-700"
-              : "border-emerald-200 bg-emerald-50 text-emerald-700"
-          }`}
-        >
-          {account.degraded ? "已降级" : "状态正常"}
-        </span>
-      </div>
-      {account.degradationReason && (
-        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[10px] leading-relaxed text-amber-800">
-          {account.degradationReason}
-        </p>
-      )}
-      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-        {account.capabilities.map((capability) => (
-          <div
-            key={capability.kind}
-            className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2"
-          >
-            <div className="min-w-0">
-              <span className="block text-[10.5px] font-medium text-ink">{capability.label}</span>
-              {capability.reason && (
-                <span
-                  className="mt-0.5 line-clamp-1 text-[9px] text-ink-muted"
-                  title={capability.reason}
-                >
-                  {capability.reason}
-                </span>
-              )}
-            </div>
-            <div className="flex shrink-0 gap-1">
-              <LevelBadge level={capability.read} />
-              <LevelBadge level={capability.publish} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </article>
-  );
-}
-
-function GateRow({ gate }: { gate: MarketplaceGate }) {
-  return (
-    <div className="flex items-start justify-between gap-3 rounded-xl border border-line bg-canvas px-3 py-2.5">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <strong className="text-[11px] font-medium text-ink">{gate.label}</strong>
-          {gate.required && (
-            <span className="rounded bg-sidebar px-1 py-0.5 text-[9px] text-ink-muted">必需</span>
-          )}
-        </div>
-        <p className="mt-0.5 text-[10px] leading-relaxed text-ink-muted">{gate.evidence}</p>
-      </div>
-      <span
-        className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[9.5px] font-medium ${
-          gate.passed
-            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-            : "border-rose-200 bg-rose-50 text-rose-700"
-        }`}
-      >
-        {gate.passed ? "通过" : "未通过"}
-      </span>
     </div>
   );
 }
@@ -284,6 +64,7 @@ export function EcosystemPanel() {
   const refresh = useEcosystemStore((state) => state.refresh);
   const showToast = useUiStore((state) => state.showToast);
   const [query, setQuery] = useState("");
+  const [expandedPlatformId, setExpandedPlatformId] = useState<string | null>(null);
 
   useEffect(() => {
     void initialize();
@@ -307,31 +88,19 @@ export function EcosystemPanel() {
 
   if (!initialized && loading) {
     return (
-      <div className="grid min-h-[320px] place-items-center text-sm text-ink-muted">
-        <div className="flex items-center gap-2">
-          <RefreshCw size={14} className="animate-spin" />
-          正在读取平台准入与兼容性记录
-        </div>
-      </div>
+      <div className="py-8 text-sm text-ink-muted">正在读取平台准入与兼容性记录...</div>
     );
   }
 
   if (error || !overview) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
-        <div className="flex items-center gap-2 font-medium">
-          <AlertTriangle size={16} />
-          生态状态读取失败
+      <div className="space-y-3 py-4">
+        <StatusText tone="err">生态状态读取失败：{error || "没有可用数据"}</StatusText>
+        <div>
+          <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+            重试
+          </Button>
         </div>
-        <p className="mt-2 text-xs leading-relaxed">{error || "没有可用数据"}</p>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-xl bg-rose-600 px-3 text-xs font-medium text-white"
-        >
-          <RefreshCw size={11} />
-          重试
-        </button>
       </div>
     );
   }
@@ -339,156 +108,251 @@ export function EcosystemPanel() {
   const market = overview.marketplace;
   const passedRequired = market.gates.filter((gate) => gate.required && gate.passed).length;
   const requiredGates = market.gates.filter((gate) => gate.required).length;
+  const passedChecks = overview.compatibility.checks.filter((check) => check.passed).length;
 
   return (
-    <div className="space-y-6">
-      <section className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-ink-muted">平台准入</span>
-            <Globe2 size={14} className="text-accent-deep" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+    <div className="space-y-8">
+      {/* Single-row Summary Numbers */}
+      <section className="grid grid-cols-1 gap-6 border-y border-line py-4 sm:grid-cols-3">
+        <div>
+          <div className="text-xs text-ink-muted">平台准入</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums text-ink">
             {overview.admissions.platforms.length}
-          </p>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-ink-muted">
-            全部已登记官方来源和四形态结果；未验证能力保持实验/不可用。
-          </p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-ink-muted">兼容性回归</span>
-            {overview.compatibility.passed ? (
-              <ShieldCheck size={15} className="text-emerald-600" />
-            ) : (
-              <ShieldAlert size={15} className="text-rose-600" />
-            )}
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-            {overview.compatibility.checks.filter((check) => check.passed).length}/
-            {overview.compatibility.checks.length}
-          </p>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-ink-muted">
-            Adapter 合约 v{overview.compatibility.contractVersion} ·{" "}
-            {overview.compatibility.adapterCount} 个官方适配器
-          </p>
+          <div className="mt-1 text-xs text-ink-secondary">已登记平台数</div>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-ink-muted">第三方插件市场</span>
-            <ShieldAlert size={15} className="text-amber-600" />
+        <div>
+          <div className="text-xs text-ink-muted">兼容性回归</div>
+          <div className="mt-1 text-lg font-semibold tabular-nums text-ink">
+            {passedChecks} / {overview.compatibility.checks.length}
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-ink">关闭</p>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-ink-muted">
-            {passedRequired}/{requiredGates} 项必需门禁通过；仅允许官方内嵌适配器。
-          </p>
+          <div className="mt-1 text-xs text-ink-secondary">
+            合约 v{overview.compatibility.contractVersion} · {overview.compatibility.adapterCount}{" "}
+            个官方适配器
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-ink-muted">第三方插件市场</div>
+          <div className="mt-1 text-lg font-semibold text-ink">关闭</div>
+          <div className="mt-1 text-xs text-ink-secondary">
+            {passedRequired}/{requiredGates} 项必需门禁通过
+          </div>
         </div>
       </section>
 
+      {/* Platform x ContentKind Admission Matrix */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">平台 × 内容形态准入矩阵</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              `supported` 只来自当前账号级运行证据。官方页面可达、Manifest
-              声明和演示数据都不会升级为支持。
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-md font-medium text-ink">平台准入矩阵</h2>
+            <span className="text-xs text-ink-muted">{filteredAdmissions.length}</span>
           </div>
           <div className="flex items-center gap-2">
-            <input
+            <TextInput
+              size="sm"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="筛选平台"
-              className="h-8 w-32 rounded-xl border border-line-strong bg-surface px-2.5 text-[11px] text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="w-40"
             />
-            <button
-              type="button"
-              onClick={() => void handleRefresh()}
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={loading}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-secondary hover:bg-subtle disabled:opacity-50"
+              onClick={() => void handleRefresh()}
             >
-              <RefreshCw size={10} className={loading ? "animate-spin" : ""} />
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
               刷新
-            </button>
+            </Button>
           </div>
-        </div>
-        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
-          {filteredAdmissions.map((admission) => (
-            <AdmissionCard key={admission.platformId} admission={admission} />
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-sm font-semibold text-ink">账号级能力与降级原因</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-            账号授权过期、禁用或平台接口不可用时，能力会自动降级为不可用，并保留可复核原因。
-          </p>
-        </div>
-        {overview.accounts.length > 0 ? (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {overview.accounts.map((account) => (
-              <AccountCard key={account.accountId} account={account} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-line-strong bg-sidebar/60 p-5 text-xs text-ink-muted">
-            当前没有受管账号。添加并完成账号状态检查后，这里会显示账号级逐形态能力。
-          </div>
-        )}
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">第三方插件市场门禁</h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">{market.rationale}</p>
-            </div>
-            <span className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-700">
-              市场关闭
-            </span>
-          </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {market.gates.map((gate) => (
-              <GateRow key={gate.id} gate={gate} />
-            ))}
-          </div>
-          <p className="mt-3 rounded-xl bg-sidebar px-3 py-2 text-[10.5px] leading-relaxed text-ink-secondary">
-            分发方式：{market.allowedDistribution} · 第三方安装：
-            {market.thirdPartyInstallAllowed ? "允许" : "禁止"} · 受控试点：
-            {market.controlledPilotAllowed ? "允许" : "禁止"}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-line bg-surface p-4">
-          <h2 className="text-sm font-semibold text-ink">Adapter 合约与故障隔离</h2>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-ink-muted">
-            检查结果在 Core 中重新计算；单个适配器失败不影响其他平台。
-          </p>
-          <div className="mt-3 space-y-2">
-            {overview.compatibility.checks.map((check) => (
-              <div
-                key={check.id}
-                className="flex items-start gap-2 rounded-xl border border-line bg-canvas px-2.5 py-2"
-              >
-                {check.passed ? (
-                  <CheckCircle2 size={12} className="mt-0.5 shrink-0 text-emerald-600" />
-                ) : (
-                  <AlertTriangle size={12} className="mt-0.5 shrink-0 text-rose-600" />
+        <div className="divide-y divide-line border-y border-line">
+          {filteredAdmissions.map((admission) => {
+            const expanded = expandedPlatformId === admission.platformId;
+            return (
+              <div key={admission.platformId} className="px-3 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex min-w-[200px] items-center gap-3">
+                    <PlatformLogo
+                      platformId={admission.platformId}
+                      platformName={admission.platformName}
+                      size={22}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-ink">{admission.platformName}</div>
+                      <div className="text-xs text-ink-muted">
+                        合约 v{admission.adapterContractVersion} · 审查 {admission.reviewedAt} ·{" "}
+                        {admission.accountTypes.join("、")}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    {admission.contentKinds.map((item) => {
+                      const pub = LEVEL_META[item.publish.level];
+                      return (
+                        <span key={item.kind} className="inline-flex items-center gap-1">
+                          <span className="text-ink-muted">{item.label}:</span>
+                          <StatusText tone={pub.tone} showDot={false}>
+                            {pub.label}
+                          </StatusText>
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <StatusText tone="err">自动发布关闭</StatusText>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedPlatformId(expanded ? null : admission.platformId)
+                      }
+                      className="cursor-pointer text-xs font-medium text-accent hover:text-accent-hover"
+                    >
+                      {expanded ? "收起" : "详情"}
+                    </button>
+                  </div>
+                </div>
+
+                {expanded && (
+                  <div className="mt-3 space-y-3 border-t border-line pt-3 pl-8">
+                    <div className="divide-y divide-line border-y border-line text-xs">
+                      {admission.contentKinds.map((item) => {
+                        const read = LEVEL_META[item.read.level];
+                        const publish = LEVEL_META[item.publish.level];
+                        return (
+                          <div
+                            key={item.kind}
+                            className="grid grid-cols-[100px_110px_110px_1fr] items-center gap-3 py-2"
+                          >
+                            <span className="font-medium text-ink">{item.label}</span>
+                            <StatusText tone={read.tone}>读 · {read.label}</StatusText>
+                            <StatusText tone={publish.tone}>发 · {publish.label}</StatusText>
+                            <span className="truncate text-ink-muted">
+                              {EVIDENCE_LABEL[item.publish.evidence]} · {item.publish.reason}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <SourceLinks admission={admission} />
+                    <p className="text-xs text-ink-secondary">{admission.notes}</p>
+                    {admission.unsupported.length > 0 && (
+                      <p className="text-xs text-err">
+                        不支持：{admission.unsupported.join("；")}
+                      </p>
+                    )}
+                  </div>
                 )}
-                <div className="min-w-0">
-                  <strong className="block text-[10.5px] font-medium text-ink">
-                    {check.label}
-                  </strong>
-                  <p className="mt-0.5 text-[9.5px] leading-relaxed text-ink-muted">
-                    {check.detail}
-                  </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Account-level Capabilities */}
+      <section className="space-y-3">
+        <h2 className="text-md font-medium text-ink">账号级能力与降级原因</h2>
+        {overview.accounts.length > 0 ? (
+          <div className="divide-y divide-line border-y border-line">
+            {overview.accounts.map((account) => (
+              <div key={account.accountId} className="space-y-2 px-3 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-sm font-medium text-ink">
+                      {account.platformName} · {account.accountAlias}
+                    </span>
+                    <span className="ml-3 text-xs text-ink-muted">
+                      账号 {account.accountStatus} · 准入 {account.admissionStatus} · 分发{" "}
+                      {account.publishDispatch}
+                    </span>
+                  </div>
+                  <StatusText tone={account.degraded ? "err" : "ok"}>
+                    {account.degraded ? "已降级" : "状态正常"}
+                  </StatusText>
+                </div>
+                {account.degradationReason && (
+                  <p className="text-xs text-warn">{account.degradationReason}</p>
+                )}
+                <div className="flex flex-wrap gap-4 text-xs">
+                  {account.capabilities.map((capability) => {
+                    const read = LEVEL_META[capability.read];
+                    const publish = LEVEL_META[capability.publish];
+                    return (
+                      <span
+                        key={capability.kind}
+                        className="inline-flex items-center gap-1"
+                        title={capability.reason ?? undefined}
+                      >
+                        <span className="text-ink-secondary">{capability.label}:</span>
+                        <span className="text-ink-muted">读</span>
+                        <StatusText tone={read.tone} showDot={false}>
+                          {read.label}
+                        </StatusText>
+                        <span className="text-ink-muted">/ 发</span>
+                        <StatusText tone={publish.tone} showDot={false}>
+                          {publish.label}
+                        </StatusText>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             ))}
           </div>
+        ) : (
+          <p className="border-y border-line py-4 text-sm text-ink-muted">当前没有受管账号。</p>
+        )}
+      </section>
+
+      {/* Marketplace Gates */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-md font-medium text-ink">第三方插件市场门禁</h2>
+          <StatusText tone="err">市场关闭</StatusText>
+        </div>
+        <p className="text-xs text-ink-secondary">{market.rationale}</p>
+        <div className="divide-y divide-line border-y border-line">
+          {market.gates.map((gate) => (
+            <div key={gate.id} className="flex items-center justify-between gap-4 px-3 py-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-ink">
+                  {gate.label}
+                  {gate.required && <span className="ml-2 text-xs text-ink-muted">必需</span>}
+                </div>
+                <div className="mt-1 text-xs text-ink-muted">{gate.evidence}</div>
+              </div>
+              <StatusText tone={gate.passed ? "ok" : "err"}>
+                {gate.passed ? "通过" : "未通过"}
+              </StatusText>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-ink-muted">
+          分发方式：{market.allowedDistribution} · 第三方安装：
+          {market.thirdPartyInstallAllowed ? "允许" : "禁止"} · 受控试点：
+          {market.controlledPilotAllowed ? "允许" : "禁止"}
+        </p>
+      </section>
+
+      {/* Compatibility Checks */}
+      <section className="space-y-3">
+        <h2 className="text-md font-medium text-ink">Adapter 合约与故障隔离</h2>
+        <div className="divide-y divide-line border-y border-line">
+          {overview.compatibility.checks.map((check) => (
+            <div key={check.id} className="flex items-center justify-between gap-4 px-3 py-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-ink">{check.label}</div>
+                <div className="mt-1 text-xs text-ink-muted">{check.detail}</div>
+              </div>
+              <StatusText tone={check.passed ? "ok" : "err"}>
+                {check.passed ? "通过" : "失败"}
+              </StatusText>
+            </div>
+          ))}
         </div>
       </section>
     </div>

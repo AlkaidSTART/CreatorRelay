@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Check, Copy, LoaderCircle, RotateCcw, Shield, Sparkles, X } from "../Icons";
 import {
-  useAiStore,
   aiOperationTarget,
   buildAiMetadata,
   operationsForKind,
+  useAiStore,
 } from "../../stores/aiStore";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { AiGenerateRequest, AiGenerateResult, AiOperation } from "../../types/ai";
+import { Button } from "../Button";
+import { Copy, RotateCcw, X } from "../Icons";
+import { Select } from "../Select";
+import { StatusText } from "../StatusText";
 
 interface UndoState {
   target: "title" | "summary" | "body";
@@ -93,7 +96,7 @@ export function AiAssistantPanel() {
     if (generated) {
       setResult(generated);
       setConfirmOpen(false);
-      showToast("AI 结果已生成；应用前不会修改主内容");
+      showToast("AI 结果已生成");
     }
   }
 
@@ -111,7 +114,7 @@ export function AiAssistantPanel() {
     if (target === "body") updateEditor({ body: result.content });
     setUndo({ target, previous });
     setResult(null);
-    showToast("已应用 AI 结果，可在本次操作中撤销");
+    showToast("已应用 AI 结果");
   }
 
   function undoResult() {
@@ -126,43 +129,31 @@ export function AiAssistantPanel() {
   if (!provider || !provider.configured) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent-deep">
-          <Sparkles size={20} />
-        </div>
-        <h3 className="text-sm font-semibold text-ink">尚未配置 BYOK 模型</h3>
-        <p className="text-[11px] leading-relaxed text-ink-muted">
-          添加供应商、兼容端点或本地模型，并测试连接后才能使用形态化 AI 辅助。API Key
-          仅保存在系统钥匙串。
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate("/settings/ai")}
-          className="rounded-xl bg-accent px-3 py-2 text-xs font-medium text-accent-on"
-        >
+        <p className="text-sm text-ink-secondary">尚未配置 BYOK 模型</p>
+        <Button variant="primary" size="md" onClick={() => navigate("/settings/ai")}>
           前往 AI 模型配置
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-line px-4 py-3.5">
+      <div className="space-y-3 border-b border-line px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h3 className="text-[13px] font-semibold text-ink">形态化 AI 辅助</h3>
-            <p className="mt-0.5 text-[11px] text-ink-muted">结果需预览并手动应用</p>
-          </div>
-          <span className="rounded-md bg-mint-bg px-2 py-0.5 text-[10px] font-medium text-mint-text">
-            BYOK
-          </span>
+          <span className="text-sm font-medium text-ink">AI 辅助</span>
+          <StatusText tone="ok">BYOK</StatusText>
         </div>
-        <label className="mt-3 block text-[11px] font-medium text-ink-muted">
-          当前模型
-          <select
+        <div>
+          <label htmlFor="studio-ai-provider" className="mb-1 block text-xs text-ink-muted">
+            当前模型
+          </label>
+          <Select
+            id="studio-ai-provider"
+            size="sm"
             value={providerId}
             onChange={(event) => setProviderId(event.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-line bg-surface px-2.5 py-2 text-xs text-ink outline-none transition-colors focus:border-accent"
+            className="w-full"
           >
             {providers.map((item) => (
               <option key={item.id} value={item.id} disabled={!item.configured}>
@@ -170,91 +161,74 @@ export function AiAssistantPanel() {
                 {item.configured ? "" : "（未配置 Key）"}
               </option>
             ))}
-          </select>
-        </label>
-        <p className="mt-1.5 truncate text-[10px] text-ink-faint">{provider.baseUrl}</p>
+          </Select>
+          <p className="mt-1 truncate text-xs text-ink-muted">{provider.baseUrl}</p>
+        </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="grid gap-2">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="divide-y divide-line border-y border-line">
           {operations.map((operation) => (
             <button
               key={operation.operation}
               type="button"
               onClick={() => chooseOperation(operation.operation)}
-              className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
-                pendingOperation === operation.operation
-                  ? "border-accent bg-accent-soft/45 shadow-xs"
-                  : "border-line bg-surface hover:border-accent-border"
+              className={`block w-full cursor-pointer px-2 py-3 text-left transition-colors ${
+                pendingOperation === operation.operation ? "bg-accent-soft" : "hover:bg-hover/40"
               }`}
             >
-              <Sparkles size={12} className="mt-0.5 shrink-0 text-accent" />
-              <div className="min-w-0">
-                <strong className="block text-xs font-medium text-ink">{operation.label}</strong>
-                <span className="mt-0.5 block text-[10.5px] leading-snug text-ink-muted">
-                  {operation.description}
-                </span>
-              </div>
+              <div className="text-sm font-medium text-ink">{operation.label}</div>
+              <div className="mt-1 text-xs text-ink-muted">{operation.description}</div>
             </button>
           ))}
         </div>
 
         {undo && (
-          <button
-            type="button"
-            onClick={undoResult}
-            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-[10.5px] text-ink-secondary hover:border-accent"
-          >
-            <RotateCcw size={10} /> 撤销本次操作
-          </button>
+          <Button variant="secondary" size="sm" className="w-full" onClick={undoResult}>
+            <RotateCcw size={12} /> 撤销本次操作
+          </Button>
         )}
 
         {result && (
-          <div className="mt-3 rounded-xl border border-accent-border bg-accent-soft/40 p-2.5">
+          <div className="space-y-2 border-t border-line pt-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10.5px] font-medium text-ink">AI 结果预览</span>
+              <span className="text-xs font-medium text-ink">
+                AI 结果 ({result.providerName} · {result.model})
+              </span>
               <button
                 type="button"
                 aria-label="丢弃 AI 结果"
                 onClick={() => setResult(null)}
-                className="text-ink-muted hover:text-coral-text"
+                className="cursor-pointer text-ink-muted hover:text-err"
               >
-                <X size={11} />
+                <X size={13} />
               </button>
             </div>
-            <p className="mt-1 text-[9.5px] text-ink-muted">
-              {result.providerName} · {result.model}
-            </p>
             <textarea
               readOnly
               value={result.content}
-              className="mt-2 min-h-32 w-full resize-y rounded-lg border border-line bg-surface p-2 text-[11px] leading-relaxed text-ink"
+              className="min-h-32 w-full resize-y rounded-sm border border-line-strong bg-surface p-2 text-xs text-ink"
             />
-            {aiOperationTarget(pendingOperation ?? "custom") !== "body" ||
-            pendingOperation === "contentCheck" ? null : (
-              <p className="mt-1 text-[9.5px] leading-relaxed text-ink-muted">
-                应用后会替换编辑区正文；未应用前主内容保持不变。
-              </p>
-            )}
-            <div className="mt-2 flex gap-1.5">
-              <button
-                type="button"
+            <div className="flex gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                className="flex-1"
                 onClick={applyResult}
                 disabled={pendingOperation === "contentCheck"}
-                className="flex-1 rounded bg-accent py-1.5 text-[10px] font-medium text-accent-on disabled:opacity-50"
               >
                 {pendingOperation === "contentCheck" ? "检查结果仅供查看" : "应用结果"}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   void navigator.clipboard?.writeText(result.content);
                   showToast("AI 结果已复制");
                 }}
-                className="rounded border border-line px-2 py-1.5 text-[10px] text-ink-secondary"
               >
-                <Copy size={10} />
-              </button>
+                <Copy size={12} />
+              </Button>
             </div>
           </div>
         )}
@@ -262,53 +236,51 @@ export function AiAssistantPanel() {
 
       {pendingOperation && !confirmOpen && !result && (
         <div className="border-t border-line p-3">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
+            className="w-full"
             onClick={() => setConfirmOpen(true)}
             disabled={!request || busyAction === "generate"}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent py-2 text-xs font-medium text-accent-on disabled:opacity-50"
           >
-            <Shield size={11} /> 查看发送内容并确认
-          </button>
+            查看发送内容并确认
+          </Button>
         </div>
       )}
 
       {confirmOpen && request && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4 backdrop-blur-[2px]">
-          <div className="max-h-[88vh] w-[min(680px,100%)] overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setConfirmOpen(false);
+          }}
+        >
+          <div className="max-h-[88vh] w-[min(640px,100%)] overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">确认发送到模型服务商</h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
-                  未确认前不会发出任何请求。以下内容会发送给所选 BYOK 服务商，不包含工作区路径、
-                  未选素材或整个媒体库。
-                </p>
-              </div>
+              <h3 className="text-md font-medium text-ink">确认发送到模型服务商</h3>
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
-                className="text-ink-muted hover:text-ink"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted hover:bg-hover hover:text-ink"
               >
-                <X size={14} />
+                <X size={15} />
               </button>
             </div>
 
-            <div className="mt-3 grid gap-2 text-[11px] sm:grid-cols-3">
-              <div className="rounded-lg bg-canvas p-2">
-                <span className="block text-ink-muted">内容形态</span>
-                <strong className="text-ink">{editor.kind}</strong>
+            <div className="mt-4 divide-y divide-line border-y border-line text-xs">
+              <div className="flex justify-between py-2">
+                <span className="text-ink-muted">内容形态</span>
+                <span className="text-ink">{editor.kind}</span>
               </div>
-              <div className="rounded-lg bg-canvas p-2">
-                <span className="block text-ink-muted">服务商</span>
-                <strong className="text-ink">{provider.name}</strong>
-              </div>
-              <div className="rounded-lg bg-canvas p-2">
-                <span className="block text-ink-muted">模型</span>
-                <strong className="break-all text-ink">{provider.model}</strong>
+              <div className="flex justify-between py-2">
+                <span className="text-ink-muted">模型</span>
+                <span className="text-ink">
+                  {provider.name} · {provider.model}
+                </span>
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-1.5 text-[10.5px]">
+            <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
               {[
                 ["包含标题", includeTitle, setIncludeTitle],
                 ["包含摘要/短文案", includeSummary, setIncludeSummary],
@@ -317,13 +289,13 @@ export function AiAssistantPanel() {
               ].map(([label, checked, setter]) => (
                 <label
                   key={String(label)}
-                  className="flex items-center gap-1.5 rounded border border-line px-2 py-1.5"
+                  className="flex cursor-pointer items-center gap-2 border border-line px-2 py-2"
                 >
                   <input
                     type="checkbox"
                     checked={Boolean(checked)}
                     onChange={(event) => (setter as (value: boolean) => void)(event.target.checked)}
-                    className="accent-[var(--color-accent)]"
+                    className="accent-[var(--accent-primary)]"
                   />
                   {String(label)}
                 </label>
@@ -331,43 +303,39 @@ export function AiAssistantPanel() {
             </div>
 
             {(pendingOperation === "custom" || pendingOperation === "tone") && (
-              <label className="mt-3 block text-[10.5px] text-ink-muted">
-                附加要求
+              <div className="mt-4">
+                <label htmlFor="ai-extra-inst" className="mb-1 block text-xs text-ink-muted">
+                  附加要求
+                </label>
                 <textarea
+                  id="ai-extra-inst"
                   value={instruction}
                   onChange={(event) => setInstruction(event.target.value)}
-                  placeholder="例如：转换为更直接、技术性的语气"
-                  className="mt-1 min-h-16 w-full rounded-lg border border-line bg-canvas p-2 text-[11px] text-ink outline-none focus:border-accent"
+                  placeholder="例如：转换为更直接的技术语气"
+                  className="min-h-16 w-full rounded-sm border border-line-strong bg-canvas p-2 text-xs text-ink outline-none focus:border-accent"
                 />
-              </label>
+              </div>
             )}
 
-            <div className="mt-3">
-              <span className="text-[10.5px] font-medium text-ink">
-                实际发送载荷（节选正文与素材元数据）
-              </span>
-              <pre className="mt-1 max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-2 font-mono text-[9.5px] leading-relaxed text-ink-secondary">
+            <div className="mt-4">
+              <span className="text-xs font-medium text-ink-secondary">实际发送载荷</span>
+              <pre className="mt-2 max-h-52 overflow-auto border border-line bg-canvas p-3 text-xs text-ink-secondary">
                 {JSON.stringify(request, null, 2)}
               </pre>
             </div>
 
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(false)}
-                className="rounded-lg border border-line px-3 py-1.5 text-xs text-ink-secondary"
-              >
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" size="md" onClick={() => setConfirmOpen(false)}>
                 取消
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
                 onClick={() => void runGeneration()}
                 disabled={busyAction === "generate"}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-on disabled:opacity-50"
               >
-                {busyAction === "generate" ? <LoaderCircle size={11} /> : <Check size={11} />}
                 {busyAction === "generate" ? "生成中..." : "确认并发送"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

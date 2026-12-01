@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock3,
-  Plug,
-  RefreshCw,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-  X,
-} from "./Icons";
+import { Button } from "./Button";
+import { MoreHorizontal, X } from "./Icons";
+import { Select } from "./Select";
+import { StatusText, type StatusTone } from "./StatusText";
 import { usePluginStore, useUiStore } from "../stores";
 import type {
   AdapterCatalogEntry,
@@ -26,70 +18,26 @@ import type {
   SecuritySelfTestResult,
 } from "../types/plugin";
 
-const statusCopy: Record<PluginStatus, { label: string; className: string; description: string }> =
-  {
-    REVIEW_REQUIRED: {
-      label: "待审查",
-      className: "border-amber-200 bg-amber-50 text-amber-700",
-      description: "需要逐项确认来源、版本、权限和能力后才能启用",
-    },
-    READY: {
-      label: "可启用",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-      description: "权限审查已完成，可以启动独立进程",
-    },
-    ENABLED: {
-      label: "已启用",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-      description: "独立进程正在运行，能力状态来自最近一次探测",
-    },
-    DISABLED: {
-      label: "已禁用",
-      className: "border-line bg-subtle text-ink-muted",
-      description: "插件进程已停止，配置与审计记录保留",
-    },
-    ERROR: {
-      label: "运行错误",
-      className: "border-rose-200 bg-rose-50 text-rose-700",
-      description: "探测、崩溃或超时导致插件不可用；可查看错误并重启",
-    },
-  };
-
-const levelCopy: Record<
-  CapabilityLevel,
-  { label: string; className: string; description: string }
-> = {
-  supported: {
-    label: "可用",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    description: "运行时探测通过",
-  },
-  unsupported: {
-    label: "不支持",
-    className: "border-line bg-subtle text-ink-muted",
-    description: "该账号不支持此形态",
-  },
-  restricted: {
-    label: "受限",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
-    description: "需要额外授权或人工审核，不能视为完全可用",
-  },
-  experimental: {
-    label: "实验",
-    className: "border-sky-200 bg-sky-50 text-sky-700",
-    description: "实验能力，结果可能不稳定",
-  },
-  unavailable: {
-    label: "不可用",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
-    description: "运行时检查失败，不采用 Manifest 声明",
-  },
+const STATUS_META: Record<PluginStatus, { label: string; tone: StatusTone }> = {
+  REVIEW_REQUIRED: { label: "待审查", tone: "warn" },
+  READY: { label: "可启用", tone: "ok" },
+  ENABLED: { label: "已启用", tone: "ok" },
+  DISABLED: { label: "已禁用", tone: "muted" },
+  ERROR: { label: "运行错误", tone: "err" },
 };
 
-const permissionRiskCopy = {
-  medium: { label: "中风险", className: "border-amber-200 bg-amber-50 text-amber-700" },
-  high: { label: "高风险", className: "border-rose-200 bg-rose-50 text-rose-700" },
-} as const;
+const LEVEL_META: Record<CapabilityLevel, { label: string; tone: StatusTone }> = {
+  supported: { label: "可用", tone: "ok" },
+  unsupported: { label: "不支持", tone: "muted" },
+  restricted: { label: "受限", tone: "warn" },
+  experimental: { label: "实验", tone: "warn" },
+  unavailable: { label: "不可用", tone: "err" },
+};
+
+const PERMISSION_RISK_META = {
+  medium: { label: "中风险", tone: "warn" as StatusTone },
+  high: { label: "高风险", tone: "err" as StatusTone },
+};
 
 const contentKindOptions = [
   { value: "fixture-image-text", label: "测试账号 · 图文可用" },
@@ -112,56 +60,11 @@ function formatDate(value?: string | null) {
   }).format(date);
 }
 
-function Badge({ children, className }: { children: React.ReactNode; className: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
-
-function CapabilityRow({
-  capability,
-  compact = false,
-}: {
-  capability: PluginSummary["capabilities"][number];
-  compact?: boolean;
-}) {
-  const publish = levelCopy[capability.effectivePublish];
-  const read = levelCopy[capability.effectiveRead];
-  return (
-    <div
-      className={`grid items-center gap-2 rounded-xl border border-line bg-surface px-3 ${
-        compact ? "py-2" : "py-2.5"
-      }`}
-      style={{ gridTemplateColumns: "minmax(72px,1fr) minmax(74px,0.8fr) minmax(84px,0.8fr)" }}
-    >
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-ink">{capability.label}</span>
-        {capability.source === "probe" ? (
-          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] text-accent-deep">
-            探测
-          </span>
-        ) : (
-          <span className="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-ink-muted">声明</span>
-        )}
-      </div>
-      <Badge className={read.className}>读 · {read.label}</Badge>
-      <Badge className={publish.className}>发 · {publish.label}</Badge>
-      {capability.reason && (
-        <p className="col-span-3 text-[11px] leading-relaxed text-ink-muted">{capability.reason}</p>
-      )}
-    </div>
-  );
-}
-
 function ModalShell({
   children,
   onClose,
   label,
-  width = "680px",
+  width = "640px",
 }: {
   children: React.ReactNode;
   onClose: () => void;
@@ -170,7 +73,7 @@ function ModalShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -180,7 +83,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative max-h-[min(860px,calc(100vh-32px))] w-full overflow-y-auto rounded-2xl border border-line bg-surface-soft p-6 shadow-xl"
+        className="relative max-h-[min(860px,calc(100vh-32px))] w-full overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay"
         style={{ maxWidth: width }}
       >
         {children}
@@ -188,364 +91,41 @@ function ModalShell({
           type="button"
           onClick={onClose}
           aria-label="关闭"
-          className="absolute top-4 right-4 grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-sidebar hover:text-ink"
+          className="absolute top-4 right-4 grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
         >
-          <X size={14} />
+          <X size={15} />
         </button>
       </section>
     </div>
   );
 }
 
-function CatalogCard({
-  entry,
-  busy,
-  onInstall,
-}: {
-  entry: AdapterCatalogEntry;
-  busy: boolean;
-  onInstall: () => void;
-}) {
+function CapabilityRows({ capabilities }: { capabilities: PluginSummary["capabilities"] }) {
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-deep">
-            <Plug size={16} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="text-sm font-semibold text-ink">{entry.name}</h3>
-              <Badge className="border-accent/30 bg-accent-soft text-accent-deep">
-                官方 · v{entry.version}
-              </Badge>
-              <Badge className="border-line bg-subtle text-ink-muted">
-                合约 v{entry.adapterContractVersion}
-              </Badge>
-            </div>
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
-              {entry.description}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          disabled={!entry.installable || busy}
-          onClick={onInstall}
-          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-medium text-accent-on transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Plug size={12} />
-          {entry.installed ? "已安装" : busy ? "安装中" : "安装"}
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        <Badge className="border-line bg-subtle text-ink-muted">
-          {entry.source === "BUNDLED" ? "随应用分发" : "本地来源"}
-        </Badge>
-        <Badge
-          className={
-            entry.isolation.strong
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-amber-200 bg-amber-50 text-amber-700"
-          }
-        >
-          {entry.isolation.strong ? "强隔离" : "独立进程"}
-        </Badge>
-        {entry.permissions.map((permission) => (
-          <Badge key={permission.id} className="border-line bg-subtle text-ink-muted">
-            {permission.label}
-          </Badge>
-        ))}
-      </div>
-      {entry.blockedReason && <p className="text-[11px] text-ink-muted">{entry.blockedReason}</p>}
-    </article>
-  );
-}
-
-function PluginCard({
-  plugin,
-  accountRef,
-  busy,
-  probe,
-  security,
-  events,
-  onReview,
-  onEnable,
-  onDisable,
-  onRestart,
-  onProbe,
-  onSecurityTest,
-  onUninstall,
-  onRollback,
-  onFault,
-  onShowEvents,
-}: {
-  plugin: PluginSummary;
-  accountRef: string;
-  busy: boolean;
-  probe?: PluginProbeResult;
-  security?: SecuritySelfTestResult;
-  events?: PluginEvent[];
-  onReview: () => void;
-  onEnable: () => void;
-  onDisable: () => void;
-  onRestart: () => void;
-  onProbe: () => void;
-  onSecurityTest: () => void;
-  onUninstall: () => void;
-  onRollback: () => void;
-  onFault: (fault: "crash" | "timeout") => void;
-  onShowEvents: () => void;
-}) {
-  const status = statusCopy[plugin.status];
-  const displayCapabilities = probe?.capabilities ?? plugin.capabilities;
-  const displayAccount = probe?.accountRef ?? accountRef;
-  const reviewDone = plugin.permissions.every(
-    (permission) => typeof permission.granted === "boolean",
-  );
-  const requiredGranted = plugin.permissions
-    .filter((permission) => permission.required)
-    .every((permission) => permission.granted === true);
-
-  return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-accent-deep">
-            <Plug size={16} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="text-sm font-semibold text-ink">{plugin.name}</h3>
-              <Badge className={status.className}>{status.label}</Badge>
-              <Badge className="border-line bg-subtle text-ink-muted">v{plugin.version}</Badge>
-              <Badge className="border-line bg-subtle text-ink-muted">
-                合约 v{plugin.adapterContractVersion}
-              </Badge>
-              {plugin.sandboxed ? (
-                <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">
-                  <ShieldCheck size={10} /> 沙箱
-                </Badge>
-              ) : (
-                <Badge className="border-amber-200 bg-amber-50 text-amber-700">
-                  <ShieldAlert size={10} /> 进程隔离
-                </Badge>
+    <div className="divide-y divide-line border-t border-line">
+      {capabilities.map((capability) => {
+        const read = LEVEL_META[capability.effectiveRead];
+        const publish = LEVEL_META[capability.effectivePublish];
+        return (
+          <div
+            key={capability.kind}
+            className="grid grid-cols-[minmax(100px,1fr)_120px_120px] items-center gap-3 py-2 text-xs"
+          >
+            <div className="min-w-0">
+              <span className="font-medium text-ink">{capability.label}</span>
+              <span className="ml-2 text-ink-muted">
+                {capability.source === "probe" ? "探测" : "声明"}
+              </span>
+              {capability.reason && (
+                <p className="mt-1 truncate text-ink-muted">{capability.reason}</p>
               )}
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{status.description}</p>
-            <p className="mt-1 text-[11px] text-ink-muted">
-              来源 {plugin.source === "BUNDLED" ? "官方分发" : "本地"} · 信任{" "}
-              {plugin.trustLevel === "OFFICIAL" ? "官方" : "未受信任"} · 进程{" "}
-              {plugin.runtimeState === "running" ? "运行中" : "已停止"} · 最近探测{" "}
-              {formatDate(plugin.lastProbeAt)}
-            </p>
+            <StatusText tone={read.tone}>读 · {read.label}</StatusText>
+            <StatusText tone={publish.tone}>发 · {publish.label}</StatusText>
           </div>
-        </div>
-        <div className="flex flex-wrap justify-end gap-1.5">
-          <button
-            type="button"
-            onClick={onReview}
-            disabled={busy || plugin.enabled}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Shield size={11} />
-            {reviewDone ? "查看权限" : "权限审查"}
-          </button>
-          {plugin.status === "ENABLED" ? (
-            <button
-              type="button"
-              onClick={onDisable}
-              disabled={busy}
-              className="h-8 cursor-pointer rounded-xl border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:opacity-50"
-            >
-              禁用
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onEnable}
-              disabled={busy || !reviewDone || !requiredGranted}
-              className="h-8 cursor-pointer rounded-xl bg-accent px-2.5 text-[11px] font-medium text-accent-on transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              启用
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onRestart}
-            disabled={busy || !plugin.enabled}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw size={11} />
-            重启
-          </button>
-          {plugin.previousVersion && (
-            <button
-              type="button"
-              onClick={onRollback}
-              disabled={busy || plugin.enabled}
-              className="h-8 cursor-pointer rounded-xl border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:opacity-50"
-            >
-              回退 v{plugin.previousVersion}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onUninstall}
-            disabled={busy}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-[11px] font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
-          >
-            <Trash2 size={11} />
-            卸载
-          </button>
-        </div>
-      </div>
-
-      {plugin.lastError && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
-          <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">运行错误</p>
-            <p className="mt-0.5 break-words leading-relaxed">{plugin.lastError}</p>
-          </div>
-        </div>
-      )}
-
-      <section className="space-y-2" aria-label={`${plugin.name} 能力矩阵`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h4 className="text-xs font-semibold text-ink">逐形态能力状态</h4>
-            <p className="text-[11px] text-ink-muted">
-              账号 {displayAccount} · Core 以实际探测覆盖 Manifest 声明，不显示笼统的“支持发布”
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onProbe}
-            disabled={busy}
-            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:opacity-50"
-          >
-            <RefreshCw size={10} />
-            运行探测
-          </button>
-        </div>
-        <div className="grid gap-1.5">
-          {displayCapabilities.map((capability) => (
-            <CapabilityRow key={capability.kind} capability={capability} compact />
-          ))}
-        </div>
-      </section>
-
-      {probe && (
-        <div className="rounded-xl border border-line bg-subtle px-3 py-2.5 text-[11px] text-ink-secondary">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              className={
-                probe.ok
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-rose-200 bg-rose-50 text-rose-700"
-              }
-            >
-              {probe.ok ? "探测通过" : "探测失败"}
-            </Badge>
-            <span>账号 {probe.accountRef}</span>
-            <span>隔离 {probe.sandboxed ? "沙箱" : "进程"}</span>
-            <span>时间 {formatDate(probe.checkedAt)}</span>
-          </div>
-          {probe.error && <p className="mt-1 text-rose-700">{probe.error}</p>}
-          {probe.hostAccess.length > 0 && (
-            <div className="mt-2 grid gap-1 sm:grid-cols-2">
-              {probe.hostAccess.map((item) => (
-                <div
-                  key={item.method}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-surface px-2 py-1"
-                >
-                  <code className="truncate text-[10px] text-ink-muted">{item.method}</code>
-                  <span className={item.allowed ? "text-emerald-700" : "text-rose-700"}>
-                    {item.allowed ? "允许" : (item.code ?? "拒绝")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {security && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-[11px] text-emerald-800">
-          <div className="flex flex-wrap items-center gap-2">
-            <ShieldCheck size={12} />
-            <span className="font-medium">安全边界自检</span>
-            <span>{security.sandboxed ? "沙箱已启用" : "沙箱未启用"}</span>
-          </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            <span>SQLite {security.databaseDenied ? "已拒绝" : "未拦截"}</span>
-            <span>工作区 {security.workspaceDenied ? "已拒绝" : "未拦截"}</span>
-            <span>凭据 {security.credentialDenied ? "已拒绝" : "未拦截"}</span>
-            <span className={security.allDenied ? "font-medium" : "font-medium text-rose-700"}>
-              {security.allDenied ? "全部通过" : "存在未拦截项"}
-            </span>
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <button
-          type="button"
-          onClick={onSecurityTest}
-          disabled={busy}
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:opacity-50"
-        >
-          <Shield size={10} />
-          安全边界自检
-        </button>
-        <button
-          type="button"
-          onClick={() => onFault("crash")}
-          disabled={busy || plugin.status !== "ENABLED"}
-          className="h-7 cursor-pointer rounded-lg border border-line bg-surface px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-subtle disabled:opacity-50"
-        >
-          模拟崩溃
-        </button>
-        <button
-          type="button"
-          onClick={() => onFault("timeout")}
-          disabled={busy || plugin.status !== "ENABLED"}
-          className="h-7 cursor-pointer rounded-lg border border-line bg-surface px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-subtle disabled:opacity-50"
-        >
-          模拟超时
-        </button>
-        <button
-          type="button"
-          onClick={onShowEvents}
-          className="h-7 cursor-pointer rounded-lg border border-line bg-surface px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-subtle"
-        >
-          审计事件
-        </button>
-      </div>
-
-      {events && (
-        <div className="rounded-xl border border-line bg-subtle px-3 py-2.5">
-          <p className="mb-1 text-[11px] font-medium text-ink-secondary">最近插件事件</p>
-          {events.length === 0 ? (
-            <p className="text-[11px] text-ink-muted">暂无事件</p>
-          ) : (
-            <div className="max-h-40 space-y-1 overflow-y-auto">
-              {events.map((event) => (
-                <div key={event.id} className="flex items-start gap-2 text-[11px]">
-                  <Clock3 size={10} className="mt-0.5 shrink-0 text-ink-muted" />
-                  <span className="w-32 shrink-0 text-ink-muted">
-                    {formatDate(event.createdAt)}
-                  </span>
-                  <span className="font-medium text-ink-secondary">{event.action}</span>
-                  <span className="min-w-0 break-words text-ink-muted">{event.detail}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </article>
+        );
+      })}
+    </div>
   );
 }
 
@@ -571,6 +151,8 @@ export function PluginManager() {
 
   const [accountRef, setAccountRef] = useState(contentKindOptions[0].value);
   const [busyId, setBusyId] = useState("");
+  const [sandboxDetailsOpen, setSandboxDetailsOpen] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [reviewPlugin, setReviewPlugin] = useState<PluginSummary | null>(null);
   const [draftGrants, setDraftGrants] = useState<Record<string, boolean>>({});
   const [uninstallPlugin, setUninstallPlugin] = useState<PluginSummary | null>(null);
@@ -591,6 +173,13 @@ export function PluginManager() {
     void initialize();
   }, [initialize]);
 
+  useEffect(() => {
+    if (!openMenuId) return;
+    const close = () => setOpenMenuId(null);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [openMenuId]);
+
   const availableCatalog = useMemo(() => catalog.filter((entry) => !entry.installed), [catalog]);
   const enabledPlugin = plugins.find((plugin) => plugin.status === "ENABLED");
 
@@ -609,7 +198,7 @@ export function PluginManager() {
   async function handleInstall(entry: AdapterCatalogEntry) {
     const installed = await withBusy(`install-${entry.id}`, () => install(entry.id));
     if (!installed) return;
-    showToast(`${installed.name} 已安装，请先完成权限审查`);
+    showToast(`${installed.name} 已安装，请完成权限审查`);
     openReview(installed);
   }
 
@@ -660,7 +249,7 @@ export function PluginManager() {
     const result = await withBusy(`probe-${plugin.id}`, () => probe(plugin.id, accountRef));
     if (!result) return;
     setProbeResults((current) => ({ ...current, [plugin.id]: result }));
-    showToast(result.ok ? `${plugin.name} 能力探测通过` : `${plugin.name} 探测失败，已标记不可用`);
+    showToast(result.ok ? `${plugin.name} 能力探测通过` : `${plugin.name} 探测失败`);
   }
 
   async function handleSecurityTest(plugin: PluginSummary) {
@@ -770,324 +359,559 @@ export function PluginManager() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4">
-        <div className="flex items-start gap-3">
-          <ShieldAlert size={17} className="mt-0.5 shrink-0 text-amber-700" />
-          <div>
-            <h2 className="text-sm font-semibold text-amber-900">独立进程不是强安全沙箱</h2>
-            <p className="mt-1 text-xs leading-relaxed text-amber-800/90">
-              首期 Runtime 只允许官方适配器。macOS
-              使用系统沙箱限制文件与网络访问；其他平台仅有进程隔离，
-              非官方第三方代码在强隔离方案通过前不得安装或启用。所有账号、工作区和网络能力必须经
-              Core 主机 API 授权，插件不会获得原始凭据或工作区路径。
-            </p>
-          </div>
+    <div className="space-y-8">
+      {/* Single-line Sandbox Warning with Expandable Details */}
+      <div className="border-b border-line pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <StatusText tone="warn">独立进程不是强安全沙箱，当前仅允许官方适配器</StatusText>
+          <button
+            type="button"
+            onClick={() => setSandboxDetailsOpen((open) => !open)}
+            className="cursor-pointer text-xs text-ink-secondary hover:text-ink"
+          >
+            {sandboxDetailsOpen ? "收起详情" : "详情"}
+          </button>
         </div>
-      </section>
+        {sandboxDetailsOpen && (
+          <p className="mt-2 text-xs text-ink-secondary">
+            macOS 使用系统沙箱限制文件与网络访问；其他平台为独立进程隔离，账号与工作区操作需经主机
+            API 授权。
+          </p>
+        )}
+      </div>
 
-      <section className="rounded-2xl border border-line bg-surface p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">能力探测与载荷完整性</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-              选择测试账号后探测逐形态能力；视频必须包含视频与封面，图文必须保留图片顺序与封面，
-              纯文章必须包含正文。缺少必需载荷时会在调用平台前被拒绝。
-            </p>
-          </div>
-          <label className="flex items-center gap-2 text-xs text-ink-secondary">
-            探测账号
-            <select
+      {/* Capability Probe & Payload Check */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-md font-medium text-ink">能力探测与载荷校验</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              size="sm"
+              aria-label="探测账号"
               value={accountRef}
               onChange={(event) => setAccountRef(event.target.value)}
-              className="h-8 cursor-pointer rounded-lg border border-line bg-surface px-2 text-xs text-ink outline-none focus:border-accent"
             >
               {contentKindOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={payloadBusy}
+              onClick={handlePayloadSelfCheck}
+            >
+              {payloadBusy ? "校验中" : "四形态载荷自检"}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={publishBusy}
+              onClick={handlePublishProbe}
+            >
+              {publishBusy ? "预检中" : "预检图文载荷"}
+            </Button>
+          </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handlePayloadSelfCheck}
-            disabled={payloadBusy}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:opacity-50"
-          >
-            <CheckCircle2 size={12} />
-            {payloadBusy ? "校验中" : "运行四形态载荷自检"}
-          </button>
-          <button
-            type="button"
-            onClick={handlePublishProbe}
-            disabled={publishBusy}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle disabled:opacity-50"
-          >
-            <Shield size={12} />
-            {publishBusy ? "预检中" : "预检图文载荷"}
-          </button>
-        </div>
+
         {payloadChecks.length > 0 && (
-          <div className="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="divide-y divide-line border-y border-line">
             {payloadChecks.map((check) => (
               <div
                 key={check.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-subtle px-2.5 py-1.5 text-[11px]"
+                className="flex items-center justify-between px-3 py-2 text-xs"
               >
-                <span className="truncate text-ink-secondary">{check.id}</span>
-                <Badge
-                  className={
-                    check.passed
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-rose-200 bg-rose-50 text-rose-700"
-                  }
-                >
+                <span className="text-ink-secondary">{check.id}</span>
+                <StatusText tone={check.passed ? "ok" : "err"}>
                   {check.passed ? "通过" : "失败"}
-                </Badge>
+                </StatusText>
               </div>
             ))}
           </div>
         )}
+
         {lastPublishCheck && (
-          <div className="mt-3 rounded-xl border border-line bg-subtle px-3 py-2 text-[11px] text-ink-secondary">
-            <span className="font-medium">最近预检：{lastPublishCheck.ok ? "通过" : "拒绝"}</span>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <StatusText tone={lastPublishCheck.ok ? "ok" : "err"}>
+              图文载荷预检：{lastPublishCheck.ok ? "通过" : "拒绝"}
+            </StatusText>
             {lastPublishCheck.payload.issues.length > 0 && (
-              <span className="ml-2 text-rose-700">
+              <span className="text-err">
                 {lastPublishCheck.payload.issues.map((issue) => issue.message).join("；")}
               </span>
             )}
             {lastPublishCheck.adapterMessage && (
-              <span className="ml-2 text-ink-muted">{lastPublishCheck.adapterMessage}</span>
+              <span className="text-ink-muted">{lastPublishCheck.adapterMessage}</span>
             )}
           </div>
         )}
       </section>
 
+      {/* Official Adapter Catalog */}
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">官方适配器发现</h2>
-          <span className="text-xs text-ink-muted">{availableCatalog.length} 个可安装</span>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-md font-medium text-ink">官方适配器发现</h2>
+          <span className="text-xs text-ink-muted">{availableCatalog.length}</span>
         </div>
+
         {availableCatalog.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-8 text-center text-xs text-ink-muted">
-            所有随应用分发的官方适配器均已安装。
-          </div>
+          <p className="text-sm text-ink-muted">所有官方适配器均已安装。</p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <div className="divide-y divide-line border-y border-line">
             {availableCatalog.map((entry) => (
-              <CatalogCard
+              <div
                 key={entry.id}
-                entry={entry}
-                busy={busyId === `install-${entry.id}`}
-                onInstall={() => void handleInstall(entry)}
-              />
+                className="flex flex-wrap items-center justify-between gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-ink">{entry.name}</span>
+                    <span className="text-xs text-ink-muted">
+                      v{entry.version} · 合约 v{entry.adapterContractVersion} ·{" "}
+                      {entry.isolation.strong ? "强隔离" : "独立进程"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-secondary">{entry.description}</p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    权限：{entry.permissions.map((permission) => permission.label).join("、") || "无"}
+                  </p>
+                  {entry.blockedReason && (
+                    <p className="mt-1 text-xs text-err">{entry.blockedReason}</p>
+                  )}
+                </div>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={!entry.installable || busyId === `install-${entry.id}`}
+                  onClick={() => void handleInstall(entry)}
+                >
+                  {entry.installed
+                    ? "已安装"
+                    : busyId === `install-${entry.id}`
+                      ? "安装中"
+                      : "安装"}
+                </Button>
+              </div>
             ))}
           </div>
         )}
       </section>
 
+      {/* Installed Adapters */}
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">已安装适配器</h2>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-md font-medium text-ink">已安装适配器</h2>
           <span className="text-xs text-ink-muted">
-            {plugins.filter((plugin) => plugin.status === "ENABLED").length} 个运行中 /{" "}
-            {plugins.length} 个已安装
+            {plugins.filter((plugin) => plugin.status === "ENABLED").length}/{plugins.length}
           </span>
         </div>
+
         {loading && plugins.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface p-8 text-center text-xs text-ink-muted">
-            正在读取适配器注册表…
-          </div>
+          <p className="py-4 text-sm text-ink-muted">正在读取适配器列表...</p>
         ) : error ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
-            {error}
-          </div>
+          <p className="py-4 text-sm text-err">{error}</p>
         ) : plugins.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-10 text-center">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-accent-soft text-accent-deep">
-              <Plug size={19} />
-            </div>
-            <h3 className="mt-3 text-sm font-semibold text-ink">还没有安装适配器</h3>
-            <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-ink-secondary">
-              从上方官方分发区安装测试适配器，完成权限审查后即可启动独立进程并验证能力探测。
-            </p>
-          </div>
+          <p className="py-4 text-sm text-ink-muted">尚未安装适配器，请从上方安装。</p>
         ) : (
-          <div className="space-y-4">
-            {plugins.map((plugin) => (
-              <PluginCard
-                key={plugin.id}
-                plugin={plugin}
-                accountRef={accountRef}
-                busy={busyId.endsWith(plugin.id)}
-                probe={probeResults[plugin.id]}
-                security={securityResults[plugin.id]}
-                events={eventResults[plugin.id]}
-                onReview={() => openReview(plugin)}
-                onEnable={() => void handleEnable(plugin)}
-                onDisable={() => void handleDisable(plugin)}
-                onRestart={() => void handleRestart(plugin)}
-                onProbe={() => void handleProbe(plugin)}
-                onSecurityTest={() => void handleSecurityTest(plugin)}
-                onUninstall={() => setUninstallPlugin(plugin)}
-                onRollback={() => void handleRollback(plugin)}
-                onFault={(fault) => void handleFault(plugin, fault)}
-                onShowEvents={() => void handleShowEvents(plugin)}
-              />
-            ))}
+          <div className="divide-y divide-line border-y border-line">
+            {plugins.map((plugin) => {
+              const status = STATUS_META[plugin.status];
+              const displayCapabilities = probeResults[plugin.id]?.capabilities ?? plugin.capabilities;
+              const displayAccount = probeResults[plugin.id]?.accountRef ?? accountRef;
+              const reviewDone = plugin.permissions.every(
+                (permission) => typeof permission.granted === "boolean",
+              );
+              const requiredGranted = plugin.permissions
+                .filter((permission) => permission.required)
+                .every((permission) => permission.granted === true);
+              const busy = busyId.endsWith(plugin.id);
+              const probeResult = probeResults[plugin.id];
+              const security = securityResults[plugin.id];
+              const events = eventResults[plugin.id];
+              const menuOpen = openMenuId === plugin.id;
+
+              return (
+                <div key={plugin.id} className="space-y-4 px-3 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-medium text-ink">{plugin.name}</span>
+                        <StatusText tone={status.tone}>{status.label}</StatusText>
+                        <span className="text-xs text-ink-muted">
+                          v{plugin.version} · 合约 v{plugin.adapterContractVersion} ·{" "}
+                          {plugin.sandboxed ? "沙箱" : "进程隔离"} ·{" "}
+                          {plugin.runtimeState === "running" ? "运行中" : "已停止"} · 探测{" "}
+                          {formatDate(plugin.lastProbeAt)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        权限：{plugin.permissions.map((item) => item.label).join("、") || "无"}
+                      </p>
+                      {plugin.lastError && (
+                        <p className="mt-1 text-xs text-err">运行错误：{plugin.lastError}</p>
+                      )}
+                    </div>
+
+                    <div className="relative flex shrink-0 items-center gap-2">
+                      {!reviewDone ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy || plugin.enabled}
+                          onClick={() => openReview(plugin)}
+                        >
+                          权限审查
+                        </Button>
+                      ) : plugin.status === "ENABLED" ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleDisable(plugin)}
+                        >
+                          禁用
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy || !requiredGranted}
+                          onClick={() => void handleEnable(plugin)}
+                        >
+                          启用
+                        </Button>
+                      )}
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void handleProbe(plugin)}
+                      >
+                        运行探测
+                      </Button>
+
+                      <button
+                        type="button"
+                        aria-label={`更多操作 ${plugin.name}`}
+                        aria-expanded={menuOpen}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOpenMenuId(menuOpen ? null : plugin.id);
+                        }}
+                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                      >
+                        <MoreHorizontal size={15} />
+                      </button>
+
+                      {menuOpen && (
+                        <div
+                          onClick={(event) => event.stopPropagation()}
+                          className="absolute top-full right-0 z-30 mt-1 w-40 border border-line-strong bg-surface p-1 shadow-overlay"
+                        >
+                          <button
+                            type="button"
+                            disabled={busy || plugin.enabled}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              openReview(plugin);
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                          >
+                            {reviewDone ? "查看权限" : "权限审查"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || !plugin.enabled}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              void handleRestart(plugin);
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                          >
+                            重启进程
+                          </button>
+                          {plugin.previousVersion && (
+                            <button
+                              type="button"
+                              disabled={busy || plugin.enabled}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                void handleRollback(plugin);
+                              }}
+                              className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                            >
+                              回退 v{plugin.previousVersion}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              void handleSecurityTest(plugin);
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                          >
+                            安全边界自检
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || plugin.status !== "ENABLED"}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              void handleFault(plugin, "crash");
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                          >
+                            模拟崩溃
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || plugin.status !== "ENABLED"}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              void handleFault(plugin, "timeout");
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                          >
+                            模拟超时
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              void handleShowEvents(plugin);
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                          >
+                            {events ? "隐藏审计事件" : "审计事件"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setUninstallPlugin(plugin);
+                            }}
+                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-err hover:bg-hover disabled:opacity-45"
+                          >
+                            卸载
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Per-kind Capabilities */}
+                  <div className="pl-4">
+                    <div className="mb-1 text-xs text-ink-muted">
+                      逐形态能力（账号 {displayAccount}）
+                    </div>
+                    <CapabilityRows capabilities={displayCapabilities} />
+                  </div>
+
+                  {probeResult && (
+                    <div className="space-y-2 border-t border-line pt-3 pl-4 text-xs">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <StatusText tone={probeResult.ok ? "ok" : "err"}>
+                          {probeResult.ok ? "探测通过" : "探测失败"}
+                        </StatusText>
+                        <span className="text-ink-muted">
+                          账号 {probeResult.accountRef} · {probeResult.sandboxed ? "沙箱" : "进程"} ·{" "}
+                          {formatDate(probeResult.checkedAt)}
+                        </span>
+                      </div>
+                      {probeResult.error && <p className="text-err">{probeResult.error}</p>}
+                      {probeResult.hostAccess.length > 0 && (
+                        <div className="divide-y divide-line border-t border-line">
+                          {probeResult.hostAccess.map((item) => (
+                            <div key={item.method} className="flex items-center justify-between py-1">
+                              <span className="text-ink-secondary">{item.method}</span>
+                              <span className={item.allowed ? "text-ok" : "text-err"}>
+                                {item.allowed ? "允许" : (item.code ?? "拒绝")}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {security && (
+                    <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3 pl-4 text-xs">
+                      <StatusText tone={security.allDenied ? "ok" : "err"}>
+                        安全边界自检：{security.allDenied ? "全部拦截" : "存在未拦截项"}
+                      </StatusText>
+                      <span className="text-ink-muted">
+                        SQLite {security.databaseDenied ? "已拒绝" : "未拦截"} · 工作区{" "}
+                        {security.workspaceDenied ? "已拒绝" : "未拦截"} · 凭据{" "}
+                        {security.credentialDenied ? "已拒绝" : "未拦截"}
+                      </span>
+                    </div>
+                  )}
+
+                  {events && (
+                    <div className="border-t border-line pt-3 pl-4 text-xs">
+                      <div className="mb-2 font-medium text-ink-secondary">最近插件事件</div>
+                      {events.length === 0 ? (
+                        <p className="text-ink-muted">暂无事件</p>
+                      ) : (
+                        <div className="max-h-40 divide-y divide-line overflow-y-auto border-y border-line">
+                          {events.map((event) => (
+                            <div key={event.id} className="flex items-start gap-3 py-2">
+                              <span className="w-28 shrink-0 text-ink-muted">
+                                {formatDate(event.createdAt)}
+                              </span>
+                              <span className="font-medium text-ink-secondary">{event.action}</span>
+                              <span className="min-w-0 break-words text-ink-muted">
+                                {event.detail}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
 
       {reviewPlugin && (
         <ModalShell label="插件权限审查" onClose={() => setReviewPlugin(null)}>
-          <div className="pr-8">
-            <div className="flex items-start gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-deep">
-                <Shield size={16} />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-ink">
-                  审查 {reviewPlugin.name} v{reviewPlugin.version}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                  Manifest
-                  是权限申请，不是授权凭证。请确认来源、版本、能力与风险；未授予的账号凭据、
-                  网络和工作区操作会被 Core 拒绝。
-                </p>
-              </div>
+          <h2 className="text-md font-medium text-ink">
+            权限审查 · {reviewPlugin.name} v{reviewPlugin.version}
+          </h2>
+          <div className="mt-4 divide-y divide-line border-y border-line text-xs">
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">来源</span>
+              <span className="text-ink">
+                {reviewPlugin.source === "BUNDLED" ? "随应用分发" : "本地来源"}
+              </span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">合约与隔离</span>
+              <span className="text-ink">
+                v{reviewPlugin.adapterContractVersion} · {reviewPlugin.isolation.description}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4 py-2">
+              <span className="shrink-0 text-ink-muted">SHA-256</span>
+              <span className="truncate text-ink-secondary">{reviewPlugin.manifestHash}</span>
             </div>
           </div>
-          <div className="mt-4 grid gap-2 rounded-xl border border-line bg-subtle p-3 text-[11px] text-ink-secondary sm:grid-cols-2">
-            <span>
-              来源：{reviewPlugin.source === "BUNDLED" ? "随应用分发的官方适配器" : "本地来源"}
-            </span>
-            <span>版本：v{reviewPlugin.version}</span>
-            <span>Adapter 合约：v{reviewPlugin.adapterContractVersion}</span>
-            <span>隔离：{reviewPlugin.isolation.description}</span>
-            <span className="sm:col-span-2 break-all">
-              Manifest SHA-256：{reviewPlugin.manifestHash}
-            </span>
-          </div>
-          <div className="mt-4 space-y-2">
-            <h3 className="text-xs font-semibold text-ink">申请权限</h3>
-            {reviewPlugin.permissions.map((permission) => {
-              const risk = permissionRiskCopy[permission.risk] ?? permissionRiskCopy.high;
-              return (
-                <label
-                  key={permission.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3 transition-colors hover:bg-subtle"
-                >
-                  <input
-                    type="checkbox"
-                    checked={draftGrants[permission.id] === true}
-                    onChange={(event) =>
-                      setDraftGrants((current) => ({
-                        ...current,
-                        [permission.id]: event.target.checked,
-                      }))
-                    }
-                    className="mt-0.5 h-4 w-4 accent-[var(--accent, #7b68a8)]"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-medium text-ink">{permission.label}</span>
-                      <Badge className={risk.className}>{risk.label}</Badge>
-                      {permission.required ? (
-                        <Badge className="border-rose-200 bg-rose-50 text-rose-700">必需</Badge>
-                      ) : (
-                        <Badge className="border-line bg-subtle text-ink-muted">可选</Badge>
-                      )}
+
+          <div className="mt-4">
+            <h3 className="text-sm font-medium text-ink">申请权限</h3>
+            <div className="mt-2 divide-y divide-line border-y border-line">
+              {reviewPlugin.permissions.map((permission) => {
+                const risk = PERMISSION_RISK_META[permission.risk] ?? PERMISSION_RISK_META.high;
+                return (
+                  <label
+                    key={permission.id}
+                    className="flex cursor-pointer items-start gap-3 py-3 hover:bg-hover/40"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={draftGrants[permission.id] === true}
+                      onChange={(event) =>
+                        setDraftGrants((current) => ({
+                          ...current,
+                          [permission.id]: event.target.checked,
+                        }))
+                      }
+                      className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-medium text-ink">{permission.label}</span>
+                        <StatusText tone={risk.tone}>{risk.label}</StatusText>
+                        <span className="text-xs text-ink-muted">
+                          {permission.required ? "必需" : "可选"}
+                        </span>
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-secondary">
+                        {permission.description}
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-muted">
+                        申请理由：{permission.reason}
+                      </span>
                     </span>
-                    <span className="mt-1 block text-[11px] leading-relaxed text-ink-secondary">
-                      {permission.description}
-                    </span>
-                    <span className="mt-1 block text-[11px] text-ink-muted">
-                      申请理由：{permission.reason}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-          <div className="mt-4 space-y-2">
-            <h3 className="text-xs font-semibold text-ink">声明能力（启用后以运行时探测为准）</h3>
-            <div className="grid gap-1.5 sm:grid-cols-2">
-              {reviewPlugin.capabilities.map((capability) => (
-                <CapabilityRow key={capability.kind} capability={capability} />
-              ))}
+                  </label>
+                );
+              })}
             </div>
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-            <p className="text-[11px] text-ink-muted">
-              所有权限都需作出授权或拒绝决定；必需权限被拒绝时不能启用。
-            </p>
+
+          <div className="mt-4">
+            <h3 className="mb-2 text-sm font-medium text-ink">声明能力</h3>
+            <CapabilityRows capabilities={reviewPlugin.capabilities} />
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-ink-muted">必需权限未全部授予时不能启用</span>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setReviewPlugin(null)}
-                className="h-8 cursor-pointer rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-subtle"
-              >
+              <Button variant="secondary" size="md" onClick={() => setReviewPlugin(null)}>
                 取消
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
                 disabled={busyId === `permissions-${reviewPlugin.id}`}
                 onClick={() => void handleSaveReview()}
-                className="h-8 cursor-pointer rounded-xl bg-accent px-3 text-xs font-medium text-accent-on hover:bg-accent-hover disabled:opacity-50"
               >
                 保存权限决定
-              </button>
+              </Button>
             </div>
           </div>
         </ModalShell>
       )}
 
       {uninstallPlugin && (
-        <ModalShell label="卸载插件" onClose={() => setUninstallPlugin(null)} width="520px">
-          <div className="pr-8">
-            <h2 className="text-sm font-semibold text-ink">卸载 {uninstallPlugin.name}</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-              卸载会停止插件进程并删除插件文件。审计事件保留；插件数据是否删除由你明确选择。
-            </p>
+        <ModalShell label="卸载插件" onClose={() => setUninstallPlugin(null)} width="480px">
+          <h2 className="text-md font-medium text-ink">卸载 {uninstallPlugin.name}</h2>
+          <div className="mt-4 divide-y divide-line border-y border-line text-xs">
+            <div className="flex justify-between gap-4 py-2">
+              <span className="text-ink-muted">插件目录</span>
+              <span className="truncate text-ink">{uninstallPlugin.installPath}</span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">当前版本</span>
+              <span className="text-ink">v{uninstallPlugin.version}</span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">已授予权限</span>
+              <span className="text-ink">
+                {uninstallPlugin.permissions.filter((item) => item.granted).length} 项
+              </span>
+            </div>
           </div>
-          <div className="mt-4 space-y-2 rounded-xl border border-line bg-subtle p-3 text-[11px] text-ink-secondary">
-            <p>插件目录：{uninstallPlugin.installPath}</p>
-            <p>当前版本：v{uninstallPlugin.version}</p>
-            <p>
-              已授予权限：{uninstallPlugin.permissions.filter((item) => item.granted).length} 项
-            </p>
-          </div>
-          <label className="mt-4 flex cursor-pointer items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-err">
             <input
               type="checkbox"
               checked={deletePluginData}
               onChange={(event) => setDeletePluginData(event.target.checked)}
-              className="mt-0.5 h-4 w-4"
+              className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
             />
-            <span>
-              同时删除该插件的缓存和数据目录。不勾选时保留插件数据，仅卸载代码与授权记录。
-            </span>
+            <span>同时删除该插件的缓存和数据目录。</span>
           </label>
-          <div className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setUninstallPlugin(null)}
-              className="h-8 cursor-pointer rounded-xl border border-line bg-surface px-3 text-xs font-medium text-ink-secondary hover:bg-subtle"
-            >
+          <div className="mt-6 flex justify-end gap-2">
+            <Button variant="secondary" size="md" onClick={() => setUninstallPlugin(null)}>
               取消
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
               disabled={busyId === `uninstall-${uninstallPlugin.id}`}
               onClick={() => void handleUninstall()}
-              className="h-8 cursor-pointer rounded-xl bg-rose-600 px-3 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
             >
               确认卸载
-            </button>
+            </Button>
           </div>
         </ModalShell>
       )}

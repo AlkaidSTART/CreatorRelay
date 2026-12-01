@@ -1,6 +1,8 @@
 import { useEffect } from "react";
-import { AlertTriangle, Check, Info, ShieldCheck, X } from "../Icons";
 import type { McpAuthorizationPreview } from "../../types/mcp";
+import { Button } from "../Button";
+import { X } from "../Icons";
+import { StatusText } from "../StatusText";
 import { PERMISSION_META } from "./AssistantMessageStream";
 
 function pretty(value: unknown) {
@@ -36,7 +38,7 @@ export function ToolAuthorizationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -45,114 +47,96 @@ export function ToolAuthorizationModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="tool-auth-title"
-        className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-xl"
+        className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden border border-line-strong bg-surface p-6 shadow-overlay"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2">
-            <ShieldCheck size={15} className="shrink-0 text-accent" />
-            <h2 id="tool-auth-title" className="truncate text-[14px] font-semibold text-ink">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <h2 id="tool-auth-title" className="truncate text-md font-medium text-ink">
               {preview.title}
             </h2>
-            <span
-              className={`shrink-0 rounded-xs border px-1.5 py-px text-[10px] font-medium ${perm.className}`}
-            >
-              {perm.label}
-            </span>
+            <StatusText tone={perm.tone}>{perm.label}</StatusText>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+            className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
             aria-label="关闭预览"
           >
-            <X size={14} />
+            <X size={15} />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-          <p className="text-[11.5px] text-ink-secondary">
-            工具名称：<code className="font-mono font-medium text-ink">{preview.toolName}</code>
-          </p>
-
-          <div className="grid divide-y divide-line overflow-hidden rounded-md border border-line bg-surface-soft sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <div className="px-3.5 py-2.5">
-              <span className="text-[10.5px] text-ink-muted">执行目标</span>
-              <p className="mt-0.5 text-xs font-medium text-ink">{preview.targetSummary}</p>
+        <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto">
+          <div className="divide-y divide-line border-y border-line text-xs">
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">工具名称</span>
+              <span className="font-mono text-ink">{preview.toolName}</span>
             </div>
-            <div className="px-3.5 py-2.5">
-              <span className="text-[10.5px] text-ink-muted">内容形态</span>
-              <p className="mt-0.5 text-xs font-medium text-ink">{preview.contentKind ?? "不适用"}</p>
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">执行目标</span>
+              <span className="text-ink">{preview.targetSummary}</span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-ink-muted">内容形态</span>
+              <span className="text-ink">{preview.contentKind ?? "不适用"}</span>
+            </div>
+            <div className="flex justify-between gap-4 py-2">
+              <span className="shrink-0 text-ink-muted">脱敏参数</span>
+              <span className="break-words font-mono text-ink-secondary">
+                {preview.parameterSummary || "无参数"}
+              </span>
             </div>
           </div>
 
-          <div className="rounded-md border border-line bg-surface-soft px-3.5 py-2.5">
-            <span className="text-[10.5px] text-ink-muted">脱敏参数摘要</span>
-            <p className="mt-1 break-words font-mono text-[11px] text-ink-secondary">
-              {preview.parameterSummary || "无参数"}
-            </p>
-          </div>
-
-          <div className="rounded-md border border-line bg-surface-soft px-3.5 py-2.5">
-            <span className="text-[10.5px] text-ink-muted">预期副作用</span>
-            <ul className="mt-1.5 space-y-1 text-[11.5px] text-ink-secondary">
+          <div>
+            <span className="text-xs font-medium text-ink-secondary">预期副作用</span>
+            <ul className="mt-2 space-y-1 text-xs text-ink-secondary">
               {preview.effects.map((effect) => (
-                <li key={effect} className="flex gap-1.5">
-                  <span className="text-accent">•</span>
-                  <span>{effect}</span>
-                </li>
+                <li key={effect}>· {effect}</li>
               ))}
             </ul>
           </div>
 
-          <details className="rounded-md border border-line bg-surface-soft px-3.5 py-2.5" open>
-            <summary className="cursor-pointer text-[11px] font-medium text-ink">
+          <details open>
+            <summary className="cursor-pointer text-xs font-medium text-ink">
               最终目标与内容预览
             </summary>
-            <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-sm border border-line bg-surface p-2.5 font-mono text-[10.5px] leading-relaxed text-ink-secondary">
+            <pre className="mt-2 max-h-56 overflow-auto border border-line bg-canvas p-3 font-mono text-xs whitespace-pre-wrap text-ink-secondary">
               {pretty(preview.details)}
             </pre>
           </details>
 
           {preview.fieldErrors.length > 0 && (
-            <div className="rounded-md border border-coral-border bg-coral-bg p-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium text-coral-text">
-                <AlertTriangle size={12} />
-                载荷校验未通过，执行按钮已禁用
-              </p>
-              <ul className="mt-1 space-y-1 text-[10.5px] text-coral-text">
-                {preview.fieldErrors.map((error) => (
-                  <li key={`${error.path}-${error.message}`}>
-                    <code>{error.path || "root"}</code>：{error.message}
-                  </li>
-                ))}
-              </ul>
+            <div className="space-y-1 text-xs text-err">
+              <p className="font-medium">载荷校验未通过，执行按钮已禁用：</p>
+              {preview.fieldErrors.map((error) => (
+                <p key={`${error.path}-${error.message}`}>
+                  · {error.path || "root"}：{error.message}
+                </p>
+              ))}
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-t border-line bg-surface-soft px-5 py-3">
-          <p className="flex flex-1 items-center gap-1.5 text-[10.5px] text-ink-muted">
-            <Info size={11} className="shrink-0" />
+        <div className="mt-6 flex items-center justify-between gap-3">
+          <span className="text-xs text-ink-muted">
             {preview.requiresConfirmation
               ? "确认令牌 10 分钟内有效且仅可使用一次。"
-              : "本次操作不需要二次确认，但仍会记录审计。"}
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 cursor-pointer rounded-md border border-line-strong bg-surface px-3 text-xs text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={preview.fieldErrors.length > 0 || Boolean(busyAction)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3.5 text-xs font-medium text-accent-on transition-colors hover:bg-accent-hover disabled:opacity-50"
-          >
-            <Check size={12} />
-            确认并执行
-          </button>
+              : "本次操作不需要二次确认，但会记录审计。"}
+          </span>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="secondary" size="md" onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={onConfirm}
+              disabled={preview.fieldErrors.length > 0 || Boolean(busyAction)}
+            >
+              确认并执行
+            </Button>
+          </div>
         </div>
       </section>
     </div>

@@ -413,12 +413,12 @@ export function StudioPage() {
 
   const saveMeta =
     saveState === "saving"
-      ? { label: "保存中...", dotClass: "bg-lemon-text" }
+      ? { label: "保存中...", dotClass: "bg-warn" }
       : saveState === "unsaved"
-        ? { label: "未保存", dotClass: "bg-lemon-text" }
+        ? { label: "未保存", dotClass: "bg-warn" }
         : saveState === "error"
-          ? { label: "保存失败", dotClass: "bg-coral-text" }
-          : { label: "已保存", dotClass: "bg-mint-text" };
+          ? { label: "保存失败", dotClass: "bg-err" }
+          : { label: "已保存", dotClass: "bg-ok" };
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-surface-soft">
@@ -662,9 +662,9 @@ export function StudioPage() {
                       className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-line-strong hover:bg-surface-soft"
                     >
                       <div
-                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${
+                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-sm ${
                           workspace
-                            ? "bg-mint-bg text-mint-text"
+                            ? "bg-subtle text-ok"
                             : "bg-accent-soft text-accent-deep"
                         }`}
                       >
@@ -674,7 +674,7 @@ export function StudioPage() {
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              workspace ? "bg-mint-text" : "bg-ink-faint"
+                              workspace ? "bg-ok" : "bg-ink-faint"
                             }`}
                           />
                           <span className="text-[11px] font-medium text-ink">
@@ -1074,7 +1074,7 @@ export function StudioPage() {
                                     className="grid h-6 w-6 cursor-pointer place-items-center rounded text-ink-secondary hover:bg-accent-soft hover:text-accent-deep"
                                   >
                                     {existing ? (
-                                      <Check size={13} className="text-mint-text" />
+                                      <Check size={13} className="text-ok" />
                                     ) : (
                                       <Plus size={13} />
                                     )}
@@ -1224,16 +1224,16 @@ export function StudioPage() {
                   <section className="border-t border-line pt-4">
                     <span className="mb-2.5 block text-xs font-semibold text-ink">当前版本</span>
                     <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5">
-                      <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sky-bg text-sky-text">
+                      <div className="grid h-7 w-7 shrink-0 place-items-center rounded-sm bg-subtle text-ink-secondary">
                         <Clock3 size={13} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <strong className="block text-xs font-medium text-ink">主稿版本 03</strong>
-                        <small className="text-[11px] text-ink-muted">
+                        <small className="text-xs text-ink-muted">
                           {formatRelativeTime(selected.updatedAt)} · 最新
                         </small>
                       </div>
-                      <Check size={13} className="shrink-0 text-mint-text" />
+                      <Check size={13} className="shrink-0 text-ok" />
                     </div>
                   </section>
                 </>
