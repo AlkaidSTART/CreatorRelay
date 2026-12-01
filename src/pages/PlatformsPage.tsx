@@ -503,9 +503,9 @@ export function PlatformsPage() {
                         {/* Identity */}
                         <div className="min-w-[180px] flex-1">
                           <div className="truncate text-sm text-ink-secondary">
-                            {verifiedIdentity
-                              ? `${account.nickname || "—"} · ${account.uid}`
-                              : "未验证身份"}
+                            {account.nickname && account.uid
+                              ? `${account.nickname} · ${account.uid}`
+                              : verifiedIdentity || "未验证身份"}
                           </div>
                           <div className="text-xs text-ink-muted">
                             {AUTH_METHOD_LABEL[account.authMode] ?? account.authMode} ·{" "}

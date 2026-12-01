@@ -25,6 +25,23 @@ const EVIDENCE_LABEL: Record<string, string> = {
   not_verified: "未运行验证",
 };
 
+const RAW_LABEL: Record<string, string> = {
+  ACTIVE: "有效",
+  AUTHENTICATING: "验证中",
+  EXPIRED: "已过期",
+  NEEDS_REAUTH: "需重新授权",
+  UNAUTHORIZED: "未登录",
+  ERROR: "校验失败",
+  DISABLED: "已禁用",
+  evaluation_only: "准入评估",
+  manual_only: "仅人工发布",
+  bundled_official_only: "仅随应用分发的官方适配器",
+};
+
+function readableLabel(value: string) {
+  return RAW_LABEL[value] ?? value;
+}
+
 function SourceLinks({ admission }: { admission: PlatformAdmission }) {
   const showToast = useUiStore((state) => state.showToast);
   async function open(sourceUrl: string) {
@@ -266,8 +283,9 @@ export function EcosystemPanel() {
                       {account.platformName} · {account.accountAlias}
                     </span>
                     <span className="ml-3 text-xs text-ink-muted">
-                      账号 {account.accountStatus} · 准入 {account.admissionStatus} · 分发{" "}
-                      {account.publishDispatch}
+                      账号 {readableLabel(account.accountStatus)} · 准入{" "}
+                      {readableLabel(account.admissionStatus)} · 分发{" "}
+                      {readableLabel(account.publishDispatch)}
                     </span>
                   </div>
                   <StatusText tone={account.degraded ? "err" : "ok"}>
@@ -332,7 +350,7 @@ export function EcosystemPanel() {
           ))}
         </div>
         <p className="text-xs text-ink-muted">
-          分发方式：{market.allowedDistribution} · 第三方安装：
+          分发方式：{readableLabel(market.allowedDistribution)} · 第三方安装：
           {market.thirdPartyInstallAllowed ? "允许" : "禁止"} · 受控试点：
           {market.controlledPilotAllowed ? "允许" : "禁止"}
         </p>

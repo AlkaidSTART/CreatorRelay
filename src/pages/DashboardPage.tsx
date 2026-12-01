@@ -26,6 +26,16 @@ const kindOptions: Array<{ value: "ALL" | ContentKind; label: string }> = [
   { value: "article", label: "纯文章" },
 ];
 
+const ACCOUNT_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: "会话有效",
+  AUTHENTICATING: "验证中",
+  EXPIRED: "会话已过期",
+  NEEDS_REAUTH: "需重新授权",
+  UNAUTHORIZED: "未登录",
+  ERROR: "校验失败",
+  DISABLED: "已禁用",
+};
+
 const TASK_TONE: Record<PublishTaskStatus, StatusTone> = {
   CREATED: "muted",
   VALIDATING: "warn",
@@ -226,7 +236,9 @@ export function DashboardPage() {
                     </div>
                   </div>
                 </div>
-                <StatusText tone="warn">{account.status}</StatusText>
+                <StatusText tone="warn">
+                  {ACCOUNT_STATUS_LABEL[account.status] ?? account.status}
+                </StatusText>
                 <Button variant="secondary" size="sm" onClick={() => navigate("/platforms")}>
                   去处理
                 </Button>

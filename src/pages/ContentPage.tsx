@@ -27,6 +27,16 @@ const KIND_OPTIONS: Array<{ value: "ALL" | ContentKind | "unknown"; label: strin
   { value: "unknown", label: "未知形态" },
 ];
 
+const ACCOUNT_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: "有效",
+  AUTHENTICATING: "验证中",
+  EXPIRED: "已过期",
+  NEEDS_REAUTH: "需重新授权",
+  UNAUTHORIZED: "未登录",
+  ERROR: "校验失败",
+  DISABLED: "已禁用",
+};
+
 function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("zh-CN");
@@ -152,7 +162,8 @@ export function ContentPage() {
                 <option value="">选择平台账号</option>
                 {accounts.map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.platformName} · {account.alias} · {account.status}
+                    {account.platformName} · {account.alias} ·{" "}
+                    {ACCOUNT_STATUS_LABEL[account.status] ?? account.status}
                   </option>
                 ))}
               </Select>

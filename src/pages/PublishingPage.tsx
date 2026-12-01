@@ -287,7 +287,7 @@ export function PublishingPage() {
                   </div>
 
                   {/* 1 Contextual Primary Action + "..." Menu */}
-                  <div className="relative flex shrink-0 items-center gap-1">
+                  <div className="relative flex w-40 shrink-0 items-center justify-end gap-1">
                     {task.status === "CREATED" && (
                       <Button
                         variant="primary"
