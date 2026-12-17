@@ -37,37 +37,6 @@ pub struct BrowserPageSnapshot {
     pub note: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BrowserStageReceipt {
-    pub platform_id: String,
-    pub platform_name: String,
-    pub content_id: String,
-    pub url: String,
-    pub page_status: String,
-    pub uploaded_media_count: usize,
-    pub uploaded_cover: bool,
-    pub title_filled: bool,
-    pub body_filled: bool,
-    pub tags_filled: usize,
-    pub captured_at: String,
-    pub note: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BrowserSubmitReceipt {
-    pub platform_id: String,
-    pub content_id: String,
-    pub mode: String,
-    pub button_label: String,
-    pub clicked: bool,
-    pub url: String,
-    pub page_status: String,
-    pub captured_at: String,
-    pub note: String,
-}
-
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CdpTarget {
@@ -281,7 +250,7 @@ mod tests;
 
 mod navigation;
 
-mod publishing;
+mod page;
 
 mod process;
 
@@ -290,5 +259,6 @@ mod tabs;
 mod snapshot;
 
 mod forms;
+pub(crate) use forms::Field;
 
 mod cdp;

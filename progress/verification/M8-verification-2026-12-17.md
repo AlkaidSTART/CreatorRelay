@@ -1,0 +1,22 @@
+# M8 浏览器与平台 MCP 分层验证 · 2026-12-17
+
+基线和当前 HEAD 均为 `7b92e2e`，变更在工作区。开始时 `git status --short` 为空。仅验证本次分层，未重新验收里程碑。
+
+## 检查记录
+
+以下命令在 src-tauri 运行。
+
+- `cargo fmt && cargo test --lib --test m8_browser_bridge --test m7_mcp` 初次拆分后通过 81 + 4 + 8 项。
+- `cargo fmt && cargo fmt --check && cargo test --lib --test m8_browser_bridge --test m7_mcp --test m8_ecosystem --test browser_fixture` 泛型字段数组序列化首次编译出现 E0277。改为序列化切片后原命令通过，lib 81、browser_fixture 3、m7_mcp 8、m8_browser_bridge 4、m8_ecosystem 10，共 106 项，0 失败。
+- `node --test tests/fill_fields.test.mjs` 模拟 DOM 通过 1 项，覆盖字段匹配、多行回退、禁用和重复控件、缺失字段与事件。
+- `git diff --check` 通过。
+
+## 本批 AC 快照
+
+|范围|结果|证据|
+|---|---|---|
+|工具发现、分层路由与授权|pass|browser_and_platform_tools_have_disjoint_routes、browser_fixture、m8_browser_bridge|
+|暂存、填表与提交|partial|模拟 DOM 和提交前确认测试通过，未实测平台上传、提交及回读|
+|真实平台和其他 M8 AC 复验|not verified|未开启 CREATORRELAY_LIVE_BROWSER_TEST，无新增人工证据|
+
+M6 前置阻塞仍存在。后续在授权测试账号上验证暂存、确认和结果回读。此记录不授权验收。

@@ -15,6 +15,7 @@ mod douyin_mcp;
 mod execute;
 mod juejin_mcp;
 mod kuaishou_mcp;
+mod publishing;
 mod wechat_mcp;
 mod weibo_mcp;
 mod xiaohongshu_mcp;

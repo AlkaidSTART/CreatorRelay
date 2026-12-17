@@ -370,6 +370,7 @@ mod analytics_tools;
 mod assistant;
 mod audit;
 mod authorization;
+mod browser_tools;
 mod catalog;
 mod content_tools;
 mod core;

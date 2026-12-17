@@ -28,68 +28,8 @@ fn execute_core_tool(
             field_errors: Vec::new(),
         });
     }
-    if tool_name == "creator_browser_status" {
-        let bridge = browser_bridge.ok_or_else(|| McpCallError {
-            code: "BROWSER_BRIDGE_UNAVAILABLE".to_string(),
-            message: "浏览器桥接仅能从桌面应用内使用".to_string(),
-            field_errors: Vec::new(),
-        })?;
-        let status = bridge.status().map_err(|error| McpCallError {
-            code: "BROWSER_BRIDGE_ERROR".to_string(),
-            message: error,
-            field_errors: Vec::new(),
-        })?;
-        return Ok(crate::mcp::outcome::success_result(
-            serde_json::to_value(status).unwrap_or(Value::Null),
-        ));
-    }
-    if tool_name == "creator_browser_open" {
-        let bridge = browser_bridge.ok_or_else(|| McpCallError {
-            code: "BROWSER_BRIDGE_UNAVAILABLE".to_string(),
-            message: "浏览器桥接仅能从桌面应用内使用".to_string(),
-            field_errors: Vec::new(),
-        })?;
-        let platform_id = arguments
-            .get("platformId")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let mut page = bridge
-            .open_creator_center(conn, platform_id)
-            .map_err(|error| McpCallError {
-                code: "BROWSER_OPEN_FAILED".to_string(),
-                message: error,
-                field_errors: Vec::new(),
-            })?;
-        page.note.push_str(match page.page_status.as_str() {
-            "login_required" => " 平台需要登录：请在 CreatorRelay 专用浏览器窗口手动完成登录，然后调用 creator_browser_read_page。",
-            "page_shell_or_loading" => " 页面目前只有空壳或加载状态；可等待后再调用 creator_browser_read_page。",
-            _ => " 页面可见文本已读取；不会访问隐藏数据接口。",
-        });
-        page.note.push_str(" 没有访问或复用日常浏览器的会话数据。 ");
-        return Ok(crate::mcp::outcome::success_result(
-            serde_json::to_value(page).unwrap_or(Value::Null),
-        ));
-    }
-    if tool_name == "creator_browser_read_page" {
-        let bridge = browser_bridge.ok_or_else(|| McpCallError {
-            code: "BROWSER_BRIDGE_UNAVAILABLE".to_string(),
-            message: "浏览器桥接仅能从桌面应用内使用".to_string(),
-            field_errors: Vec::new(),
-        })?;
-        let platform_id = arguments
-            .get("platformId")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let page = bridge
-            .read_current_page(platform_id)
-            .map_err(|error| McpCallError {
-                code: "BROWSER_READ_FAILED".to_string(),
-                message: error,
-                field_errors: Vec::new(),
-            })?;
-        return Ok(crate::mcp::outcome::success_result(
-            serde_json::to_value(page).unwrap_or(Value::Null),
-        ));
+    if browser_tools::handles(tool_name) {
+        return browser_tools::execute(conn, tool_name, arguments, browser_bridge);
     }
     if matches!(
         tool_name,
@@ -151,44 +91,8 @@ fn preview_details(
         "publishing_create_task" | "publishing_publish_task" => {
             publishing_tools::preview_publishing_tool(conn, workspace, tool_name, arguments)
         }
-        "creator_browser_read_page" => {
-            let platform_id = arguments
-                .get("platformId")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            let link = crate::creator_centers::list(conn, Some(platform_id))
-                .map_err(|error| vec![field_error("platformId", &error)])?
-                .into_iter()
-                .next()
-                .ok_or_else(|| vec![field_error("platformId", "未找到创作者中心链接")])?;
-            Ok(json!({
-                "platformId": link.platform_id,
-                "platformName": link.platform_name,
-                "url": link.url,
-                "dataReturnedTo": "MCP caller",
-                "maximumVisibleTextCharacters": 60000,
-                "mayContainPersonalAccountData": true,
-                "excludes": ["cookies", "passwords", "hidden API responses", "form submission", "publishing"]
-            }))
-        }
-        "creator_browser_open" => {
-            let platform_id = arguments
-                .get("platformId")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            let link = crate::creator_centers::list(conn, Some(platform_id))
-                .map_err(|error| vec![field_error("platformId", &error)])?
-                .into_iter()
-                .next()
-                .ok_or_else(|| vec![field_error("platformId", "未找到创作者中心链接")])?;
-            Ok(json!({
-                "platformId": link.platform_id,
-                "platformName": link.platform_name,
-                "url": link.url,
-                "browserProfile": "CreatorRelay isolated profile",
-                "pageOperation": "navigate only; no form submission or publishing",
-                "readsAccountData": false
-            }))
+        _ if browser_tools::handles(tool_name) => {
+            browser_tools::preview(conn, tool_name, arguments)
         }
         "mcp_test_hang" => Ok(json!({
             "simulation": "Hang until timeout or user cancellation",
@@ -238,19 +142,8 @@ pub fn preview_tool_call(
     } else {
         (None, None)
     };
-    let effects = if tool.name == "creator_browser_read_page" {
-        vec![
-            "最多读取 60,000 字符的当前页面可见文本，并将其返回给 MCP Client/AI".to_string(),
-            "页面可能含有账号个人信息、作品或数据指标；确认后将发送给当前 MCP 调用方".to_string(),
-            "不会读取 Cookie、密码或隐藏 API 响应；不会提交表单或发布".to_string(),
-        ]
-    } else if tool.name == "creator_browser_open" {
-        vec![
-            "在 CreatorRelay 隔离浏览器配置中导航至已配置的 HTTPS 平台链接".to_string(),
-            "网络连接会向该平台暴露常规连接元数据（如 IP 和请求 URL）；不提交表单、不发布内容"
-                .to_string(),
-            "不会访问日常浏览器 profile、Cookie 或密码".to_string(),
-        ]
+    let effects = if let Some(effects) = browser_tools::effects(&tool.name) {
+        effects
     } else if super::platform_mcp::find_platform_tool(&tool.name).is_some() {
         super::platform_mcp::platform_tool_effects(&tool.name)
     } else {
@@ -497,11 +390,8 @@ pub fn call_tool_with_browser(
         }
     }
 
-    let browser_required =
-        matches!(
-            tool.name.as_str(),
-            "creator_browser_status" | "creator_browser_open" | "creator_browser_read_page"
-        ) || super::platform_mcp::find_platform_tool(&tool.name).is_some_and(|(_, tool)| {
+    let browser_required = browser_tools::handles(&tool.name)
+        || super::platform_mcp::find_platform_tool(&tool.name).is_some_and(|(_, tool)| {
             matches!(
                 tool.kind,
                 PlatformToolKind::MediaStage | PlatformToolKind::PublishSubmit
@@ -535,10 +425,7 @@ pub fn call_tool_with_browser(
     let timeout = StdDuration::from_millis(normalized_timeout(request.timeout_ms));
     let scope = request.context_scope.clone().unwrap_or_default();
     let outcome = (|| -> Result<(String, Value), McpCallError> {
-        if matches!(
-            tool.name.as_str(),
-            "creator_browser_status" | "creator_browser_open" | "creator_browser_read_page"
-        ) {
+        if browser_tools::handles(&tool.name) {
             let execution = execute_core_tool(
                 conn,
                 runtime,

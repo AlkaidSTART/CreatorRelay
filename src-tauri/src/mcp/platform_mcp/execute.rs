@@ -872,23 +872,23 @@ fn execute_media_stage(
     } else {
         package.body.clone()
     };
-    let receipt = bridge
-        .stage_publish(
-            conn,
-            &profile.platform_id,
-            &profile.handoff.publish_url,
-            content_id,
-            &package.manifest.title,
-            &body,
-            &package.manifest.tags,
-            &media_files,
-            cover_file.as_deref(),
-        )
-        .map_err(|error| McpCallError {
-            code: "PUBLISH_STAGE_FAILED".to_string(),
-            message: error,
-            field_errors: Vec::new(),
-        })?;
+    let receipt = publishing::stage_publish(
+        bridge,
+        conn,
+        &profile.platform_id,
+        &profile.handoff.publish_url,
+        content_id,
+        &package.manifest.title,
+        &body,
+        &package.manifest.tags,
+        &media_files,
+        cover_file.as_deref(),
+    )
+    .map_err(|error| McpCallError {
+        code: "PUBLISH_STAGE_FAILED".to_string(),
+        message: error,
+        field_errors: Vec::new(),
+    })?;
     let mut result = profile_summary(profile);
     result["stage"] = serde_json::to_value(&receipt).map_err(|error| McpCallError {
         code: "PUBLISH_STAGE_SERIALIZE_ERROR".to_string(),
@@ -950,13 +950,18 @@ fn execute_publish_submit(
         .get("buttonLabel")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    let receipt = bridge
-        .submit_current_publish(&profile.platform_id, content_id, mode, button_label)
-        .map_err(|error| McpCallError {
-            code: "PUBLISH_SUBMIT_FAILED".to_string(),
-            message: error,
-            field_errors: Vec::new(),
-        })?;
+    let receipt = publishing::submit_current_publish(
+        bridge,
+        &profile.platform_id,
+        content_id,
+        mode,
+        button_label,
+    )
+    .map_err(|error| McpCallError {
+        code: "PUBLISH_SUBMIT_FAILED".to_string(),
+        message: error,
+        field_errors: Vec::new(),
+    })?;
     let mut result = profile_summary(profile);
     result["submit"] = serde_json::to_value(receipt).map_err(|error| McpCallError {
         code: "PUBLISH_SUBMIT_SERIALIZE_ERROR".to_string(),

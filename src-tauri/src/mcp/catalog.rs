@@ -29,33 +29,9 @@ pub fn tool_catalog() -> Vec<McpToolDefinition> {
                 vec![],
             ),
         ),
-        tool(
-            "creator_browser_status",
-            "查看专用浏览器状态",
-            "查看 CreatorRelay 专用 Chrome 是否运行及当前页面信息。不会连接用户日常浏览器配置。",
-            ToolPermission::Read,
-            object_schema(json!({}), vec![]),
-        ),
-        tool(
-            "creator_browser_open",
-            "在专用浏览器打开创作者中心",
-            "仅在隔离的 CreatorRelay Chrome 配置中打开 SQLite 已配置的创作者中心 HTTPS 链接。页面会显示给用户；此工具不会提交表单或发布内容。",
-            ToolPermission::ExternalAction,
-            object_schema(
-                json!({ "platformId": { "type": "string", "minLength": 1, "maxLength": 64 } }),
-                vec!["platformId"],
-            ),
-        ),
-        tool(
-            "creator_browser_read_page",
-            "读取当前创作者中心页面",
-            "读取当前平台页可见文本并返回给 MCP 调用方，可能包含账号个人信息/作品指标；每次读取须单独确认。不会读取 Cookie/隐藏接口或触发表单动作。",
-            ToolPermission::ExternalAction,
-            object_schema(
-                json!({ "platformId": { "type": "string", "minLength": 1, "maxLength": 64 } }),
-                vec!["platformId"],
-            ),
-        ),
+    ];
+    tools.extend(browser_tools::definitions());
+    tools.extend([
         tool(
             "creator_centers_list",
             "列出创作者中心链接",
@@ -246,7 +222,7 @@ pub fn tool_catalog() -> Vec<McpToolDefinition> {
                 vec!["milliseconds"],
             ),
         ),
-    ];
+    ]);
     tools.extend(super::platform_mcp::platform_tool_definitions());
     tools
 }

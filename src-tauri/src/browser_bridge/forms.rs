@@ -92,59 +92,21 @@ pub(super) fn click_upload_trigger(target: &CdpTarget) -> Result<(), String> {
     }
 }
 
-pub(super) fn fill_publish_form(
+#[derive(serde::Serialize)]
+pub(crate) struct Field<'a> {
+    pub hints: &'static [&'static str],
+    pub value: &'a str,
+    pub multiline: bool,
+}
+
+pub(super) fn fill_fields<const N: usize>(
     target: &CdpTarget,
-    title: &str,
-    body: &str,
-    tags: &[String],
-) -> Result<(bool, bool, usize), String> {
-    let encoded_title = serde_json::to_string(title).map_err(|error| error.to_string())?;
-    let encoded_body = serde_json::to_string(body).map_err(|error| error.to_string())?;
-    let encoded_tags = serde_json::to_string(tags).map_err(|error| error.to_string())?;
-    let expression = format!(
-        r#"(() => {{
-          const titleValue = {encoded_title};
-          const bodyValue = {encoded_body};
-          const tagValues = {encoded_tags};
-          const visible = (el) => {{
-            const style = getComputedStyle(el);
-            const rect = el.getBoundingClientRect();
-            return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0 && !el.disabled;
-          }};
-          const descriptor = (el) => [
-            el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.getAttribute('name'),
-            el.getAttribute('id'), el.getAttribute('data-placeholder'), el.className
-          ].filter(Boolean).join(' ');
-          const setNativeValue = (el, value) => {{
-            el.focus();
-            if (el instanceof HTMLInputElement) {{
-              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-              setter?.call(el, value);
-            }} else if (el instanceof HTMLTextAreaElement) {{
-              const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-              setter?.call(el, value);
-            }} else if (el.isContentEditable) {{
-              el.textContent = value;
-            }} else {{
-              return false;
-            }}
-            el.dispatchEvent(new InputEvent('input', {{ bubbles: true, inputType: 'insertText', data: value }}));
-            el.dispatchEvent(new Event('change', {{ bubbles: true }}));
-            return true;
-          }};
-          const fields = [...document.querySelectorAll('input:not([type=file]), textarea, [contenteditable="true"]')].filter(visible);
-          const titleEl = fields.find((el) => /标题|title/i.test(descriptor(el)));
-          const titleFilled = titleEl ? setNativeValue(titleEl, titleValue) : false;
-          const bodyCandidates = fields.filter((el) => el !== titleEl && (el instanceof HTMLTextAreaElement || el.isContentEditable));
-          const bodyEl = bodyCandidates.find((el) => /正文|内容|描述|简介|body|content/i.test(descriptor(el))) || bodyCandidates[0];
-          const bodyFilled = bodyValue && bodyEl ? setNativeValue(bodyEl, bodyValue) : false;
-          const tagEl = fields.find((el) => el !== titleEl && el !== bodyEl && /标签|话题|tag|topic/i.test(descriptor(el)));
-          const tagsFilled = tagValues.length && tagEl ? Number(setNativeValue(tagEl, tagValues.map((tag) => `#${{tag}}`).join(' '))) : 0;
-          return JSON.stringify({{ titleFilled, bodyFilled, tagsFilled }});
-        }})()"#
-    );
+    fields: &[Field<'_>; N],
+) -> Result<[bool; N], String> {
+    let encoded = serde_json::to_string(fields.as_slice()).map_err(|e| e.to_string())?;
+    let expression = format!("{}({encoded})", include_str!("fill_fields.js"));
     if expression.len() > 60_000 {
-        return Err("标题与正文过大，浏览器暂存请求超过安全上限；请使用人工发布包".to_string());
+        return Err("表单数据超过浏览器请求上限".to_string());
     }
     let result = cdp_command(
         &target.websocket_url,
@@ -160,18 +122,10 @@ pub(super) fn fill_publish_form(
         .pointer("/result/result/value")
         .and_then(Value::as_str)
         .ok_or_else(|| "页面未返回表单填充状态".to_string())?;
-    let value: Value = serde_json::from_str(raw).map_err(|error| error.to_string())?;
-    Ok((
-        value
-            .get("titleFilled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        value
-            .get("bodyFilled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        value.get("tagsFilled").and_then(Value::as_u64).unwrap_or(0) as usize,
-    ))
+    let results: Vec<bool> = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+    results
+        .try_into()
+        .map_err(|_| "页面返回的字段数量不匹配".to_string())
 }
 
 pub(super) fn click_exact_button(target: &CdpTarget, button_label: &str) -> Result<String, String> {
