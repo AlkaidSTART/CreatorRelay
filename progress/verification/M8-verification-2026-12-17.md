@@ -52,3 +52,19 @@ M6 前置阻塞仍存在。后续在授权测试账号上验证暂存、确认�
 | 页面指标和链接规则 | pass（样例） | all_platforms_extract_only_scoped_metrics_and_links、ambiguous_or_missing_values_stay_unknown |
 | 真实平台导航 | pass | 上述隔离 Chrome 复跑 |
 | 登录后数据、上传、发布及回读 | not verified | 未登录、未上传、未提交，M6 仍阻塞，未重新验收 |
+
+## 第四批 · 按平台隔离 MCP 模块
+
+基线 `168aca4`，实现 HEAD `5be98a4`。从仓库根目录执行 `git diff --stat 168aca4 5be98a4` 核对 38 个文件，范围为平台模块与目录文档。以下命令在 src-tauri 执行。
+
+- 重构前执行 `echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | target/debug/creatorrelay --mcp-test-server > /tmp/cr-before-layout.json`，返回 130 个工具。
+- `cargo fmt && cargo test --lib --test m8_browser_bridge --test m7_mcp --test m8_ecosystem --test browser_fixture` 首次编译发现迁移后的 B 站测试缺少 json 宏及微信字段赋值警告，修复后通过。补充跨平台拒绝测试并执行 `cargo fmt --check` 与同一组测试，85 + 5 + 8 + 10 + 3 共 111 通过，1 项默认忽略。
+- `cargo test --lib isolated_chrome_fixture -- --ignored` 单独运行上述隔离 Chrome 本地表单测试，1 通过。
+- `echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | target/debug/creatorrelay --mcp-test-server > /tmp/cr-after-layout.json` 和 `cmp /tmp/cr-before-layout.json /tmp/cr-after-layout.json` 返回 0，工具目录逐字节相同。
+- `git diff --check 168aca4` 通过。
+
+| 本批范围 | 结果 | 证据 |
+|---|---|---|
+| 模块隔离、跨平台来源和链接拒绝 | pass | all_platforms_extract_only_scoped_metrics_and_links 覆盖十个平台及每个平台的其余九个解析器 |
+| 工具目录兼容、确认与发布路由 | pass | tools/list 比较、browser_actions_and_all_platform_reads_require_confirmation、bilibili_stage_routes_and_draft_guard |
+| 平台登录与真实发布、全量 M6 回归 | not verified | 本轮仅重构代码目录，未重跑外部平台操作和 M6。上一批周趋势失败仍待处理。 |

@@ -10,6 +10,12 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-17 · 平台 MCP 模块隔离
+
+- 本批目录重构完成。十个平台各自维护工具配置、指标和作品识别规则，B 站单独维护投稿入口。参见[平台目录](../src-tauri/src/mcp/platform_mcp/)与[模块说明](../docs/platform-mcp.md)。
+- [工具兼容性与隔离回归](verification/M8-verification-2026-12-17.md)通过。登录后真实数据与发布仍未验证，M6 阻塞未解除。M8 未验收，报告未创建。
+- 下一步按平台在各目录补充真实页面样例，并核对授权账号的指标、作品和暂存结果。
+
 ### 2026-12-17 · 十个平台的 MCP 读取
 
 - 实现状态 partial。其余九个平台新增概览与作品链接工具，共用[平台解析规则](../src-tauri/src/mcp/platform_mcp/live.rs)。[数据库 v10](../src-tauri/src/database/migrations/010.sql) 和前端补齐微博与 YouTube，统一投稿形态和草稿按钮检查。见[操作说明](../docs/ecosystem-expansion.md)。
@@ -18,7 +24,7 @@
 
 ### 2026-12-17 · 浏览器操作与 B 站适配
 
-- 实现状态 partial。新增[截图、等待、滚动和链接读取](../src-tauri/src/browser_bridge/actions.rs)，修复文件节点跨 CDP 连接复用，增加 [B 站首页指标与视频链接回读](../src-tauri/src/mcp/platform_mcp/bilibili_mcp.rs)、分形态投稿入口和草稿按钮限制。见[操作示例](../docs/ecosystem-expansion.md)。
+- 实现状态 partial。新增[截图、等待、滚动和链接读取](../src-tauri/src/browser_bridge/actions.rs)，修复文件节点跨 CDP 连接复用，增加 [B 站首页指标与视频链接回读](../src-tauri/src/mcp/platform_mcp/bilibili/live.rs)、分形态投稿入口和草稿按钮限制。见[操作示例](../docs/ecosystem-expansion.md)。
 - [自动化与隔离 Chrome 验证](verification/M8-verification-2026-12-17.md)通过。真实账号上传与发布未验证，M6 阻塞仍在。M8 未验收，报告未创建。
 - 下一步在授权账号核对首页指标、稿件链接和投稿页实际控件，确认素材和发布范围后验证提交结果。
 
