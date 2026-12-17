@@ -99,3 +99,17 @@ Adapter 同步输出必须把平台特有字段放入对象型 `rawFields`；Cor
 - 集成：`cargo test --manifest-path src-tauri/Cargo.toml --test m8_ecosystem`
 - 前端：`pnpm test && pnpm typecheck && pnpm build`
 - 格式：`pnpm exec prettier --check <M8 changed frontend files>` 与 `cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check`
+
+## 隔离浏览器与 B 站操作示例
+
+在桌面 MCP Host 中逐次预览、确认。先调用 `creator_browser_open` 并传入 `{"platformId":"bilibili"}`，由用户在隔离窗口登录。以下工具共享当前标签页。
+
+| 工具 | 参数 | 结果与限制 |
+|---|---|---|
+| `creator_browser_wait` | `{"platformId":"bilibili","element":"editor"}` | 轮询 file、editor、button 或 video，约五秒。只检查顶层文档，不能确认转码结束。 |
+| `creator_browser_scroll` | `{"platformId":"bilibili","pixels":600}` | 单次上下最多 2000 像素，返回滚动位置及是否到底。 |
+| `creator_browser_screenshot` | `{"platformId":"bilibili"}` | 视口 JPEG Base64，过大时报错。先检查页面是否含二维码等敏感信息。 |
+| `bilibili_creator_overview` | `{}` | 创作中心首页可见的整数统计，重复、缩写或缺失值可能为空。 |
+| `bilibili_visible_works` | `{}` | 在稿件页从前 250 条可见文字链接中提取最多 50 个不同 BV 号及链接文本。仅作人工核对，不写入同步库。 |
+
+`bilibili_media_stage` 根据内容类型选择视频或专栏投稿页。动态图文保留人工交接。选择文件后需检查上传进度、分区、封面、标签和正文。遇到错误时先核对页面，避免重复上传。草稿及发布分别通过 `bilibili_publish_submit` 确认，发布还需 `confirmFinalPublish=true`。点击回执不代表平台已接收或审核通过。真实发布链路待验证。

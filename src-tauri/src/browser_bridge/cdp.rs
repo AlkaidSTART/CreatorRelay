@@ -2,7 +2,7 @@ use super::MAX_DEBUGGER_JSON;
 use base64::Engine as _;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{Shutdown, TcpStream};
+use std::net::TcpStream;
 use std::time::Duration;
 use url::Url;
 use uuid::Uuid;
@@ -12,72 +12,88 @@ pub(super) fn cdp_command(
     method: &str,
     params: Value,
 ) -> Result<Value, String> {
-    let url = Url::parse(websocket_url).map_err(|error| error.to_string())?;
-    let host = url
-        .host_str()
-        .ok_or_else(|| "WebSocket 地址无主机".to_string())?;
-    if host != "127.0.0.1" && host != "localhost" {
-        return Err("仅允许本机 Chrome DevTools WebSocket".to_string());
-    }
-    let port = url
-        .port()
-        .ok_or_else(|| "WebSocket 地址缺少端口".to_string())?;
-    let path = format!(
-        "{}{}",
-        url.path(),
-        url.query()
-            .map(|query| format!("?{query}"))
-            .unwrap_or_default()
-    );
-    let mut stream = TcpStream::connect((host, port))
-        .map_err(|error| format!("连接 Chrome DevTools 失败：{error}"))?;
-    stream
-        .set_read_timeout(Some(Duration::from_secs(6)))
-        .map_err(|error| error.to_string())?;
-    stream
-        .set_write_timeout(Some(Duration::from_secs(6)))
-        .map_err(|error| error.to_string())?;
-    let key = base64::engine::general_purpose::STANDARD.encode(Uuid::new_v4().as_bytes());
-    write!(stream, "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").map_err(|error| error.to_string())?;
-    stream.flush().map_err(|error| error.to_string())?;
-    let mut reader = BufReader::new(stream);
-    let mut response = String::new();
-    loop {
-        response.clear();
-        reader
-            .read_line(&mut response)
+    Session::connect(websocket_url)?.call(method, params)
+}
+
+pub(super) struct Session {
+    stream: TcpStream,
+    id: u64,
+}
+impl Session {
+    pub(super) fn connect(websocket_url: &str) -> Result<Self, String> {
+        let url = Url::parse(websocket_url).map_err(|error| error.to_string())?;
+        let host = url
+            .host_str()
+            .ok_or_else(|| "WebSocket 地址无主机".to_string())?;
+        if host != "127.0.0.1" && host != "localhost" {
+            return Err("仅允许本机 Chrome DevTools WebSocket".to_string());
+        }
+        let port = url
+            .port()
+            .ok_or_else(|| "WebSocket 地址缺少端口".to_string())?;
+        let path = format!(
+            "{}{}",
+            url.path(),
+            url.query()
+                .map(|query| format!("?{query}"))
+                .unwrap_or_default()
+        );
+        let mut stream = TcpStream::connect((host, port))
+            .map_err(|error| format!("连接 Chrome DevTools 失败：{error}"))?;
+        stream
+            .set_read_timeout(Some(Duration::from_secs(6)))
             .map_err(|error| error.to_string())?;
-        if response == "\r\n" || response.is_empty() {
-            break;
+        stream
+            .set_write_timeout(Some(Duration::from_secs(6)))
+            .map_err(|error| error.to_string())?;
+        let key = base64::engine::general_purpose::STANDARD.encode(Uuid::new_v4().as_bytes());
+        write!(stream, "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").map_err(|error| error.to_string())?;
+        stream.flush().map_err(|error| error.to_string())?;
+        let mut reader = BufReader::new(stream);
+        let mut response = String::new();
+        loop {
+            response.clear();
+            reader
+                .read_line(&mut response)
+                .map_err(|error| error.to_string())?;
+            if response == "\r\n" || response.is_empty() {
+                break;
+            }
+            if response.starts_with("HTTP/") && !response.contains("101") {
+                return Err(format!(
+                    "Chrome DevTools WebSocket 握手失败：{}",
+                    response.trim()
+                ));
+            }
         }
-        if response.starts_with("HTTP/") && !response.contains("101") {
-            return Err(format!(
-                "Chrome DevTools WebSocket 握手失败：{}",
-                response.trim()
-            ));
-        }
+        Ok(Self {
+            stream: reader.into_inner(),
+            id: 0,
+        })
     }
-    let id = 1;
-    let request = serde_json::json!({"id":id,"method":method,"params":params}).to_string();
-    send_ws_text(reader.get_mut(), request.as_bytes())?;
-    loop {
-        let Some((opcode, payload)) = read_ws_frame(reader.get_mut())? else {
-            continue;
-        };
-        if opcode == 8 {
-            return Err("Chrome DevTools WebSocket 已关闭".to_string());
-        }
-        if opcode != 1 {
-            continue;
-        }
-        let value: Value = serde_json::from_slice(&payload).map_err(|error| error.to_string())?;
-        if value.get("id").and_then(Value::as_u64) == Some(id) {
-            let _ = reader.get_mut().shutdown(Shutdown::Both);
-            return Ok(value);
+    pub(super) fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        self.id += 1;
+        let id = self.id;
+        let request = serde_json::json!({"id":id,"method":method,"params":params}).to_string();
+        send_ws_text(&mut self.stream, request.as_bytes())?;
+        loop {
+            let Some((opcode, payload)) = read_ws_frame(&mut self.stream)? else {
+                continue;
+            };
+            if opcode == 8 {
+                return Err("Chrome DevTools WebSocket 已关闭".to_string());
+            }
+            if opcode != 1 {
+                continue;
+            }
+            let value: Value =
+                serde_json::from_slice(&payload).map_err(|error| error.to_string())?;
+            if value.get("id").and_then(Value::as_u64) == Some(id) {
+                return Ok(value);
+            }
         }
     }
 }
-
 fn send_ws_text(stream: &mut TcpStream, payload: &[u8]) -> Result<(), String> {
     let mut frame = vec![0x81];
     if payload.len() < 126 {

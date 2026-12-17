@@ -4,8 +4,10 @@ use serde_json::Value;
 use std::path::PathBuf;
 
 pub(super) fn query_file_inputs(target: &CdpTarget) -> Result<Vec<u64>, String> {
-    let document = cdp_command(
-        &target.websocket_url,
+    file_nodes(&mut super::cdp::Session::connect(&target.websocket_url)?)
+}
+fn file_nodes(session: &mut super::cdp::Session) -> Result<Vec<u64>, String> {
+    let document = session.call(
         "DOM.getDocument",
         serde_json::json!({ "depth": 0, "pierce": true }),
     )?;
@@ -16,8 +18,7 @@ pub(super) fn query_file_inputs(target: &CdpTarget) -> Result<Vec<u64>, String> 
         .pointer("/result/root/nodeId")
         .and_then(Value::as_u64)
         .ok_or_else(|| "Chrome 未返回 DOM 根节点".to_string())?;
-    let result = cdp_command(
-        &target.websocket_url,
+    let result = session.call(
         "DOM.querySelectorAll",
         serde_json::json!({ "nodeId": root, "selector": "input[type=file]" }),
     )?;
@@ -35,15 +36,18 @@ pub(super) fn query_file_inputs(target: &CdpTarget) -> Result<Vec<u64>, String> 
 
 pub(super) fn set_file_input_files(
     target: &CdpTarget,
-    node_id: u64,
+    index: usize,
     files: &[PathBuf],
 ) -> Result<(), String> {
+    let mut session = super::cdp::Session::connect(&target.websocket_url)?;
+    let node_id = *file_nodes(&mut session)?
+        .get(index)
+        .ok_or("上传控件已变化")?;
     let paths = files
         .iter()
         .map(|path| path.to_string_lossy().to_string())
         .collect::<Vec<_>>();
-    let result = cdp_command(
-        &target.websocket_url,
+    let result = session.call(
         "DOM.setFileInputFiles",
         serde_json::json!({ "nodeId": node_id, "files": paths }),
     )?;

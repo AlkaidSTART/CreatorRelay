@@ -55,7 +55,7 @@ pub(super) fn stage_publish(
         let mut inputs = page.file_inputs()?;
         if inputs.is_empty() {
             page.open_upload()?;
-            thread::sleep(Duration::from_millis(900));
+            page.wait_for("file")?;
             inputs = page.file_inputs()?;
         }
         if inputs.is_empty() {
@@ -63,25 +63,28 @@ pub(super) fn stage_publish(
         }
         if media_files.is_empty() {
             if let Some(cover) = cover_file {
-                page.upload(inputs[0], &[cover.to_path_buf()])?;
+                page.upload(0, &[cover.to_path_buf()])?;
                 uploaded_cover = true;
             }
         } else {
-            page.upload(inputs[0], media_files)?;
+            page.upload(0, media_files)?;
             if let Some(cover) = cover_file
                 && inputs.len() > 1
             {
-                page.upload(inputs[1], &[cover.to_path_buf()])?;
+                page.upload(1, &[cover.to_path_buf()])?;
                 uploaded_cover = true;
             }
         }
     }
-    thread::sleep(Duration::from_millis(700));
-    let hashtags = tags
-        .iter()
-        .map(|t| format!("#{t}"))
-        .collect::<Vec<_>>()
-        .join(" ");
+    page.wait_for("editor")?;
+    let hashtags = if platform_id == "bilibili" {
+        tags.join(",")
+    } else {
+        tags.iter()
+            .map(|t| format!("#{t}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
     use crate::browser_bridge::Field;
     let [title_filled, body_filled, tags_filled] = page.fill(&[
         Field {
@@ -102,6 +105,9 @@ pub(super) fn stage_publish(
     ])?;
     thread::sleep(Duration::from_millis(500));
 
+    if !title_filled || (!body.is_empty() && !body_filled) {
+        return Err("标题或正文未填完，可能已上传素材。请人工检查页面，未开放提交。".into());
+    }
     let snapshot = page.capture(Some(content_id))?;
     Ok(BrowserStageReceipt {
         platform_id: platform_id.to_string(),

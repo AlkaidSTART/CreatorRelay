@@ -363,3 +363,45 @@ fn platform_final_publish_requires_explicit_confirmation_before_browser_action()
     assert_eq!(bridge.status().unwrap().state, "stopped");
     host.stop().unwrap();
 }
+
+#[test]
+fn browser_actions_and_live_bilibili_reads_require_confirmation() {
+    let (_temp, conn, _runtime, host, workspace) = fixture();
+    let tools = host.list_tools().unwrap();
+    for (name, args) in [
+        (
+            "creator_browser_wait",
+            json!({"platformId":"bilibili","element":"file"}),
+        ),
+        (
+            "creator_browser_scroll",
+            json!({"platformId":"bilibili","pixels":500}),
+        ),
+        (
+            "creator_browser_screenshot",
+            json!({"platformId":"bilibili"}),
+        ),
+        ("bilibili_creator_overview", json!({})),
+        ("bilibili_visible_works", json!({})),
+    ] {
+        assert!(
+            tools
+                .iter()
+                .any(|t| t.name == name && t.permission == ToolPermission::ExternalAction)
+        );
+        let preview = mcp::preview_tool_call(
+            &conn,
+            &workspace,
+            McpPreviewRequest {
+                tool_name: name.into(),
+                arguments: args,
+                thread_id: None,
+            },
+        )
+        .unwrap();
+        assert!(
+            preview.requires_confirmation && preview.authorization_token.is_some(),
+            "{name}"
+        );
+    }
+}

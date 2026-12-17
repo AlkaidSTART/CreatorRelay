@@ -8,11 +8,44 @@ use crate::browser_bridge::BrowserBridge;
 pub(super) fn handles(name: &str) -> bool {
     matches!(
         name,
-        "creator_browser_status" | "creator_browser_open" | "creator_browser_read_page"
+        "creator_browser_status"
+            | "creator_browser_open"
+            | "creator_browser_read_page"
+            | "creator_browser_wait"
+            | "creator_browser_scroll"
+            | "creator_browser_screenshot"
     )
 }
 pub(super) fn definitions() -> Vec<McpToolDefinition> {
+    let platform = json!({"type":"string","minLength":1,"maxLength":64});
     vec![
+        tool(
+            "creator_browser_screenshot",
+            "截取当前平台视口",
+            "将隔离浏览器当前可见区域以 JPEG Base64 返回给调用方，可能包含个人信息。",
+            ToolPermission::ExternalAction,
+            object_schema(json!({"platformId":platform}), vec!["platformId"]),
+        ),
+        tool(
+            "creator_browser_scroll",
+            "滚动平台页面",
+            "按像素上下滚动，可能触发加载更多内容。",
+            ToolPermission::ExternalAction,
+            object_schema(
+                json!({"platformId":platform,"pixels":{"type":"integer","minimum":-2000,"maximum":2000}}),
+                vec!["platformId", "pixels"],
+            ),
+        ),
+        tool(
+            "creator_browser_wait",
+            "等待页面元素",
+            "等待指定控件出现，最多轮询五秒。",
+            ToolPermission::ExternalAction,
+            object_schema(
+                json!({"platformId":platform,"element":{"type":"string","enum":["editor","button","file","video"]}}),
+                vec!["platformId", "element"],
+            ),
+        ),
         tool(
             "creator_browser_status",
             "查看专用浏览器状态",
@@ -53,6 +86,26 @@ pub(super) fn execute(
         message: "浏览器桥接仅能从桌面应用内使用".to_string(),
         field_errors: Vec::new(),
     })?;
+    let id = arguments["platformId"].as_str().unwrap_or_default();
+    let action = match tool_name {
+        "creator_browser_screenshot" => Some(bridge.screenshot(id)),
+        "creator_browser_scroll" => {
+            Some(bridge.scroll(id, arguments["pixels"].as_i64().unwrap_or(i64::MAX)))
+        }
+        "creator_browser_wait" => {
+            Some(bridge.wait_for(id, arguments["element"].as_str().unwrap_or_default()))
+        }
+        _ => None,
+    };
+    if let Some(result) = action {
+        return result
+            .map(outcome::success_result)
+            .map_err(|message| McpCallError {
+                code: "BROWSER_ACTION_FAILED".into(),
+                message,
+                field_errors: vec![],
+            });
+    }
     if tool_name == "creator_browser_status" {
         let status = bridge.status().map_err(|error| McpCallError {
             code: "BROWSER_BRIDGE_ERROR".to_string(),
@@ -157,6 +210,17 @@ pub(super) fn preview(
     }
 }
 pub(super) fn effects(name: &str) -> Option<Vec<String>> {
+    match name {
+        "creator_browser_screenshot" => {
+            return Some(vec![
+                "当前视口截图将返回 MCP 调用方，可能包含账号、隐私信息或登录二维码，请先检查页面"
+                    .into(),
+            ]);
+        }
+        "creator_browser_scroll" => return Some(vec!["滚动当前页面，可能触发平台网络加载".into()]),
+        "creator_browser_wait" => return Some(vec!["检测当前页面指定控件是否就绪".into()]),
+        _ => {}
+    }
     Some(if name == "creator_browser_read_page" {
         vec![
             "最多读取 60,000 字符的当前页面可见文本，并将其返回给 MCP Client/AI".to_string(),
@@ -182,7 +246,7 @@ fn browser_and_platform_tools_have_disjoint_routes() {
         .filter(|t| handles(&t.name))
         .map(|t| t.name)
         .collect();
-    assert_eq!(names.len(), 3);
+    assert_eq!(names.len(), 6);
     for t in definitions() {
         assert!(names.contains(&t.name));
         assert!(platform_mcp::find_platform_tool(&t.name).is_none());

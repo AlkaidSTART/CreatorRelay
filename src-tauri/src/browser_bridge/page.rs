@@ -132,13 +132,16 @@ impl BrowserBridge {
 }
 
 impl BrowserPage<'_> {
+    pub(crate) fn wait_for(&self, element: &str) -> Result<(), String> {
+        super::actions::wait(&self.target, element).map(|_| ())
+    }
     pub(crate) fn file_inputs(&self) -> Result<Vec<u64>, String> {
         query_file_inputs(&self.target)
     }
     pub(crate) fn open_upload(&self) -> Result<(), String> {
         click_upload_trigger(&self.target)
     }
-    pub(crate) fn upload(&self, input: u64, files: &[PathBuf]) -> Result<(), String> {
+    pub(crate) fn upload(&self, input: usize, files: &[PathBuf]) -> Result<(), String> {
         set_file_input_files(&self.target, input, files)
     }
     pub(crate) fn fill<const N: usize>(

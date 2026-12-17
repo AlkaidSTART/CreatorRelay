@@ -28,6 +28,30 @@ pub(crate) fn execute_platform_tool(
         });
     };
     match tool.kind {
+        PlatformToolKind::VisibleWorks => {
+            let data = browser_bridge
+                .ok_or("需要桌面浏览器".to_owned())
+                .and_then(|b| b.links("bilibili"))
+                .and_then(bilibili_mcp::works)
+                .map_err(|message| McpCallError {
+                    code: "BILIBILI_WORKS_FAILED".into(),
+                    message,
+                    field_errors: vec![],
+                })?;
+            Ok(success_result(data))
+        }
+        PlatformToolKind::CreatorOverview => {
+            let data = browser_bridge
+                .ok_or("需要桌面浏览器".to_string())
+                .and_then(|b| b.read_current_page("bilibili"))
+                .and_then(bilibili_mcp::overview)
+                .map_err(|message| McpCallError {
+                    code: "BILIBILI_OVERVIEW_FAILED".into(),
+                    message,
+                    field_errors: vec![],
+                })?;
+            Ok(success_result(data))
+        }
         PlatformToolKind::AccountInfo => execute_account(&profile, conn, arguments),
         PlatformToolKind::WorkList => execute_work_list(&profile, conn, arguments),
         PlatformToolKind::WorkGet => execute_work_get(&profile, conn, arguments),
@@ -113,12 +137,18 @@ pub(crate) fn preview_platform_tool(
                 "mediaCount": package.manifest.media.len(),
                 "hasCover": package.manifest.cover.is_some(),
             });
-            preview["publishUrl"] = json!(profile.handoff.publish_url);
+            preview["publishUrl"] = json!(stage_url(&profile, package.manifest.kind).map_err(
+                |message| vec![McpFieldError {
+                    path: "contentId".into(),
+                    message
+                }]
+            )?);
             preview["operation"] = json!(
                 "open isolated browser, attach local files, fill title/body; do not click save or publish"
             );
         }
         PlatformToolKind::PublishSubmit => {
+            validate_draft_button(&profile, arguments).map_err(|e| vec![e])?;
             if arguments.get("mode").and_then(Value::as_str) == Some("publish")
                 && arguments
                     .get("confirmFinalPublish")
@@ -148,6 +178,12 @@ pub(crate) fn platform_tool_effects(tool_name: &str) -> Vec<String> {
         return vec!["执行平台工具".to_string()];
     };
     match tool.kind {
+        PlatformToolKind::VisibleWorks => {
+            vec!["向 MCP 调用方返回当前 B 站创作中心页面可见的视频标题和 BV 号".into()]
+        }
+        PlatformToolKind::CreatorOverview => {
+            vec!["读取当前已登录 B 站创作中心首页，向 MCP 调用方返回可见统计指标".into()]
+        }
         PlatformToolKind::WorkSync => vec![
             "通过指定 Adapter 向外部平台发起作品与指标同步请求".to_string(),
             "导入/更新本地 external_works 与 metric_snapshots；失败不会自动重复".to_string(),
@@ -766,6 +802,19 @@ fn execute_work_sync(
     })
 }
 
+fn stage_url(profile: &PlatformMcpProfile, kind: content::ContentKind) -> Result<&str, String> {
+    if profile.platform_id == "bilibili" {
+        match kind {
+            content::ContentKind::Article | content::ContentKind::ImageArticle => {
+                return Ok("https://member.bilibili.com/platform/upload/text/edit");
+            }
+            content::ContentKind::ImageText => return Err("B 站动态图文仅支持人工交接".into()),
+            _ => {}
+        }
+    }
+    Ok(&profile.handoff.publish_url)
+}
+
 fn execute_media_stage(
     profile: &PlatformMcpProfile,
     conn: &Connection,
@@ -876,7 +925,11 @@ fn execute_media_stage(
         bridge,
         conn,
         &profile.platform_id,
-        &profile.handoff.publish_url,
+        stage_url(profile, package.manifest.kind).map_err(|message| McpCallError {
+            code: "UNSUPPORTED_CONTENT_KIND".into(),
+            message,
+            field_errors: vec![],
+        })?,
         content_id,
         &package.manifest.title,
         &body,
@@ -911,6 +964,22 @@ fn execute_media_stage(
         status: if complete { "success" } else { "partial" }.to_string(),
         result,
     })
+}
+
+fn validate_draft_button(profile: &PlatformMcpProfile, args: &Value) -> Result<(), McpFieldError> {
+    if profile.platform_id == "bilibili"
+        && args["mode"] == "draft"
+        && !matches!(
+            args["buttonLabel"].as_str(),
+            Some("存草稿" | "保存草稿" | "存为草稿" | "保存到草稿箱")
+        )
+    {
+        return Err(McpFieldError {
+            path: "buttonLabel".into(),
+            message: "B 站草稿模式只允许明确的保存草稿按钮，其他操作请人工核对".into(),
+        });
+    }
+    Ok(())
 }
 
 fn execute_publish_submit(
@@ -950,6 +1019,11 @@ fn execute_publish_submit(
         .get("buttonLabel")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    validate_draft_button(profile, arguments).map_err(|e| McpCallError {
+        code: "INVALID_DRAFT_BUTTON".into(),
+        message: e.message.clone(),
+        field_errors: vec![e],
+    })?;
     let receipt = publishing::submit_current_publish(
         bridge,
         &profile.platform_id,
@@ -1277,4 +1351,25 @@ fn execute_publish_validate(
             .collect::<Vec<_>>()
     );
     Ok(success_result(result))
+}
+
+#[test]
+fn bilibili_stage_routes_and_draft_guard() {
+    use content::ContentKind::*;
+    let profile = bilibili_mcp::profile();
+    assert!(
+        stage_url(&profile, Video)
+            .unwrap()
+            .ends_with("/video/frame")
+    );
+    for kind in [Article, ImageArticle] {
+        assert!(stage_url(&profile, kind).unwrap().ends_with("/text/edit"));
+    }
+    assert!(stage_url(&profile, ImageText).is_err());
+    assert!(
+        validate_draft_button(&profile, &json!({"mode":"draft","buttonLabel":"立即投稿"})).is_err()
+    );
+    assert!(
+        validate_draft_button(&profile, &json!({"mode":"draft","buttonLabel":"存草稿"})).is_ok()
+    );
 }

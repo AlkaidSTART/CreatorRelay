@@ -394,7 +394,10 @@ pub fn call_tool_with_browser(
         || super::platform_mcp::find_platform_tool(&tool.name).is_some_and(|(_, tool)| {
             matches!(
                 tool.kind,
-                PlatformToolKind::MediaStage | PlatformToolKind::PublishSubmit
+                PlatformToolKind::VisibleWorks
+                    | PlatformToolKind::CreatorOverview
+                    | PlatformToolKind::MediaStage
+                    | PlatformToolKind::PublishSubmit
             )
         });
     if browser_required && browser_bridge.is_none() {

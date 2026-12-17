@@ -10,6 +10,12 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-17 · 浏览器操作与 B 站适配
+
+- 实现状态 partial。新增[截图、等待、滚动和链接读取](../src-tauri/src/browser_bridge/actions.rs)，修复文件节点跨 CDP 连接复用，增加 [B 站首页指标与视频链接回读](../src-tauri/src/mcp/platform_mcp/bilibili_mcp.rs)、分形态投稿入口和草稿按钮限制。见[操作示例](../docs/ecosystem-expansion.md)。
+- [自动化与隔离 Chrome 验证](verification/M8-verification-2026-12-17.md)通过。真实账号上传与发布未验证，M6 阻塞仍在。M8 未验收，报告未创建。
+- 下一步在授权账号核对首页指标、稿件链接和投稿页实际控件，确认素材和发布范围后验证提交结果。
+
 ### 2026-12-17 · MCP 两层拆分
 
 - 本批实现完成。通用工具注册、预览、路由和执行集中于 [browser_tools.rs](../src-tauri/src/mcp/browser_tools.rs)，[page.rs](../src-tauri/src/browser_bridge/page.rs) 提供带操作锁的页面访问、上传、填表和精确点击。平台层 [publishing.rs](../src-tauri/src/mcp/platform_mcp/publishing.rs) 负责字段映射、暂存和提交顺序。保留原 MCP 名称与授权流程。

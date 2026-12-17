@@ -20,6 +20,11 @@ impl BrowserBridge {
         if allowed.scheme() != "https" || allowed.host_str().is_none() {
             return Err("仅允许访问已配置的 HTTPS 创作者中心地址".to_string());
         }
+        let _operation = self.operations.lock().map_err(|e| e.to_string())?;
+        self.state
+            .lock()
+            .map_err(|e| e.to_string())?
+            .staged_content_id = None;
         let _ = self.start_internal()?;
         let port = self
             .state
@@ -41,6 +46,19 @@ impl BrowserBridge {
     }
 
     pub fn read_current_page(&self, platform_id: &str) -> Result<BrowserPageSnapshot, String> {
+        self.with_current(platform_id, |page, name| {
+            let snapshot = wait_for_page_text(page, platform_id, name)?;
+            let mut state = self.state.lock().map_err(|e| e.to_string())?;
+            state.current_url = Some(snapshot.url.clone());
+            state.current_page_status = Some(snapshot.page_status.clone());
+            Ok(snapshot)
+        })
+    }
+    pub(super) fn with_current<T>(
+        &self,
+        platform_id: &str,
+        action: impl FnOnce(&CdpTarget, &str) -> Result<T, String>,
+    ) -> Result<T, String> {
         let _operation = self.operations.lock().map_err(|error| error.to_string())?;
         let mut state = self.state.lock().map_err(|error| error.to_string())?;
         let exited = match state.child.as_mut() {
@@ -96,12 +114,6 @@ impl BrowserBridge {
             })
             .ok_or_else(|| "未找到该平台的当前标签页".to_string())?;
         ensure_local_debugger_target(&page, port)?;
-        let mut snapshot = wait_for_page_text(&page, platform_id, &link.platform_name)?;
-        snapshot.platform_id = platform_id.to_string();
-        snapshot.platform_name = link.platform_name;
-        let mut state = self.state.lock().map_err(|error| error.to_string())?;
-        state.current_url = Some(snapshot.url.clone());
-        state.current_page_status = Some(snapshot.page_status.clone());
-        Ok(snapshot)
+        action(&page, &link.platform_name)
     }
 }
