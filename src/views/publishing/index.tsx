@@ -1,0 +1,67 @@
+import { Button } from "../../components/Button";
+import { Play, Plus } from "../../components/Icons";
+import { PageHeader } from "../../components/PageHeader";
+import { TaskFilters } from "./components/TaskFilters";
+import { PublishTaskList } from "./components/PublishTaskList";
+import { PublishPreviewModal } from "./components/PublishPreviewModal";
+import { ManualCompleteModal } from "./components/ManualCompleteModal";
+import { ResolveTaskModal } from "./components/ResolveTaskModal";
+import { ScheduleModal } from "./components/ScheduleModal";
+import { usePublishing } from "./hooks/usePublishing";
+export function PublishingPage() {
+  const {
+    navigate,
+    showToast,
+    runDueTasks,
+    taskFilters,
+    publishTaskList,
+    publishPreviewModal,
+    manualCompleteModal,
+    resolveTaskModal,
+    scheduleModal,
+  } = usePublishing();
+  return (
+    <main className="flex h-full min-w-0 flex-col bg-canvas">
+      <PageHeader
+        title="发布中心"
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={async () => {
+                const executed = await runDueTasks();
+                showToast(
+                  executed.length
+                    ? `已执行 ${executed.length} 个到期任务`
+                    : "当前没有到期的定时任务",
+                );
+              }}
+            >
+              <Play size={14} />
+              运行到期任务
+            </Button>
+            <Button variant="primary" size="md" onClick={() => navigate("/studio")}>
+              <Plus size={14} />
+              从平台稿发起
+            </Button>
+          </>
+        }
+      />
+
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <TaskFilters {...taskFilters} />
+
+        <PublishTaskList {...publishTaskList} />
+      </div>
+
+      <PublishPreviewModal {...publishPreviewModal} />
+
+      <ManualCompleteModal {...manualCompleteModal} />
+
+      <ResolveTaskModal {...resolveTaskModal} />
+
+      <ScheduleModal {...scheduleModal} />
+    </main>
+  );
+}
