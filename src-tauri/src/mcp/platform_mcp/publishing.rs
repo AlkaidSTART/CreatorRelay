@@ -77,14 +77,7 @@ pub(super) fn stage_publish(
         }
     }
     page.wait_for("editor")?;
-    let hashtags = if platform_id == "bilibili" {
-        tags.join(",")
-    } else {
-        tags.iter()
-            .map(|t| format!("#{t}"))
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
+    let hashtags = (super::platform(platform_id)?.format_tags)(tags);
     use crate::browser_bridge::Field;
     let [title_filled, body_filled, tags_filled] = page.fill(&[
         Field {

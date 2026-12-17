@@ -3,96 +3,35 @@ use super::*;
 use crate::browser_bridge::BrowserPageSnapshot;
 use url::Url;
 
+pub(super) struct Rules {
+    pub origins: &'static [&'static str],
+    pub labels: &'static [(&'static str, &'static str)],
+    pub overview_path: Option<&'static str>,
+    pub parse_work: fn(WorkLink<'_>) -> Option<(String, Value)>,
+}
+
+pub(super) struct WorkLink<'a> {
+    pub native_field: &'a str,
+    pub host: &'a str,
+    pub path: &'a str,
+    pub parts: &'a [&'a str],
+    pub title: &'a str,
+    pub video_id: Option<&'a str>,
+}
+impl WorkLink<'_> {
+    pub fn item(&self, field: &str, id: &str, url: String) -> (String, Value) {
+        (
+            format!("{field}:{id}"),
+            json!({(field):id,"title":self.title,"url":url}),
+        )
+    }
+}
+
 fn check_origin(id: &str, origin: &str) -> Result<(), String> {
-    let allowed: &[&str] = match id {
-        "bilibili" => &["https://member.bilibili.com"],
-        "douyin" => &["https://creator.douyin.com"],
-        "xiaohongshu" => &["https://creator.xiaohongshu.com"],
-        "kuaishou" => &["https://cp.kuaishou.com"],
-        "wechat" => &["https://mp.weixin.qq.com"],
-        "weibo" => &[
-            "https://weibo.com",
-            "https://www.weibo.com",
-            "https://data.weibo.com",
-        ],
-        "youtube" => &["https://studio.youtube.com"],
-        "zhihu" => &["https://www.zhihu.com"],
-        "juejin" => &["https://juejin.cn"],
-        "csdn" => &["https://mp.csdn.net"],
-        _ => &[],
-    };
-    if !allowed.contains(&origin) {
+    if !platform(id)?.live.origins.contains(&origin) {
         return Err("请登录并打开对应平台的创作中心".into());
     }
     Ok(())
-}
-
-fn labels(id: &str) -> &'static [(&'static str, &'static str)] {
-    match id {
-        "bilibili" => &[
-            ("播放量", "views"),
-            ("评论", "comments"),
-            ("弹幕", "danmaku"),
-            ("点赞", "likes"),
-            ("分享", "shares"),
-            ("收藏", "favorites"),
-            ("投币", "coins"),
-            ("粉丝总数", "followers"),
-        ],
-        "douyin" | "kuaishou" => &[
-            ("播放量|播放数", "views"),
-            ("点赞量|点赞数|点赞", "likes"),
-            ("分享量|分享数|分享", "shares"),
-            ("评论量|评论数|评论", "comments"),
-            ("粉丝数|粉丝总数", "followers"),
-            ("收藏量|收藏数", "favorites"),
-        ],
-        "xiaohongshu" => &[
-            ("观看量|观看数", "views"),
-            ("曝光量|曝光数", "impressions"),
-            ("点赞数|点赞", "likes"),
-            ("收藏数|收藏", "favorites"),
-            ("分享数|分享", "shares"),
-            ("评论数|评论", "comments"),
-            ("粉丝数", "followers"),
-        ],
-        "youtube" => &[
-            ("观看次数|Views", "views"),
-            ("订阅人数|订阅者|Subscribers", "subscribers"),
-            ("顶|点赞数|Likes", "likes"),
-            ("评论|Comments", "comments"),
-        ],
-        "wechat" => &[
-            ("阅读次数|阅读量", "reads"),
-            ("阅读人数", "readers"),
-            ("分享次数|分享量", "shares"),
-            ("收藏次数", "favorites"),
-            ("总用户数|关注人数", "followers"),
-        ],
-        "weibo" => &[
-            ("阅读量", "reads"),
-            ("转发量|转发", "reposts"),
-            ("评论量|评论", "comments"),
-            ("点赞量|点赞", "likes"),
-            ("粉丝数", "followers"),
-        ],
-        "zhihu" => &[
-            ("阅读量|阅读数", "reads"),
-            ("赞同数|赞同", "upvotes"),
-            ("评论数|评论", "comments"),
-            ("感谢数|感谢", "thanks"),
-            ("收藏数|收藏", "favorites"),
-            ("关注者", "followers"),
-        ],
-        "juejin" | "csdn" => &[
-            ("阅读量|阅读数", "reads"),
-            ("点赞数|点赞量|点赞", "likes"),
-            ("评论数|评论", "comments"),
-            ("收藏数|收藏", "favorites"),
-            ("粉丝数|关注者", "followers"),
-        ],
-        _ => &[],
-    }
 }
 
 fn count(raw: &str) -> Option<u64> {
@@ -114,7 +53,7 @@ fn metrics(id: &str, text: &str) -> Result<Value, String> {
         .filter(|s| !s.is_empty())
         .collect();
     let mut data = json!({});
-    for &(aliases, key) in labels(id) {
+    for &(aliases, key) in platform(id)?.live.labels {
         let mut values = tokens
             .windows(2)
             .filter(|w| aliases.split('|').any(|alias| alias == w[0]))
@@ -141,7 +80,10 @@ pub(super) fn overview(
     check_origin(id, &url.origin().ascii_serialization())?;
     if page.platform_id != id
         || page.page_status != "page_visible"
-        || (id == "bilibili" && url.path().trim_end_matches('/') != "/platform/home")
+        || (platform(id)?
+            .live
+            .overview_path
+            .is_some_and(|expected| url.path().trim_end_matches('/') != expected))
     {
         return Err("请先在隔离浏览器登录并打开创作中心概览页".into());
     }
@@ -150,10 +92,10 @@ pub(super) fn overview(
     )
 }
 
-fn digits(s: &str) -> bool {
+pub(super) fn digits(s: &str) -> bool {
     !s.is_empty() && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_digit())
 }
-fn slug(s: &str) -> bool {
+pub(super) fn slug(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 128
         && s.bytes()
@@ -174,58 +116,14 @@ fn work(profile: &PlatformMcpProfile, link: &Value) -> Option<(String, Value)> {
     let host = url.host_str()?;
     let path = url.path().trim_end_matches('/');
     let parts: Vec<_> = path.strip_prefix('/')?.split('/').collect();
-    let mut field = profile.native_work_id_field.as_str();
-    let id = match (profile.platform_id.as_str(), host, parts.as_slice()) {
-        ("bilibili", "www.bilibili.com", ["video", id])
-            if id.len() == 12
-                && id.starts_with("BV")
-                && id.bytes().all(|b| b.is_ascii_alphanumeric()) =>
-        {
-            *id
-        }
-        ("douyin", "www.douyin.com" | "douyin.com", ["video" | "note", id]) if digits(id) => *id,
-        ("kuaishou", "www.kuaishou.com" | "kuaishou.com", ["short-video", id]) if slug(id) => *id,
-        ("xiaohongshu", "www.xiaohongshu.com", ["explore", id] | ["discovery", "item", id])
-            if id.len() == 24 && id.bytes().all(|b| b.is_ascii_hexdigit()) =>
-        {
-            *id
-        }
-        ("juejin", "juejin.cn", ["post", id]) if digits(id) => *id,
-        ("csdn", "blog.csdn.net", [user, "article", "details", id]) if slug(user) && digits(id) => {
-            *id
-        }
-        ("zhihu", "zhuanlan.zhihu.com", ["p", id]) if digits(id) => *id,
-        ("zhihu", "www.zhihu.com", ["question", q, "answer", id]) if digits(q) && digits(id) => {
-            field = "answerId";
-            *id
-        }
-        ("weibo", "weibo.com" | "www.weibo.com", [user, id]) if digits(user) && slug(id) => {
-            field = "shortCode";
-            *id
-        }
-        ("weibo", "m.weibo.cn", ["detail", id]) if digits(id) => *id,
-        ("wechat", "mp.weixin.qq.com", ["s", id]) if slug(id) => {
-            field = "articleSlug";
-            *id
-        }
-        ("youtube", "www.youtube.com" | "youtube.com", ["watch"]) => link["videoId"].as_str()?,
-        ("youtube", "www.youtube.com", ["shorts" | "live", id])
-        | ("youtube", "youtu.be", [id])
-        | ("youtube", "studio.youtube.com", ["video", id, "edit"]) => *id,
-        _ => return None,
-    };
-    let public_url = if profile.platform_id == "youtube" {
-        if id.len() != 11 || !slug(id) {
-            return None;
-        }
-        format!("https://www.youtube.com/watch?v={id}")
-    } else {
-        format!("https://{host}{path}")
-    };
-    Some((
-        format!("{field}:{id}"),
-        json!({(field):id,"title":title,"url":public_url}),
-    ))
+    (platform(&profile.platform_id).ok()?.live.parse_work)(WorkLink {
+        native_field: &profile.native_work_id_field,
+        host,
+        path,
+        parts: &parts,
+        title,
+        video_id: link["videoId"].as_str(),
+    })
 }
 
 pub(super) fn works(profile: &PlatformMcpProfile, page: Value) -> Result<Value, String> {
@@ -365,6 +263,21 @@ mod tests {
             );
             let link = json!({"url":format!("https://{path}?token=private"),"videoId":"a1234567890","title":"test"});
             let mut page = json!({"origin":origin,"links":[link,link,{"url":format!("https://bad.example/{path}"),"title":"bad"}]});
+            for other in platform_mcp_catalog()
+                .iter()
+                .filter(|p| p.platform_id != id)
+            {
+                assert!(
+                    works(other, page.clone()).is_err(),
+                    "{} accepted {id} origin",
+                    other.platform_id
+                );
+                assert!(
+                    work(other, &link).is_none(),
+                    "{} parsed {id} link",
+                    other.platform_id
+                );
+            }
             let result = works(&profile, page.clone()).unwrap();
             assert_eq!(result["items"].as_array().unwrap().len(), 1, "{id}");
             assert!(result["items"][0][field].is_string(), "{id}");

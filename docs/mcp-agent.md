@@ -63,19 +63,21 @@ Core Service（内容、账号、发布、分析、AI）
 
 ```text
 src-tauri/src/mcp/platform_mcp/
-├── douyin_mcp.rs
-├── xiaohongshu_mcp.rs
-├── bilibili_mcp.rs
-├── youtube_mcp.rs
-├── wechat_mcp.rs
-├── weibo_mcp.rs
-├── kuaishou_mcp.rs
-├── juejin_mcp.rs
-├── csdn_mcp.rs
-└── zhihu_mcp.rs
+├── douyin/
+├── xiaohongshu/
+├── bilibili/
+├── youtube/
+├── wechat/
+├── weibo/
+├── kuaishou/
+├── juejin/
+├── csdn/
+└── zhihu/
 ```
 
-每个平台注册 `<platform>_account_get_info`、`<platform>_work_list`、`<platform>_work_get`、
+各平台目录内的 `profile.rs` 定义工具和字段，`live.rs` 定义页面读取规则，`mod.rs` 将两者接入共享执行层。
+
+每个平台注册 `<platform>_creator_overview`、`<platform>_visible_works`、`<platform>_account_get_info`、`<platform>_work_list`、`<platform>_work_get`、
 `<platform>_work_changes`、`<platform>_work_sync`、`<platform>_analytics_get_trend`、
 `<platform>_publish_validate`、`<platform>_media_stage` 与 `<platform>_publish_submit`。
 工具 Schema 使用平台原生字段，例如抖音 `itemId` / `video_id` / `cover_tsp`，小红书 `noteId` /

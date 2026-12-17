@@ -12,7 +12,7 @@ M7 的 MCP 最初把所有业务工具放在一个 `mcp.rs` 中。平台字段�
 - YouTube 使用 `videoId`、`snippet.*`、`status.privacyStatus` 和 Data API 指标；
 - 微信公众号使用 `msg_id`、`media_id`、`thumb_media_id`、`draft/add` 与 `freepublish/submit`。
 
-把平台字段继续塞进一个通用工具会让 Schema 失去意义，也容易把未验证能力伪装成通用能力。现在每个平台拥有独立的 `*_mcp` 模块，通用 Core 工具只负责本地内容、账号、发布任务和审计。
+把平台字段继续塞进一个通用工具会让 Schema 失去意义，也容易把未验证能力伪装成通用能力。现在每个平台拥有独立的 `<platform>/` 模块目录，通用 Core 工具只负责本地内容、账号、发布任务和审计。
 
 ## 2. 模块布局
 
@@ -35,16 +35,22 @@ src-tauri/src/mcp/
 └── platform_mcp/
     ├── mod.rs             # PlatformMcpProfile、工具构造器、注册表
     ├── execute.rs         # 平台结构化读取、同步与发布页编排
-    ├── douyin_mcp.rs
-    ├── xiaohongshu_mcp.rs
-    ├── bilibili_mcp.rs
-    ├── youtube_mcp.rs
-    ├── wechat_mcp.rs
-    ├── weibo_mcp.rs
-    ├── kuaishou_mcp.rs
-    ├── juejin_mcp.rs
-    ├── csdn_mcp.rs
-    └── zhihu_mcp.rs
+    ├── live.rs            # 共享的来源检查、数值处理和去重
+    ├── publishing.rs      # 共享的暂存和确认提交流程
+    ├── douyin/
+    ├── xiaohongshu/
+    ├── bilibili/
+    │   ├── mod.rs         # 组合本平台的工具和规则
+    │   ├── profile.rs     # 接口、工具、字段和内容形态
+    │   ├── live.rs        # 来源、指标名称和作品链接解析
+    │   └── publishing.rs  # 可选的平台专属投稿逻辑
+    ├── youtube/
+    ├── wechat/
+    ├── weibo/
+    ├── kuaishou/
+    ├── juejin/
+    ├── csdn/
+    └── zhihu/
 ```
 
 相关大文件也按职责拆分：
@@ -217,8 +223,8 @@ Adapter 自动发布仍走通用 `publishing_create_task` / `publishing_publish_
 
 ## 7. 新增平台步骤
 
-1. 在 `src-tauri/src/mcp/platform_mcp/` 新建 `<platform>_mcp.rs`。
-2. 在 `mod.rs` 注册模块，并把 profile 加入 `platform_mcp_catalog()`。
+1. 在 `src-tauri/src/mcp/platform_mcp/` 新建 `<platform>/`，在目录内建立 `mod.rs`、`profile.rs` 和 `live.rs`。
+2. 在平台目录的 `mod.rs` 组合 `PLATFORM`，并在父目录的 `mod.rs` 声明模块、加入 `PLATFORMS`。
 3. 只声明有来源或实际验证的 interface；人工网页明确写 `manual_web`。
 4. 为平台原生字段提供 Schema/映射，不要复用其他平台的字段名；公共结构化工具会由 `extend_platform_profile` 自动挂载。
 5. 添加字段映射与内容规则；未验证的长度/规格只能作为 warning，不能伪造硬限制。

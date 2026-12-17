@@ -811,7 +811,10 @@ fn execute_work_sync(
     })
 }
 
-fn stage_url(profile: &PlatformMcpProfile, kind: content::ContentKind) -> Result<&str, String> {
+pub(super) fn stage_url(
+    profile: &PlatformMcpProfile,
+    kind: content::ContentKind,
+) -> Result<&str, String> {
     if !profile
         .content_rules
         .iter()
@@ -822,16 +825,7 @@ fn stage_url(profile: &PlatformMcpProfile, kind: content::ContentKind) -> Result
             profile.platform_name
         ));
     }
-    if profile.platform_id == "bilibili" {
-        match kind {
-            content::ContentKind::Article | content::ContentKind::ImageArticle => {
-                return Ok("https://member.bilibili.com/platform/upload/text/edit");
-            }
-            content::ContentKind::ImageText => return Err("B 站动态图文仅支持人工交接".into()),
-            _ => {}
-        }
-    }
-    Ok(&profile.handoff.publish_url)
+    (platform(&profile.platform_id)?.stage_url)(profile, kind)
 }
 
 fn execute_media_stage(
@@ -985,7 +979,10 @@ fn execute_media_stage(
     })
 }
 
-fn validate_draft_button(profile: &PlatformMcpProfile, args: &Value) -> Result<(), McpFieldError> {
+pub(super) fn validate_draft_button(
+    profile: &PlatformMcpProfile,
+    args: &Value,
+) -> Result<(), McpFieldError> {
     if args["mode"] == "draft"
         && !matches!(
             args["buttonLabel"].as_str(),
@@ -1380,25 +1377,4 @@ fn execute_publish_validate(
             .collect::<Vec<_>>()
     );
     Ok(success_result(result))
-}
-
-#[test]
-fn bilibili_stage_routes_and_draft_guard() {
-    use content::ContentKind::*;
-    let profile = bilibili_mcp::profile();
-    assert!(
-        stage_url(&profile, Video)
-            .unwrap()
-            .ends_with("/video/frame")
-    );
-    for kind in [Article, ImageArticle] {
-        assert!(stage_url(&profile, kind).unwrap().ends_with("/text/edit"));
-    }
-    assert!(stage_url(&profile, ImageText).is_err());
-    assert!(
-        validate_draft_button(&profile, &json!({"mode":"draft","buttonLabel":"立即投稿"})).is_err()
-    );
-    assert!(
-        validate_draft_button(&profile, &json!({"mode":"draft","buttonLabel":"存草稿"})).is_ok()
-    );
 }

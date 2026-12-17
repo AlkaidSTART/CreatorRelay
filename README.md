@@ -112,16 +112,16 @@ CreatorRelay 已内置以下 10 个主流内容平台的账号目录与专属 MC
 
 | 平台 | 主要内容形态 | MCP Profile 模块 |
 | --- | --- | --- |
-| **Bilibili** | 视频、专栏 | `bilibili_mcp.rs` |
-| **抖音** | 短视频、图文 | `douyin_mcp.rs` |
-| **快手** | 短视频 | `kuaishou_mcp.rs` |
-| **小红书** | 图文、视频 | `xiaohongshu_mcp.rs` |
-| **YouTube** | 视频、频道 | `youtube_mcp.rs` |
-| **微信公众号** | 图文、视频 | `wechat_mcp.rs` |
-| **知乎** | 问答、文章 | `zhihu_mcp.rs` |
-| **微博** | 社交动态 | `weibo_mcp.rs` |
-| **掘金** | 技术文章 | `juejin_mcp.rs` |
-| **CSDN** | 技术博客 | `csdn_mcp.rs` |
+| **Bilibili** | 视频、专栏 | [`bilibili/`](src-tauri/src/mcp/platform_mcp/bilibili/) |
+| **抖音** | 短视频、图文 | [`douyin/`](src-tauri/src/mcp/platform_mcp/douyin/) |
+| **快手** | 短视频 | [`kuaishou/`](src-tauri/src/mcp/platform_mcp/kuaishou/) |
+| **小红书** | 图文、视频 | [`xiaohongshu/`](src-tauri/src/mcp/platform_mcp/xiaohongshu/) |
+| **YouTube** | 视频、频道 | [`youtube/`](src-tauri/src/mcp/platform_mcp/youtube/) |
+| **微信公众号** | 图文、视频 | [`wechat/`](src-tauri/src/mcp/platform_mcp/wechat/) |
+| **知乎** | 问答、文章 | [`zhihu/`](src-tauri/src/mcp/platform_mcp/zhihu/) |
+| **微博** | 社交动态 | [`weibo/`](src-tauri/src/mcp/platform_mcp/weibo/) |
+| **掘金** | 技术文章 | [`juejin/`](src-tauri/src/mcp/platform_mcp/juejin/) |
+| **CSDN** | 技术博客 | [`csdn/`](src-tauri/src/mcp/platform_mcp/csdn/) |
 
 > [!NOTE]
 > **合规与能力边界说明**：列入平台目录不代表所有平台均支持全自动接口发布。CreatorRelay 坚持不绕过验证码、登录校验或平台风控；在账号级授权与平台能力未验证通过前，默认采用人工发布交接或逐次确认的受控流程。

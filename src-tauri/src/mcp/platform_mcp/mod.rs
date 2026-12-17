@@ -9,19 +9,60 @@ use crate::mcp::{McpToolDefinition, ToolPermission};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-mod bilibili_mcp;
-mod csdn_mcp;
-mod douyin_mcp;
 mod execute;
-mod juejin_mcp;
-mod kuaishou_mcp;
 mod live;
 mod publishing;
-mod wechat_mcp;
-mod weibo_mcp;
-mod xiaohongshu_mcp;
-mod youtube_mcp;
-mod zhihu_mcp;
+
+use crate::content::ContentKind;
+
+struct Platform {
+    profile: fn() -> PlatformMcpProfile,
+    live: live::Rules,
+    stage_url: fn(&PlatformMcpProfile, ContentKind) -> Result<&str, String>,
+    format_tags: fn(&[String]) -> String,
+}
+
+fn default_stage_url(profile: &PlatformMcpProfile, _: ContentKind) -> Result<&str, String> {
+    Ok(&profile.handoff.publish_url)
+}
+fn default_tags(tags: &[String]) -> String {
+    tags.iter()
+        .map(|t| format!("#{t}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+mod bilibili;
+mod csdn;
+mod douyin;
+mod juejin;
+mod kuaishou;
+mod wechat;
+mod weibo;
+mod xiaohongshu;
+mod youtube;
+mod zhihu;
+
+const PLATFORMS: &[(&str, Platform)] = &[
+    ("bilibili", bilibili::PLATFORM),
+    ("csdn", csdn::PLATFORM),
+    ("douyin", douyin::PLATFORM),
+    ("juejin", juejin::PLATFORM),
+    ("kuaishou", kuaishou::PLATFORM),
+    ("wechat", wechat::PLATFORM),
+    ("weibo", weibo::PLATFORM),
+    ("xiaohongshu", xiaohongshu::PLATFORM),
+    ("youtube", youtube::PLATFORM),
+    ("zhihu", zhihu::PLATFORM),
+];
+
+fn platform(id: &str) -> Result<&'static Platform, String> {
+    PLATFORMS
+        .iter()
+        .find(|(key, _)| *key == id)
+        .map(|(_, platform)| platform)
+        .ok_or_else(|| format!("未注册平台：{id}"))
+}
 
 pub(crate) use execute::{execute_platform_tool, platform_tool_effects, preview_platform_tool};
 
@@ -153,21 +194,11 @@ pub struct PlatformMcpProfile {
 }
 
 pub fn platform_mcp_catalog() -> Vec<PlatformMcpProfile> {
-    let profiles = vec![
-        bilibili_mcp::profile(),
-        csdn_mcp::profile(),
-        douyin_mcp::profile(),
-        juejin_mcp::profile(),
-        kuaishou_mcp::profile(),
-        wechat_mcp::profile(),
-        weibo_mcp::profile(),
-        xiaohongshu_mcp::profile(),
-        youtube_mcp::profile(),
-        zhihu_mcp::profile(),
-    ];
-    profiles
-        .into_iter()
-        .map(|mut profile| {
+    PLATFORMS
+        .iter()
+        .map(|(id, platform)| {
+            let mut profile = (platform.profile)();
+            debug_assert_eq!(*id, profile.platform_id);
             extend_platform_profile(&mut profile);
             profile
         })
