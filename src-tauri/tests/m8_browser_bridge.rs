@@ -242,7 +242,7 @@ fn read_current_page_requires_mcp_opened_creator_platform() {
 }
 
 #[test]
-fn live_creator_browser_opens_all_eight_platform_urls_through_mcp() {
+fn live_creator_browser_opens_all_ten_platform_urls_through_mcp() {
     if std::env::var("CREATORRELAY_LIVE_BROWSER_TEST").as_deref() != Ok("1") {
         return;
     }
@@ -252,6 +252,7 @@ fn live_creator_browser_opens_all_eight_platform_urls_through_mcp() {
         temp.path().join("creatorrelay.sqlite3"),
     )
     .unwrap();
+    let mut failed = Vec::new();
     for platform_id in [
         "douyin",
         "xiaohongshu",
@@ -261,6 +262,8 @@ fn live_creator_browser_opens_all_eight_platform_urls_through_mcp() {
         "bilibili",
         "juejin",
         "csdn",
+        "weibo",
+        "youtube",
     ] {
         let arguments = json!({"platformId": platform_id});
         let preview = mcp::preview_tool_call(
@@ -298,6 +301,7 @@ fn live_creator_browser_opens_all_eight_platform_urls_through_mcp() {
                 platform_id,
                 result.error.map(|error| error.message).unwrap_or_default()
             );
+            failed.push(platform_id);
             continue;
         }
         let url = value
@@ -332,6 +336,7 @@ fn live_creator_browser_opens_all_eight_platform_urls_through_mcp() {
         );
     }
     bridge.stop().unwrap();
+    assert!(failed.is_empty(), "无法打开平台：{failed:?}");
 }
 
 #[test]
@@ -365,7 +370,7 @@ fn platform_final_publish_requires_explicit_confirmation_before_browser_action()
 }
 
 #[test]
-fn browser_actions_and_live_bilibili_reads_require_confirmation() {
+fn browser_actions_and_all_platform_reads_require_confirmation() {
     let (_temp, conn, _runtime, host, workspace) = fixture();
     let tools = host.list_tools().unwrap();
     for (name, args) in [
@@ -381,9 +386,13 @@ fn browser_actions_and_live_bilibili_reads_require_confirmation() {
             "creator_browser_screenshot",
             json!({"platformId":"bilibili"}),
         ),
-        ("bilibili_creator_overview", json!({})),
-        ("bilibili_visible_works", json!({})),
-    ] {
+    ]
+    .into_iter()
+    .map(|(n, v)| (n.to_owned(), v))
+    .chain(mcp::platform_mcp_catalog().into_iter().flat_map(|p| {
+        ["creator_overview", "visible_works"]
+            .map(|suffix| (format!("{}_{suffix}", p.platform_id), json!({})))
+    })) {
         assert!(
             tools
                 .iter()
@@ -393,7 +402,7 @@ fn browser_actions_and_live_bilibili_reads_require_confirmation() {
             &conn,
             &workspace,
             McpPreviewRequest {
-                tool_name: name.into(),
+                tool_name: name.clone(),
                 arguments: args,
                 thread_id: None,
             },

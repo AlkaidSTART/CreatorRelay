@@ -13,6 +13,12 @@ pub(super) fn wait_for_page_text(
 ) -> Result<BrowserPageSnapshot, String> {
     let platform = Url::parse(&target.url).map_err(|error| error.to_string())?;
     cdp_command(&target.websocket_url, "Page.enable", serde_json::json!({}))?;
+    // A Google sign-in redirect is a handoff only. Never return identity-provider page content.
+    let expression = if platform_id == "youtube" {
+        "JSON.stringify(location.origin==='https://studio.youtube.com'?{title:document.title,url:location.href,text:(document.body?.innerText||'').slice(0,60000)}:{url:location.origin,redirect:true})"
+    } else {
+        "JSON.stringify({title:document.title,url:location.href,text:(document.body?.innerText||'').slice(0,60000)})"
+    };
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut last_observed = None;
     let value = loop {
@@ -20,7 +26,7 @@ pub(super) fn wait_for_page_text(
             &target.websocket_url,
             "Runtime.evaluate",
             serde_json::json!({
-                "expression": "JSON.stringify({title:document.title,url:location.href,text:(document.body?.innerText||'').slice(0,60000)})",
+                "expression":expression,
                 "returnByValue": true,
                 "awaitPromise": true,
                 "userGesture": false
@@ -41,6 +47,30 @@ pub(super) fn wait_for_page_text(
             }
             Err(error) => return Err(error),
         };
+        if platform_id == "youtube"
+            && let Some(redirect) = result
+                .pointer("/result/result/value")
+                .and_then(Value::as_str)
+                .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                .filter(|v| v["redirect"] == true)
+        {
+            match redirect["url"].as_str() {
+                Some("https://accounts.google.com") => {
+                    return Ok(BrowserPageSnapshot {
+                        platform_id: platform_id.into(),
+                        platform_name: platform_name.into(),
+                        url: "https://accounts.google.com/".into(),
+                        title: "Google 登录".into(),
+                        text: String::new(),
+                        page_status: "login_required".into(),
+                        captured_at: chrono::Utc::now().to_rfc3339(),
+                        note: "请手动登录，返回 YouTube Studio 后再读取。".into(),
+                    });
+                }
+                Some("null") => {}
+                _ => return Err("YouTube 已跳转至未获准域名".into()),
+            }
+        }
         if let Some(raw) = result
             .pointer("/result/result/value")
             .and_then(Value::as_str)

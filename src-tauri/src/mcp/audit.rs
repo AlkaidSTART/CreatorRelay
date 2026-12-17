@@ -67,7 +67,11 @@ pub(super) fn target_summary_for(tool_name: &str, arguments: &Value) -> String {
             }
         }
         "creator_browser_status" => "CreatorRelay 隔离浏览器状态".to_string(),
-        "creator_browser_open" | "creator_browser_read_page" => arguments
+        "creator_browser_open"
+        | "creator_browser_read_page"
+        | "creator_browser_screenshot"
+        | "creator_browser_wait"
+        | "creator_browser_scroll" => arguments
             .get("platformId")
             .and_then(Value::as_str)
             .map(|platform| format!("平台 {platform} 的专用浏览器页面"))

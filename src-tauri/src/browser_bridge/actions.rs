@@ -72,7 +72,7 @@ fn visible_links(target: &CdpTarget) -> Result<Value, String> {
         target,
         r#"({origin:location.origin,links:Array.from(document.links)
  .filter(a=>a.getClientRects().length && getComputedStyle(a).visibility==='visible' && a.innerText.trim())
- .slice(0,250).map(a=>({url:(a.origin+a.pathname).slice(0,512),title:a.innerText.trim().slice(0,200)}))})"#,
+ .slice(0,250).map(a=>({url:(a.origin+a.pathname).slice(0,512),videoId:a.pathname==="/watch" ? new URLSearchParams(a.search).get("v")?.slice(0,12) : undefined,title:a.innerText.trim().slice(0,200)}))})"#,
     )
 }
 

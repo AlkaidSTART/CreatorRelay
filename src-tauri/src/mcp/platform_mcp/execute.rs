@@ -31,10 +31,10 @@ pub(crate) fn execute_platform_tool(
         PlatformToolKind::VisibleWorks => {
             let data = browser_bridge
                 .ok_or("需要桌面浏览器".to_owned())
-                .and_then(|b| b.links("bilibili"))
-                .and_then(bilibili_mcp::works)
+                .and_then(|b| b.links(&profile.platform_id))
+                .and_then(|page| live::works(&profile, page))
                 .map_err(|message| McpCallError {
-                    code: "BILIBILI_WORKS_FAILED".into(),
+                    code: format!("{}_WORKS_FAILED", profile.platform_id.to_ascii_uppercase()),
                     message,
                     field_errors: vec![],
                 })?;
@@ -43,10 +43,13 @@ pub(crate) fn execute_platform_tool(
         PlatformToolKind::CreatorOverview => {
             let data = browser_bridge
                 .ok_or("需要桌面浏览器".to_string())
-                .and_then(|b| b.read_current_page("bilibili"))
-                .and_then(bilibili_mcp::overview)
+                .and_then(|b| b.read_current_page(&profile.platform_id))
+                .and_then(|page| live::overview(&profile, page))
                 .map_err(|message| McpCallError {
-                    code: "BILIBILI_OVERVIEW_FAILED".into(),
+                    code: format!(
+                        "{}_OVERVIEW_FAILED",
+                        profile.platform_id.to_ascii_uppercase()
+                    ),
                     message,
                     field_errors: vec![],
                 })?;
@@ -174,15 +177,21 @@ pub(crate) fn preview_platform_tool(
 }
 
 pub(crate) fn platform_tool_effects(tool_name: &str) -> Vec<String> {
-    let Some((_, tool)) = find_platform_tool(tool_name) else {
+    let Some((profile, tool)) = find_platform_tool(tool_name) else {
         return vec!["执行平台工具".to_string()];
     };
     match tool.kind {
         PlatformToolKind::VisibleWorks => {
-            vec!["向 MCP 调用方返回当前 B 站创作中心页面可见的视频标题和 BV 号".into()]
+            vec![format!(
+                "向 MCP 调用方返回当前{}页面可见的作品标题、链接和标识",
+                profile.platform_name
+            )]
         }
         PlatformToolKind::CreatorOverview => {
-            vec!["读取当前已登录 B 站创作中心首页，向 MCP 调用方返回可见统计指标".into()]
+            vec![format!(
+                "向 MCP 调用方返回当前{}页面可见的统计指标",
+                profile.platform_name
+            )]
         }
         PlatformToolKind::WorkSync => vec![
             "通过指定 Adapter 向外部平台发起作品与指标同步请求".to_string(),
@@ -803,6 +812,16 @@ fn execute_work_sync(
 }
 
 fn stage_url(profile: &PlatformMcpProfile, kind: content::ContentKind) -> Result<&str, String> {
+    if !profile
+        .content_rules
+        .iter()
+        .any(|rule| rule.kind == kind.as_str())
+    {
+        return Err(format!(
+            "{}未配置该内容形态的投稿入口",
+            profile.platform_name
+        ));
+    }
     if profile.platform_id == "bilibili" {
         match kind {
             content::ContentKind::Article | content::ContentKind::ImageArticle => {
@@ -967,16 +986,26 @@ fn execute_media_stage(
 }
 
 fn validate_draft_button(profile: &PlatformMcpProfile, args: &Value) -> Result<(), McpFieldError> {
-    if profile.platform_id == "bilibili"
-        && args["mode"] == "draft"
+    if args["mode"] == "draft"
         && !matches!(
             args["buttonLabel"].as_str(),
-            Some("存草稿" | "保存草稿" | "存为草稿" | "保存到草稿箱")
+            Some(
+                "存草稿"
+                    | "保存草稿"
+                    | "存为草稿"
+                    | "保存到草稿箱"
+                    | "保存为草稿"
+                    | "Save draft"
+                    | "Save as draft"
+            )
         )
     {
         return Err(McpFieldError {
             path: "buttonLabel".into(),
-            message: "B 站草稿模式只允许明确的保存草稿按钮，其他操作请人工核对".into(),
+            message: format!(
+                "{}草稿模式只允许明确的保存草稿按钮，其他操作请人工核对",
+                profile.platform_name
+            ),
         });
     }
     Ok(())

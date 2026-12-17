@@ -51,6 +51,18 @@ export const DEFAULT_CREATOR_CENTERS: CreatorCenterLink[] = [
     url: "https://mp.csdn.net/",
     updatedAt: "",
   },
+  {
+    platformId: "weibo",
+    platformName: "微博",
+    url: "https://weibo.com/",
+    updatedAt: "",
+  },
+  {
+    platformId: "youtube",
+    platformName: "YouTube",
+    url: "https://studio.youtube.com/",
+    updatedAt: "",
+  },
 ];
 
 interface CreatorCenterState {

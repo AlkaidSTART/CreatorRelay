@@ -113,3 +113,24 @@ Adapter 同步输出必须把平台特有字段放入对象型 `rawFields`；Cor
 | `bilibili_visible_works` | `{}` | 在稿件页从前 250 条可见文字链接中提取最多 50 个不同 BV 号及链接文本。仅作人工核对，不写入同步库。 |
 
 `bilibili_media_stage` 根据内容类型选择视频或专栏投稿页。动态图文保留人工交接。选择文件后需检查上传进度、分区、封面、标签和正文。遇到错误时先核对页面，避免重复上传。草稿及发布分别通过 `bilibili_publish_submit` 确认，发布还需 `confirmFinalPublish=true`。点击回执不代表平台已接收或审核通过。真实发布链路待验证。
+
+## 十个平台的实时读取工具
+
+在桌面端调用 `creator_browser_open`，例如传入 `{"platformId":"douyin"}`。在隔离窗口登录后打开概览页，调用 `douyin_creator_overview`，再切换到作品管理页调用 `douyin_visible_works`。两个工具参数均为 `{}`，每次调用都需确认。切换平台时把工具名前缀替换为对应的平台 ID。
+
+| 平台 ID | 概览字段示例 | 可识别的作品链接与返回标识 |
+|---|---|---|
+| bilibili | 播放、弹幕、投币 | 视频 bvid |
+| douyin | 播放、点赞、分享 | 视频或图文 itemId |
+| kuaishou | 播放、评论、粉丝 | 短视频 photoId |
+| xiaohongshu | 观看、曝光、收藏 | 笔记 noteId |
+| youtube | 观看次数、订阅人数 | 视频、Shorts、直播或 Studio 编辑链接 videoId |
+| wechat | 阅读人数、阅读次数、分享次数 | /s/ 短链 articleSlug，不能用作后台 msgId |
+| weibo | 阅读、转发、评论 | 网页短码 shortCode 或移动版详情 statusId |
+| zhihu | 赞同、感谢、收藏 | 专栏 articleId 或回答 answerId |
+| juejin | 阅读、点赞、评论 | 文章 articleId |
+| csdn | 阅读、点赞、评论 | 博客 articleId |
+
+只解析当前页面明确的整数值，重复、缩写和缺失字段留空。链接取自当前文档前 250 条可见文字链接，按标识去重，最多返回 50 条。链接不保留原查询参数，YouTube 视频地址由视频 ID 重建。依赖临时参数的链接可能无法再次打开。页面数据不写入同步库，空列表不能说明账号没有作品。使用已有的 `*_work_list` 查询本地同步记录。
+
+数据库升级至 v10 时补入微博和 YouTube Studio，保留已有配置。若 YouTube Studio 跳转到 Google 登录页，只返回登录提示。投稿暂存使用平台已配置的内容形态，保存草稿只接受明确的草稿按钮。真实账号的识别准确性和发布能力需逐平台验证。

@@ -15,6 +15,7 @@ mod douyin_mcp;
 mod execute;
 mod juejin_mcp;
 mod kuaishou_mcp;
+mod live;
 mod publishing;
 mod wechat_mcp;
 mod weibo_mcp;
@@ -214,6 +215,26 @@ fn extend_platform_profile(profile: &mut PlatformMcpProfile) {
     let platform_id = profile.platform_id.clone();
     let platform_name = profile.platform_name.clone();
     let native_label = native_field.clone();
+    profile.tools.extend([
+        PlatformToolSpec {
+            name: format!("{platform_id}_creator_overview"),
+            title: format!("读取{platform_name}创作概览"),
+            description: "从当前创作中心页面读取可见统计，无法确定的值留空，不写入同步库。".into(),
+            permission: ToolPermission::ExternalAction,
+            kind: PlatformToolKind::CreatorOverview,
+            input_schema: object_schema(json!({}), vec![]),
+        },
+        PlatformToolSpec {
+            name: format!("{platform_id}_visible_works"),
+            title: format!("回读{platform_name}页面作品"),
+            description:
+                "提取当前页面最多 50 条带标题的作品链接，仅作人工核对，不证明发布成功或作品归属。"
+                    .into(),
+            permission: ToolPermission::ExternalAction,
+            kind: PlatformToolKind::VisibleWorks,
+            input_schema: object_schema(json!({}), vec![]),
+        },
+    ]);
     profile.tools.extend(vec![
         PlatformToolSpec {
             name: format!("{platform_id}_work_get"),

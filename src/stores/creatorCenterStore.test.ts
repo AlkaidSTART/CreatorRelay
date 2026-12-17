@@ -12,6 +12,8 @@ describe("creator center links", () => {
       "bilibili",
       "juejin",
       "csdn",
+      "weibo",
+      "youtube",
     ]);
     expect(DEFAULT_CREATOR_CENTERS.find((item) => item.platformId === "wechat")?.url).toContain(
       "lang=zh_CN",

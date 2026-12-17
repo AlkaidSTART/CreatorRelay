@@ -59,18 +59,6 @@ pub(super) fn profile() -> PlatformMcpProfile {
             ),
         ],
         tools: vec![
-            PlatformToolSpec{
-              name:"bilibili_visible_works".into(), title:"回读 B 站页面视频链接".into(),
-              description:"从当前创作中心页面提取带标题的可见视频链接和 BV 号，最多 50 条。不能据此推断投稿成功或作品归属。".into(),
-              kind:PlatformToolKind::VisibleWorks, permission:ToolPermission::ExternalAction,
-              input_schema:object_schema(json!({}),vec![]),
-            },
-            PlatformToolSpec{
-              name:"bilibili_creator_overview".into(), title:"读取 B 站创作中心概览".into(),
-              description:"从隔离浏览器已登录的创作中心首页提取可见指标，缺失值保留为空，不写入本地同步数据。".into(),
-              kind:PlatformToolKind::CreatorOverview, permission:ToolPermission::ExternalAction,
-              input_schema:object_schema(json!({}),vec![]),
-            },
             account_tool("bilibili", "读取 Bilibili 账号", "读取 Core 中 Bilibili 账号的脱敏状态与能力；不返回 Cookie 或会话。"),
             work_list_tool(
                 "bilibili",
@@ -128,82 +116,4 @@ pub(super) fn profile() -> PlatformMcpProfile {
             "Bilibili 当前没有已核实的官方视频发布 API；bilibili_mcp 不调用创作者中心内部接口。",
         ),
     }
-}
-
-pub(super) fn overview(page: crate::browser_bridge::BrowserPageSnapshot) -> Result<Value, String> {
-    if page.page_status == "login_required"
-        || !url::Url::parse(&page.url).is_ok_and(|url| {
-            url.origin().ascii_serialization() == "https://member.bilibili.com"
-                && url.path().trim_end_matches('/') == "/platform/home"
-        })
-    {
-        return Err("请先在隔离浏览器登录并打开 B 站创作中心首页".into());
-    }
-    Ok(
-        json!({"platformId":"bilibili","source":"visibleText","capturedAt":page.captured_at,"metrics":metrics(&page.text)?}),
-    )
-}
-
-fn metrics(text: &str) -> Result<Value, String> {
-    let tokens: Vec<_> = text
-        .split(|c: char| c.is_whitespace() || c == '：' || c == ':')
-        .filter(|s| !s.is_empty())
-        .collect();
-    let mut data = json!({});
-    for (label, key) in [
-        ("播放量", "views"),
-        ("评论", "comments"),
-        ("弹幕", "danmaku"),
-        ("点赞", "likes"),
-        ("分享", "shares"),
-        ("收藏", "favorites"),
-        ("投币", "coins"),
-        ("粉丝总数", "followers"),
-    ] {
-        let mut values = tokens
-            .windows(2)
-            .filter(|w| w[0] == label)
-            .filter_map(|w| w[1].replace(',', "").parse::<u64>().ok());
-        let first = values.next();
-        data[key] = if values.next().is_none() {
-            json!(first)
-        } else {
-            Value::Null
-        };
-    }
-    if data.as_object().unwrap().values().all(Value::is_null) {
-        return Err("未识别到明确的首页指标，请核对页面布局".into());
-    }
-    Ok(data)
-}
-
-#[test]
-fn visible_metrics_preserve_unknowns() {
-    let values = metrics("播放量\n1,234\n评论：0 弹幕 1 点赞 5 点赞 2 分享 1万").unwrap();
-    assert_eq!(values["views"], 1234);
-    assert_eq!(values["comments"], 0);
-    assert!(values["likes"].is_null() && values["shares"].is_null() && values["coins"].is_null());
-    assert!(metrics("加载中").is_err());
-}
-
-pub(super) fn works(page: Value) -> Result<Value, String> {
-    if page["origin"] != "https://member.bilibili.com" {
-        return Err("请在隔离浏览器打开 B 站创作中心稿件页面".into());
-    }
-    let mut seen = std::collections::HashSet::new();
-    let links = page["links"].as_array().ok_or("无法读取页面链接")?;
-    let items:Vec<_>=links.iter().filter_map(|link|{
- let id=link["url"].as_str()?.strip_prefix("https://www.bilibili.com/video/")?.trim_end_matches('/');
- if id.len()!=12 || !id.starts_with("BV") || !id.bytes().all(|b|b.is_ascii_alphanumeric()) || !seen.insert(id){return None}
- Some(json!({"bvid":id,"title":link["title"],"url":format!("https://www.bilibili.com/video/{id}")}))
- }).take(50).collect();
-    Ok(json!({"platformId":"bilibili","source":"visibleLinks","items":items,"complete":false}))
-}
-
-#[test]
-fn works_filter_duplicates_and_foreign_links() {
-    let item = json!({"url":"https://www.bilibili.com/video/BV1234567890/","title":"test"});
-    let page = json!({"origin":"https://member.bilibili.com","links":[item,item,{"url":"https://example.org/video/BV1234567890"}]});
-    assert_eq!(works(page).unwrap()["items"].as_array().unwrap().len(), 1);
-    assert!(works(json!({"origin":"https://passport.bilibili.com"})).is_err());
 }

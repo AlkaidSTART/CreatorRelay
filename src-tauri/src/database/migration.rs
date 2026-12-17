@@ -78,6 +78,7 @@ fn migration_sql(version: i64) -> Result<&'static str, String> {
         6 => Ok(include_str!("migrations/006.sql")),
         7 => Ok(include_str!("migrations/007.sql")),
         8 => Ok(include_str!("migrations/008.sql")),
+        10 => Ok(include_str!("migrations/010.sql")),
         9 => Ok(include_str!("migrations/009.sql")),
         _ => Err(format!("没有定义 schema v{version} 的迁移脚本")),
     }

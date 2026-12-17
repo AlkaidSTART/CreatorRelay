@@ -25,7 +25,7 @@ fn migrates_fresh_database_to_current_schema() {
     let report = migrate(&mut conn).unwrap();
     assert_eq!(report.from_version, 0);
     assert_eq!(report.to_version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(report.applied_versions, vec![1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(report.applied_versions, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert_eq!(current_version(&conn).unwrap(), CURRENT_SCHEMA_VERSION);
     let has_sync_cursor: i64 = conn
         .query_row(
@@ -44,7 +44,7 @@ fn migrates_v1_fixture_without_losing_data() {
     let report = migrate(&mut conn).unwrap();
     assert_eq!(report.from_version, 1);
     assert_eq!(report.to_version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(report.applied_versions, vec![2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(report.applied_versions, vec![2, 3, 4, 5, 6, 7, 8, 9, 10]);
     let workspace: String = conn
         .query_row(
             "SELECT value FROM app_settings WHERE key='workspace_path'",
@@ -92,7 +92,7 @@ fn migrates_v2_fixture_and_preserves_existing_account_data() {
     let report = migrate(&mut conn).unwrap();
     assert_eq!(report.from_version, 2);
     assert_eq!(report.to_version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(report.applied_versions, vec![3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(report.applied_versions, vec![3, 4, 5, 6, 7, 8, 9, 10]);
     let alias: String = conn
         .query_row(
             "SELECT alias FROM platform_accounts WHERE id='account-m3'",
@@ -199,7 +199,7 @@ fn m8_upgrade_from_v6_preserves_content_accounts_tasks_and_metrics() {
 
     let report = migrate_to_version(&mut conn, CURRENT_SCHEMA_VERSION).unwrap();
     assert_eq!(report.from_version, 6);
-    assert_eq!(report.applied_versions, vec![7, 8, 9]);
+    assert_eq!(report.applied_versions, vec![7, 8, 9, 10]);
     let packages = content::list_content_packages(&workspace).unwrap();
     assert_eq!(packages.len(), 4);
     assert_eq!(
@@ -277,4 +277,26 @@ fn failed_migration_rolls_back_and_preserves_database() {
         )
         .unwrap();
     assert_eq!(platform_sessions_exists, 0);
+}
+
+#[test]
+fn v10_adds_missing_centers_without_replacing_custom_urls() {
+    let mut conn = Connection::open_in_memory().unwrap();
+    migrate_to_version(&mut conn, 9).unwrap();
+    let saved =
+        crate::creator_centers::save_url(&conn, "douyin", "https://creator.douyin.com/custom")
+            .unwrap();
+    assert_eq!(migrate(&mut conn).unwrap().applied_versions, vec![10]);
+    assert!(migrate(&mut conn).unwrap().applied_versions.is_empty());
+    let links = crate::creator_centers::list(&conn, None).unwrap();
+    assert!(links.contains(&saved));
+    for profile in crate::mcp::platform_mcp_catalog() {
+        assert_eq!(
+            links
+                .iter()
+                .filter(|l| l.platform_id == profile.platform_id)
+                .count(),
+            1
+        );
+    }
 }

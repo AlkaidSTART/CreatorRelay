@@ -43,6 +43,8 @@ pub(super) fn url_matches_platform_id(
         return true;
     }
     let official_domains: &[&str] = match platform_id {
+        "weibo" => &["weibo.com"],
+        "youtube" => &["studio.youtube.com"],
         "douyin" => &["douyin.com", "iesdouyin.com"],
         "xiaohongshu" => &["xiaohongshu.com", "xiaohongshu.net"],
         "zhihu" => &["zhihu.com"],

@@ -103,10 +103,10 @@ mod tests {
     }
 
     #[test]
-    fn seeds_eight_creator_centers_and_updates_the_requested_url() {
+    fn seeds_ten_creator_centers_and_updates_the_requested_url() {
         let conn = migrated_connection();
         let links = list(&conn, None).unwrap();
-        assert_eq!(links.len(), 8);
+        assert_eq!(links.len(), 10);
         assert_eq!(
             links
                 .iter()
