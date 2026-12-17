@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 202" width="1080" height="202">
+<title>CreatorRelay 创作流程</title>
+<rect width="1080" height="202" rx="22" fill="#f6f2ed"/>
+<g font-family="PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle">
+<g transform="translate(108 0)">
+<circle cy="64" r="36" fill="#fff"/>
+<path transform="translate(-18 46) scale(1.5)" d="M6 2h8l5 5v15H5V2h1 M14 2v6h5 M9 12h6 M9 16h4" stroke="#b84b32" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+<text y="137" font-size="23" font-weight="bold" fill="#302621">本地主稿</text>
+<text y="168" font-size="18" fill="#72645c">正文与素材</text>
+</g>
+<path d="M168 64h96m-8-7 8 7-8 7" fill="none" stroke="#cba894" stroke-width="2"/>
+<g transform="translate(324 0)">
+<circle cy="64" r="36" fill="#fff"/>
+<path transform="translate(-18 46) scale(1.5)" d="M2 12l10-6 10 6-10 6z M2 16l10 6 10-6 M2 8l10-6 10 6" stroke="#b84b32" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+<text y="137" font-size="23" font-weight="bold" fill="#302621">独立平台稿</text>
+<text y="168" font-size="18" fill="#72645c">保留各版手改</text>
+</g>
+<path d="M384 64h96m-8-7 8 7-8 7" fill="none" stroke="#cba894" stroke-width="2"/>
+<g transform="translate(540 0)">
+<circle cy="64" r="36" fill="#fff"/>
+<path transform="translate(-18 46) scale(1.5)" d="M8 4H4v18h16V4h-4 M8 2h8v5H8z M8 14l3 3 5-6" stroke="#b84b32" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+<text y="137" font-size="23" font-weight="bold" fill="#302621">任务快照</text>
+<text y="168" font-size="18" fill="#72645c">锁定版本与账号</text>
+</g>
+<path d="M600 64h96m-8-7 8 7-8 7" fill="none" stroke="#cba894" stroke-width="2"/>
+<g transform="translate(756 0)">
+<circle cy="64" r="36" fill="#b84b32"/>
+<path transform="translate(-18 46) scale(1.5)" d="M2 10L22 2l-8 20-4-8z M10 14L22 2" stroke="white" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+<text y="137" font-size="23" font-weight="bold" fill="#302621">人工发布</text>
+<text y="168" font-size="18" fill="#72645c">逐项预览确认</text>
+</g>
+<path d="M816 64h96m-8-7 8 7-8 7" fill="none" stroke="#cba894" stroke-width="2"/>
+<g transform="translate(972 0)">
+<circle cy="64" r="36" fill="#fff"/>
+<path transform="translate(-18 46) scale(1.5)" d="M17 4a10 10 0 1 0 5 8 M8 11l4 4L22 4" stroke="#b84b32" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+<text y="137" font-size="23" font-weight="bold" fill="#302621">结果核对</text>
+<text y="168" font-size="18" fill="#72645c">查看平台回执</text>
+</g>
+</g></svg>
