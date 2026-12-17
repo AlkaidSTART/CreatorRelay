@@ -10,6 +10,12 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-17 · 十个平台的 MCP 读取
+
+- 实现状态 partial。其余九个平台新增概览与作品链接工具，共用[平台解析规则](../src-tauri/src/mcp/platform_mcp/live.rs)。[数据库 v10](../src-tauri/src/database/migrations/010.sql) 和前端补齐微博与 YouTube，统一投稿形态和草稿按钮检查。见[操作说明](../docs/ecosystem-expansion.md)。
+- 工具、授权、解析样例和十平台导航通过。[验证记录](verification/M8-verification-2026-12-17.md)保留 M6 周趋势测试失败与登录后验证缺口。M8 未验收，报告未创建。
+- 下一步逐平台核对授权账号的概览和稿件页面，再验证真实暂存与提交。
+
 ### 2026-12-17 · 浏览器操作与 B 站适配
 
 - 实现状态 partial。新增[截图、等待、滚动和链接读取](../src-tauri/src/browser_bridge/actions.rs)，修复文件节点跨 CDP 连接复用，增加 [B 站首页指标与视频链接回读](../src-tauri/src/mcp/platform_mcp/bilibili_mcp.rs)、分形态投稿入口和草稿按钮限制。见[操作示例](../docs/ecosystem-expansion.md)。

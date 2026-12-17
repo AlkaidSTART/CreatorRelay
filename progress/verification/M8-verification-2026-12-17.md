@@ -34,3 +34,21 @@ M6 前置阻塞仍存在。后续在授权测试账号上验证暂存、确认�
 | 浏览器操作与确认 | pass | isolated_chrome_fixture、browser_actions_and_live_bilibili_reads_require_confirmation |
 | B 站读取与发布 | partial | visible_metrics_preserve_unknowns、works_filter_duplicates_and_foreign_links、bilibili_stage_routes_and_draft_guard。真实登录、投稿页控件、上传、提交及回读未验证 |
 | 其他平台及完整验收 | not verified | 未启用真实平台导航测试，未进行人工平台操作，M6 仍阻塞 |
+
+## 第三批 · 其余九个平台
+
+基线 `7e4aa27`，实现 HEAD `d2283be`。通过 `git show --stat -1` 核对 17 个文件，不计前两批变更。以下 Rust 命令在 src-tauri 下执行，前端命令从仓库根目录执行。
+
+- `cargo fmt && cargo test --lib --test m8_browser_bridge --test m7_mcp --test m8_ecosystem --test browser_fixture` 111 通过，隔离 Chrome 用例默认忽略。
+- `pnpm typecheck && pnpm test` 类型检查通过，12 个文件 48 项通过。
+- `CREATORRELAY_LIVE_BROWSER_TEST=1 cargo test --test m8_browser_bridge live_creator_browser_opens_all_ten_platform_urls_through_mcp -- --nocapture` 首轮 YouTube 跳转未获准域名，旧用例只记录错误。改为断言失败列表为空并对 Google 登录只返回状态，复跑两次均 10/10。macOS 临时隔离 Chrome，无真实账号登录。末轮抖音、快手、掘金、CSDN 返回页面可见，小红书、知乎、公众号、B 站、微博、YouTube 提示登录。CSDN 另一次返回登录提示，页面可见不证明账号已登录。
+- `cargo fmt --check && cargo test --lib isolated_chrome_fixture -- --ignored && cargo test` 格式与隔离 Chrome 表单测试通过，全量测试在 M6 失败。再执行 `cargo test --no-fail-fast`，124 通过、1 失败、1 默认忽略。失败位于 tests/m6_operations.rs:741，周趋势要求至少两个点。固定 11 月 17、23、24 日样本在 12 月 17 日的滚动 30 天范围内仅余同一周。用 `git diff 7e4aa27 -- ../tests/m6_operations.rs operations/analytics.rs` 确认两个文件均无变动。该项需单独修正测试时钟或样本。
+- `git diff --check` 通过。
+
+| 范围 | 结果 | 证据 |
+|---|---|---|
+| 十个平台概览与作品工具发现、授权 | pass | browser_actions_and_all_platform_reads_require_confirmation |
+| 迁移及保留自定义链接 | pass | v10_adds_missing_centers_without_replacing_custom_urls |
+| 页面指标和链接规则 | pass（样例） | all_platforms_extract_only_scoped_metrics_and_links、ambiguous_or_missing_values_stay_unknown |
+| 真实平台导航 | pass | 上述隔离 Chrome 复跑 |
+| 登录后数据、上传、发布及回读 | not verified | 未登录、未上传、未提交，M6 仍阻塞，未重新验收 |
