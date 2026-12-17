@@ -11,6 +11,7 @@ import { AuthModal } from "./components/AuthModal";
 import { ManualPromptModal } from "./components/ManualPromptModal";
 import { DeleteAccountModal } from "./components/DeleteAccountModal";
 import { usePlatformAccounts } from "./hooks/usePlatformAccounts";
+
 export function PlatformsPage() {
   const {
     catalog,

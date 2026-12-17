@@ -18,7 +18,9 @@ import { formatRelativeTime } from "../../../../utils/format";
 import { getPlatformVisual } from "../../../../utils/platformStyle";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
+
 type Props = ReturnType<typeof useClassicStudio>["documentDrawer"];
+
 export function DocumentDrawer({
   navigate,
   selectedRevisionId,

@@ -11,7 +11,8 @@ import {
   type DeleteState,
   errorMessage,
   usableAuthMethod,
-} from ".././model";
+} from "../model";
+
 export function usePlatformAccounts() {
   const showToast = useUiStore((state) => state.showToast);
   const catalog = usePlatformStore((state) => state.catalog);

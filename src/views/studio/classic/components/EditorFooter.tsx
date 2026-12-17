@@ -1,7 +1,9 @@
 import { AlignLeft } from "../../../../components/Icons";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
+
 type Props = ReturnType<typeof useClassicStudio>["editorFooter"];
+
 export function EditorFooter({ isMissingWorkspace, chars, readingMinutes }: Props) {
   return (
     <footer className="flex h-8 shrink-0 items-center justify-between border-t border-line bg-surface-soft px-5 text-[11px] text-ink-muted">

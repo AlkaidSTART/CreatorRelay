@@ -7,9 +7,11 @@ import {
   AUTH_METHOD_LABEL,
   formatCheckedAt,
   capabilitySummary,
-} from ".././model";
+} from "../model";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
+
 type Props = ReturnType<typeof usePlatformAccounts>["accountList"];
+
 export function AccountList({
   catalog,
   accounts,

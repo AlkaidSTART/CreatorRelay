@@ -3,7 +3,9 @@ import { PlatformLogo } from "../../../../features/platform/PlatformLogo";
 import { getPlatformVisual } from "../../../../utils/platformStyle";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
+
 type Props = ReturnType<typeof useClassicStudio>["platformStrip"];
+
 export function PlatformStrip({
   navigate,
   platformAccounts,

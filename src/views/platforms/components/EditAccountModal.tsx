@@ -2,7 +2,9 @@ import { Button } from "../../../components/Button";
 import { TextInput } from "../../../components/TextInput";
 import { ModalShell, CloseButton } from "../../../components/ModalShell";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
+
 type Props = ReturnType<typeof usePlatformAccounts>["editAccountModal"];
+
 export function EditAccountModal({ editState, setEditState, busyAccountId, handleUpdate }: Props) {
   return (
     editState && (

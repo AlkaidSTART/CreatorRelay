@@ -3,7 +3,9 @@ import { Select } from "../../../components/Select";
 import { TextInput } from "../../../components/TextInput";
 import { ModalShell, CloseButton } from "../../../components/ModalShell";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
+
 type Props = ReturnType<typeof usePlatformAccounts>["addAccountModal"];
+
 export function AddAccountModal({
   catalog,
   addPlatformId,

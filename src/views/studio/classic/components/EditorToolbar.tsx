@@ -15,7 +15,9 @@ import {
 import { formatRelativeTime } from "../../../../utils/format";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
+
 type Props = ReturnType<typeof useClassicStudio>["editorToolbar"];
+
 export function EditorToolbar({
   navigate,
   searchBoxRef,

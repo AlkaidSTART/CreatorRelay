@@ -3,9 +3,11 @@ import { MoreHorizontal } from "../../../components/Icons";
 import { PlatformLogo } from "../../../features/platform/PlatformLogo";
 import { StatusText } from "../../../components/StatusText";
 import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "../../../utils/operations";
-import { STATUS_TONE, formatTime, isUncertain } from ".././model";
+import { STATUS_TONE, formatTime, isUncertain } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
+
 type Props = ReturnType<typeof usePublishing>["publishTaskList"];
+
 export function PublishTaskList({
   navigate,
   showToast,

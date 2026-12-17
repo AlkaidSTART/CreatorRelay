@@ -8,6 +8,7 @@ import { ManualCompleteModal } from "./components/ManualCompleteModal";
 import { ResolveTaskModal } from "./components/ResolveTaskModal";
 import { ScheduleModal } from "./components/ScheduleModal";
 import { usePublishing } from "./hooks/usePublishing";
+
 export function PublishingPage() {
   const {
     navigate,

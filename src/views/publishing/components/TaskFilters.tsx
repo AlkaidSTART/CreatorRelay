@@ -1,7 +1,9 @@
 import { Button } from "../../../components/Button";
-import { filterOptions } from ".././model";
+import { filterOptions } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
+
 type Props = ReturnType<typeof usePublishing>["taskFilters"];
+
 export function TaskFilters({ tasks, filter, setFilter }: Props) {
   return (
     <div className="flex flex-wrap gap-2" role="tablist" aria-label="任务状态筛选">

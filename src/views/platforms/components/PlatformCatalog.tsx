@@ -1,7 +1,9 @@
 import { Button } from "../../../components/Button";
 import { PlatformLogo } from "../../../features/platform/PlatformLogo";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
+
 type Props = ReturnType<typeof usePlatformAccounts>["platformCatalog"];
+
 export function PlatformCatalog({ setAddPlatformId, setAddAlias, visibleCatalog }: Props) {
   return (
     <section className="space-y-3">

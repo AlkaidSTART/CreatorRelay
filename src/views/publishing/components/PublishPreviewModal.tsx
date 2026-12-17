@@ -2,7 +2,9 @@ import { Button } from "../../../components/Button";
 import { X } from "../../../components/Icons";
 import { contentKindText } from "../../../utils/operations";
 import type { usePublishing } from "../hooks/usePublishing";
+
 type Props = ReturnType<typeof usePublishing>["publishPreviewModal"];
+
 export function PublishPreviewModal({
   showToast,
   preview,

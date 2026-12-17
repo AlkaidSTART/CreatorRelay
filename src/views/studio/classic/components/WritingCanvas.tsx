@@ -6,7 +6,9 @@ import {
 } from "../../components/StudioWorkspaceEmpty";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
+
 type Props = ReturnType<typeof useClassicStudio>["writingCanvas"];
+
 export function WritingCanvas({
   textareaRef,
   showFrontmatter,

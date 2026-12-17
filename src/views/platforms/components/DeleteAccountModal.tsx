@@ -1,7 +1,9 @@
 import { Button } from "../../../components/Button";
 import { ModalShell, CloseButton } from "../../../components/ModalShell";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
+
 type Props = ReturnType<typeof usePlatformAccounts>["deleteAccountModal"];
+
 export function DeleteAccountModal({
   deleteState,
   setDeleteState,

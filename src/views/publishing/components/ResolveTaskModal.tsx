@@ -1,7 +1,9 @@
 import { Button } from "../../../components/Button";
 import { TextInput } from "../../../components/TextInput";
 import type { usePublishing } from "../hooks/usePublishing";
+
 type Props = ReturnType<typeof usePublishing>["resolveTaskModal"];
+
 export function ResolveTaskModal({
   resolveTask,
   setResolveTask,

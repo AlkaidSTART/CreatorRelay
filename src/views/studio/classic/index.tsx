@@ -5,6 +5,7 @@ import { EditorFooter } from "./components/EditorFooter";
 import { DocumentDrawer } from "./components/DocumentDrawer";
 import "./StudioPage.css";
 import { useClassicStudio } from "./hooks/useClassicStudio";
+
 export function StudioPage() {
   const {
     saveState,
