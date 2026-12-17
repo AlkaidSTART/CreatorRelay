@@ -1,4 +1,5 @@
-use crate::*;
+use crate::ai;
+use crate::app::AppState;
 use tauri::State;
 
 #[tauri::command]

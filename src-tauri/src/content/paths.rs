@@ -1,11 +1,7 @@
 use super::*;
+pub(super) use crate::shared::fs::atomic_write_bytes as atomic_write;
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    io::Write,
-    path::{Path, PathBuf},
-};
-use tempfile::NamedTempFile;
+use std::path::{Path, PathBuf};
 
 pub(super) fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -61,16 +57,6 @@ pub(super) fn draft_directory(workspace: &Path, draft_id: &str) -> Result<PathBu
         }
     }
     Ok(candidate)
-}
-
-pub(super) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let parent = path.parent().ok_or("目标文件没有父目录")?;
-    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let mut temp = NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-    temp.write_all(bytes).map_err(|e| e.to_string())?;
-    temp.as_file().sync_all().map_err(|e| e.to_string())?;
-    temp.persist(path).map_err(|e| e.error.to_string())?;
-    Ok(())
 }
 
 pub(super) fn normalized_title(value: &str) -> Result<String, String> {

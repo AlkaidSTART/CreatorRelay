@@ -1,7 +1,6 @@
 use chrono::{DateTime, Datelike, Duration, Utc};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     fs,
@@ -11,11 +10,8 @@ use uuid::Uuid;
 
 use crate::{
     content::{self, ContentAsset, ContentKind},
-    ecosystem, platforms,
-    plugins::{
-        self, CapabilityLevel, PluginRuntime, PublishInput, PublishMediaRef,
-        PublishValidationResult, validate_publish_payload,
-    },
+    platforms,
+    plugins::{self, CapabilityLevel, PluginRuntime, PublishValidationResult},
 };
 
 mod analytics;

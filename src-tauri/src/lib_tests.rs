@@ -1,4 +1,21 @@
-use super::*;
+use crate::database;
+use crate::shared::fs::atomic_write;
+use crate::workspace::assets::{list_document_assets, validate_asset_references};
+use crate::workspace::documents::{
+    body_for_word_count, digest, document_from_file, document_matches_query, ensure_base_hash,
+    parse_frontmatter,
+};
+use crate::workspace::history::{
+    commit_document_content, current_head, ensure_document_history, list_document_revisions,
+    open_history_repository, tree_blob_id,
+};
+use crate::workspace::index::{normalize_legacy_paths, sync_index};
+use crate::workspace::paths::{resolve_document, resolve_workspace_asset};
+use crate::workspace::settings::{active_workspace, set_workspace, setup_workspace};
+use chrono::Utc;
+use rusqlite::{Connection, params};
+use std::fs;
+use std::path::PathBuf;
 
 fn test_db() -> Connection {
     let mut connection = Connection::open_in_memory().unwrap();

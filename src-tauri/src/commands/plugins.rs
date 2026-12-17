@@ -1,5 +1,9 @@
-use crate::*;
+use crate::app::{AppState, log_command_outcome};
+use crate::workspace::settings::active_workspace;
+use crate::{logging, plugins};
+use std::fs;
 use tauri::State;
+use uuid::Uuid;
 
 #[tauri::command]
 pub(crate) fn validate_adapter_manifest(manifest_json: String) -> plugins::ManifestValidation {

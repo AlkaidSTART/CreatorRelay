@@ -1,4 +1,6 @@
-use crate::*;
+use crate::app::{AppState, log_command_outcome};
+use crate::operations;
+use crate::workspace::settings::active_workspace;
 use tauri::State;
 
 #[tauri::command]
@@ -187,85 +189,6 @@ pub(crate) fn run_due_publish_tasks(
 }
 
 #[tauri::command]
-pub(crate) fn sync_platform_works(
-    input: operations::SyncPlatformWorksInput,
-    state: State<'_, AppState>,
-) -> Result<operations::SyncRunResult, String> {
-    let mut conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    let result = operations::sync_platform_works(&mut conn, &state.plugin_runtime, &input);
-    log_command_outcome(
-        &state,
-        "operations.sync",
-        &format!("account={} adapter={}", input.account_id, input.adapter_id),
-        &result,
-    );
-    result
-}
-
-#[tauri::command]
-pub(crate) fn list_external_works(
-    filter: Option<operations::ExternalWorkFilter>,
-    state: State<'_, AppState>,
-) -> Result<Vec<operations::ExternalWork>, String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    operations::list_external_works(&conn, &filter.unwrap_or_default())
-}
-
-#[tauri::command]
-pub(crate) fn get_external_work_detail(
-    work_id: String,
-    state: State<'_, AppState>,
-) -> Result<operations::ExternalWork, String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    operations::external_work(&conn, &work_id)
-}
-
-#[tauri::command]
-pub(crate) fn get_analytics_trend(
-    query: operations::AnalyticsQuery,
-    state: State<'_, AppState>,
-) -> Result<operations::AnalyticsResult, String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    operations::analytics_trend(&conn, &query)
-}
-
-#[tauri::command]
-pub(crate) fn get_operations_dashboard(
-    filter: Option<operations::DashboardFilter>,
-    state: State<'_, AppState>,
-) -> Result<operations::OperationsDashboard, String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    operations::operations_dashboard(&conn, &filter.unwrap_or_default())
-}
-
-#[tauri::command]
-pub(crate) fn list_sync_runs(
-    limit: Option<usize>,
-    state: State<'_, AppState>,
-) -> Result<Vec<operations::SyncRunResult>, String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    operations::list_sync_runs(&conn, limit.unwrap_or(20).min(200))
-}
-
-#[tauri::command]
 pub(crate) fn list_publish_task_events(
     task_id: String,
     state: State<'_, AppState>,
@@ -275,36 +198,4 @@ pub(crate) fn list_publish_task_events(
         .lock()
         .map_err(|_| "数据库状态不可用".to_string())?;
     operations::list_publish_task_events(&conn, &task_id)
-}
-
-#[tauri::command]
-pub(crate) fn get_runtime_diagnostics(
-    state: State<'_, AppState>,
-) -> Result<diagnostics::RuntimeDiagnostics, String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    let workspace = active_workspace(&conn)?;
-    diagnostics::collect(
-        &conn,
-        &state.data_dir,
-        &state.database_path,
-        &state.log_path,
-        workspace,
-        state.started_at.elapsed(),
-    )
-}
-
-#[tauri::command]
-pub(crate) fn run_diagnostic_probe(
-    probe: String,
-    request_context: Option<String>,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    let conn = state
-        .db
-        .lock()
-        .map_err(|_| "数据库状态不可用".to_string())?;
-    diagnostics::run_probe(&conn, &state.log_path, &probe, request_context.as_deref())
 }

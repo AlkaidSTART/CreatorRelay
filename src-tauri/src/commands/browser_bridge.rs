@@ -1,4 +1,5 @@
-use crate::*;
+use crate::app::AppState;
+use crate::browser_bridge;
 use tauri::State;
 
 #[tauri::command]
