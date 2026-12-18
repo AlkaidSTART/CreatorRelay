@@ -6,7 +6,7 @@ import {
   ChevronRight,
   History,
   MoreHorizontal,
-  PanelLeftOpen,
+  Search,
   RefreshCw,
   Send,
   Sparkles,
@@ -30,7 +30,7 @@ export function StudioToolbar({
   derivePackage,
   viewMode,
   setViewMode,
-  docListOpen,
+
   setDocListOpen,
   rightTab,
   moreMenuOpen,
@@ -42,17 +42,15 @@ export function StudioToolbar({
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
       <div className="flex min-w-0 items-center gap-3">
-        {!docListOpen && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setDocListOpen(true)}
-            title="展开主稿列表 (⌘K)"
-          >
-            <PanelLeftOpen size={13} />
-            <span className="hidden sm:inline">主稿 ({packages.length})</span>
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setDocListOpen(true)}
+          title="打开主稿列表 (⌘K)"
+        >
+          <Search size={13} />
+          <span className="hidden sm:inline">主稿 ({packages.length})</span>
+        </Button>
 
         {editor && (
           <span className="text-xs font-medium text-ink-secondary">

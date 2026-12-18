@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
 import { X } from "../../../components/Icons";
 import { AiAssistantPanel } from "./AiAssistantPanel";
 import { ContentChecksPanel } from "./ContentChecksPanel";
@@ -9,7 +10,7 @@ type Props = ReturnType<typeof useContentStudio>["studioInspector"];
 export function StudioInspector({ rightTab, setRightTab }: Props) {
   return (
     rightTab && (
-      <aside className="flex w-[320px] shrink-0 flex-col border-l border-line bg-surface-soft xl:w-[348px]">
+      <WorkspaceDialog label="主稿工具" onDismiss={() => setRightTab(null)}>
         <div className="flex h-12 shrink-0 items-center justify-between border-b border-line bg-surface px-3">
           <span className="text-sm font-medium text-ink">
             {rightTab === "drafts"
@@ -35,7 +36,7 @@ export function StudioInspector({ rightTab, setRightTab }: Props) {
           {rightTab === "ai" && <AiAssistantPanel />}
           {rightTab === "checks" && <ContentChecksPanel />}
         </div>
-      </aside>
+      </WorkspaceDialog>
     )
   );
 }

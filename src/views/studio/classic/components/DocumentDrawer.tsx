@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "../../../../components/WorkspaceDialog";
 import { isTauri } from "@tauri-apps/api/core";
 import {
   ArrowRight,
@@ -49,7 +50,7 @@ export function DocumentDrawer({
 }: Props) {
   return (
     rightPanel !== "none" && (
-      <aside className="flex h-full w-[296px] shrink-0 flex-col border-l border-line bg-canvas">
+      <WorkspaceDialog label="文章信息与版本历史" onDismiss={() => setRightPanel("none")}>
         <div className="flex h-12 items-center justify-between border-b border-line px-4">
           <div className="flex items-center gap-1 rounded-xl bg-hover p-0.5">
             <button
@@ -407,7 +408,7 @@ export function DocumentDrawer({
             </div>
           </div>
         )}
-      </aside>
+      </WorkspaceDialog>
     )
   );
 }

@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
 import { useMemo } from "react";
 import type { AiProvider } from "../../../types/ai";
 import type { ContentPackageSummary } from "../../../types/content";
@@ -92,10 +93,7 @@ export function AssistantInspectorDrawer({
   );
 
   return (
-    <aside
-      className="flex h-full w-[336px] shrink-0 flex-col border-l border-line bg-surface-soft"
-      aria-label="运行环境与审计面板"
-    >
+    <WorkspaceDialog label="运行环境与审计面板" onDismiss={onClose}>
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line bg-surface px-3">
         <div className="flex h-full items-center gap-3">
           {(
@@ -441,6 +439,6 @@ export function AssistantInspectorDrawer({
           </div>
         )}
       </div>
-    </aside>
+    </WorkspaceDialog>
   );
 }

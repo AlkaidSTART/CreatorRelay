@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
-import { MoreHorizontal, PanelLeftOpen } from "../../components/Icons";
+import { MoreHorizontal, Search } from "../../components/Icons";
 import { StatusText } from "../../components/StatusText";
 import { AssistantComposer, type ComposerMode } from "./components/AssistantComposer";
 import { AssistantInspectorDrawer, type InspectorTab } from "./components/AssistantInspectorDrawer";
@@ -22,7 +22,7 @@ export function AssistantPage() {
 
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<ComposerMode>("mcp");
-  const [threadRailOpen, setThreadRailOpen] = useState(true);
+  const [threadRailOpen, setThreadRailOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [providerId, setProviderId] = useState("");
@@ -116,11 +116,20 @@ export function AssistantPage() {
             status={mcp.status}
             toolCount={mcp.tools.length}
             busyAction={mcp.busyAction}
-            onCreateThread={() => void mcp.createThread()}
-            onSelectThread={(threadId) => void mcp.selectThread(threadId)}
+            onCreateThread={() => {
+              setThreadRailOpen(false);
+              void mcp.createThread();
+            }}
+            onSelectThread={(threadId) => {
+              setThreadRailOpen(false);
+              void mcp.selectThread(threadId);
+            }}
             onDeleteThread={(threadId) => void mcp.deleteThread(threadId)}
             onCollapse={() => setThreadRailOpen(false)}
-            onOpenHostInspector={() => setInspectorTab("mcp")}
+            onOpenHostInspector={() => {
+              setThreadRailOpen(false);
+              setInspectorTab("mcp");
+            }}
             onHealthCheck={() => void mcp.healthCheck()}
           />
         )}
@@ -129,17 +138,15 @@ export function AssistantPage() {
           {/* Single-row Toolbar with Consolidated Menu */}
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
             <div className="flex min-w-0 items-center gap-3">
-              {!threadRailOpen && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setThreadRailOpen(true)}
-                  title="展开任务会话列表"
-                >
-                  <PanelLeftOpen size={13} />
-                  <span className="hidden sm:inline">会话</span>
-                </Button>
-              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setThreadRailOpen(true)}
+                title="打开会话列表"
+              >
+                <Search size={13} />
+                <span className="hidden sm:inline">会话</span>
+              </Button>
               <h1 className="truncate text-sm font-medium text-ink">
                 {mcp.activeThread?.thread.title ?? "AI 助手"}
               </h1>

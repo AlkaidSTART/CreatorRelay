@@ -10,7 +10,6 @@ export type StudioRightPanel = "none" | "info" | "history";
 export interface UiStore {
   theme: ThemeId;
   sidebarOpen: boolean;
-  docListOpen: boolean;
   showDemoBanner: boolean;
   isCreating: boolean;
   newTitle: string;
@@ -22,8 +21,6 @@ export interface UiStore {
   setTheme: (theme: ThemeId) => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
-  setDocListOpen: (open: boolean) => void;
-  toggleDocList: () => void;
   setShowDemoBanner: (show: boolean) => void;
   setIsCreating: (open: boolean) => void;
   setNewTitle: (title: string) => void;
@@ -42,7 +39,6 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 const createUiStoreState: StateCreator<UiStore> = (set) => ({
   theme: getInitialTheme(),
   sidebarOpen: true,
-  docListOpen: true,
   showDemoBanner: false,
   isCreating: false,
   newTitle: "",
@@ -57,8 +53,6 @@ const createUiStoreState: StateCreator<UiStore> = (set) => ({
   },
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  setDocListOpen: (docListOpen) => set({ docListOpen }),
-  toggleDocList: () => set((state) => ({ docListOpen: !state.docListOpen })),
   setShowDemoBanner: (showDemoBanner) => set({ showDemoBanner }),
   setIsCreating: (isCreating) => set({ isCreating }),
   setNewTitle: (newTitle) => set({ newTitle }),

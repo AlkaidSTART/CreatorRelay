@@ -1,6 +1,7 @@
+import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
 import { useMemo, useState } from "react";
 import type { AssistantThread, McpHostStatus } from "../../../types/mcp";
-import { PanelLeftClose, Plus, RefreshCw, Search, Trash2 } from "../../../components/Icons";
+import { X, Plus, RefreshCw, Search, Trash2 } from "../../../components/Icons";
 import { StatusText } from "../../../components/StatusText";
 import { TextInput } from "../../../components/TextInput";
 
@@ -62,10 +63,7 @@ export function AssistantThreadRail({
   const isHealthy = status?.state === "healthy";
 
   return (
-    <aside
-      className="flex h-full w-[224px] shrink-0 flex-col border-r border-line bg-surface-soft"
-      aria-label="对话任务列表"
-    >
+    <WorkspaceDialog label="对话任务列表" onDismiss={onCollapse}>
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line px-3">
         <div className="flex min-w-0 items-center gap-2">
           <span className="text-sm font-medium text-ink">会话</span>
@@ -86,10 +84,10 @@ export function AssistantThreadRail({
             type="button"
             onClick={onCollapse}
             className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
-            title="收起会话列表"
-            aria-label="收起会话列表"
+            title="关闭会话列表"
+            aria-label="关闭会话列表"
           >
-            <PanelLeftClose size={14} />
+            <X size={14} />
           </button>
         </div>
       </div>
@@ -191,6 +189,6 @@ export function AssistantThreadRail({
           <RefreshCw size={12} className={busyAction === "health" ? "animate-spin" : ""} />
         </button>
       </div>
-    </aside>
+    </WorkspaceDialog>
   );
 }

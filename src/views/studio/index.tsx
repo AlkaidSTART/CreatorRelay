@@ -46,7 +46,7 @@ export function ContentStudioPage() {
         </div>
       )}
 
-      {/* Left Pane: Package List */}
+      {/* Draft picker */}
       <PackageList {...packageList} />
 
       {/* Center Stage: Unified Document Editor */}
@@ -89,7 +89,7 @@ export function ContentStudioPage() {
         </div>
       </main>
 
-      {/* Right On-Demand Inspector Drawer */}
+      {/* Document tools */}
       <StudioInspector {...studioInspector} />
     </div>
   );

@@ -31,23 +31,10 @@ export function useContentStudio() {
   const setNewKind = useUiStore((state) => state.setNewKind);
   const viewMode = useUiStore((state) => state.viewMode);
   const setViewMode = useUiStore((state) => state.setViewMode);
-  const docListOpen = useUiStore((state) => state.docListOpen);
-  const setDocListOpen = useUiStore((state) => state.setDocListOpen);
-
+  const [docListOpen, setDocListOpen] = useState(false);
   const [rightTab, setRightTab] = useState<RightTab>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function syncResponsivePanels() {
-      if (window.innerWidth < 1180) {
-        useUiStore.getState().setDocListOpen(false);
-      }
-    }
-    syncResponsivePanels();
-    window.addEventListener("resize", syncResponsivePanels);
-    return () => window.removeEventListener("resize", syncResponsivePanels);
-  }, []);
 
   useEffect(() => {
     if (!workspace) return;
@@ -62,9 +49,7 @@ export function useContentStudio() {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (!useUiStore.getState().docListOpen) {
-          useUiStore.getState().setDocListOpen(true);
-        }
+        setDocListOpen(true);
         window.setTimeout(() => {
           document.querySelector<HTMLInputElement>("[data-studio-search]")?.focus();
         }, 0);

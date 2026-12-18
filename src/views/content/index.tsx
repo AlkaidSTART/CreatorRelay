@@ -1,3 +1,4 @@
+import { WorkspaceDialog } from "../../components/WorkspaceDialog";
 import { useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "../../components/Button";
@@ -342,13 +343,8 @@ export function ContentPage() {
       </div>
 
       {selectedWork && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) selectWork(null);
-          }}
-        >
-          <aside className="h-full w-full max-w-xl overflow-y-auto border-l border-line-strong bg-surface p-6 shadow-overlay">
+        <WorkspaceDialog label="作品详情" onDismiss={() => selectWork(null)}>
+          <div className="min-h-0 flex-1 overflow-y-auto p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-md font-medium text-ink">{selectedWork.title}</h2>
@@ -425,8 +421,8 @@ export function ContentPage() {
                 <p className="py-4 text-xs text-ink-muted">暂无指标采样</p>
               )}
             </div>
-          </aside>
-        </div>
+          </div>
+        </WorkspaceDialog>
       )}
     </main>
   );

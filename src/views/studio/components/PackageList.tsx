@@ -1,5 +1,6 @@
+import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
 import { Button } from "../../../components/Button";
-import { PanelLeftClose, Plus, RefreshCw, Search, X } from "../../../components/Icons";
+import { Plus, RefreshCw, Search, X } from "../../../components/Icons";
 import { TextInput } from "../../../components/TextInput";
 import { CONTENT_KIND_META, contentKindLabel } from "../../../types/content";
 import { formatRelativeTime } from "../../../utils/format";
@@ -24,7 +25,7 @@ export function PackageList({
 }: Props) {
   return (
     docListOpen && (
-      <aside className="flex w-[224px] shrink-0 flex-col border-r border-line bg-surface-soft">
+      <WorkspaceDialog label="主稿列表" onDismiss={() => setDocListOpen(false)}>
         <div className="flex h-12 shrink-0 items-center justify-between border-b border-line px-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="text-sm font-medium text-ink">主稿</span>
@@ -33,7 +34,10 @@ export function PackageList({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setIsCreating(true)}
+              onClick={() => {
+                setDocListOpen(false);
+                setIsCreating(true);
+              }}
               className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-sm text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
               aria-label="新建内容"
               title="新建内容主稿 (⌘N)"
@@ -44,10 +48,10 @@ export function PackageList({
               type="button"
               onClick={() => setDocListOpen(false)}
               className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
-              aria-label="收起主稿列表"
-              title="收起主稿列表"
+              aria-label="关闭主稿列表"
+              title="关闭主稿列表"
             >
-              <PanelLeftClose size={14} />
+              <X size={14} />
             </button>
           </div>
         </div>
@@ -115,7 +119,10 @@ export function PackageList({
                     key={item.kind}
                     variant="ghost"
                     size="sm"
-                    onClick={() => openCreation(item.kind)}
+                    onClick={() => {
+                      setDocListOpen(false);
+                      openCreation(item.kind);
+                    }}
                   >
                     {item.label}
                   </Button>
@@ -130,7 +137,10 @@ export function PackageList({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => void selectPackage(item.id)}
+                    onClick={() => {
+                      setDocListOpen(false);
+                      void selectPackage(item.id);
+                    }}
                     className={`group relative flex w-full cursor-pointer flex-col gap-1 px-3 py-3 text-left transition-colors ${
                       isSelected ? "bg-surface" : "hover:bg-hover/40"
                     }`}
@@ -160,7 +170,7 @@ export function PackageList({
             </div>
           )}
         </div>
-      </aside>
+      </WorkspaceDialog>
     )
   );
 }
