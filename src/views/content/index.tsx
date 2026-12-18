@@ -148,7 +148,7 @@ export function ContentPage() {
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
         {/* Sync Controls (no outer border card) */}
-        <section className="space-y-3 border-b border-line pb-4">
+        <section className="panel space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-md font-medium text-ink">作品同步</h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -278,7 +278,7 @@ export function ContentPage() {
 
         {/* Works Table (no outer card border, full row clickable) */}
         <section>
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             <div className="grid grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(180px,1.2fr)] gap-4 px-3 py-2 text-xs font-medium text-ink-muted">
               <span>作品</span>
               <span>平台 · 账号 · 形态</span>

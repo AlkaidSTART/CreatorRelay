@@ -60,7 +60,7 @@ export function StudioToolbar({
           </span>
         )}
 
-        <StatusText tone={saveMeta.tone}>{saveMeta.label}</StatusText>
+        {editor && <StatusText tone={saveMeta.tone}>{saveMeta.label}</StatusText>}
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
@@ -113,14 +113,16 @@ export function StudioToolbar({
           </div>
         )}
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => void save()}
-          disabled={saveState === "saving" || saveState === "saved"}
-        >
-          保存
-        </Button>
+        {editor && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => void save()}
+            disabled={saveState === "saving" || saveState === "saved"}
+          >
+            保存
+          </Button>
+        )}
 
         {/* Overflow Menu */}
         <div ref={moreMenuRef} className="relative">

@@ -1,4 +1,5 @@
 import { Button } from "../../components/Button";
+import { Film, Images, Newspaper, FileText } from "lucide-react";
 import { AlertTriangle } from "../../components/Icons";
 import { StudioWorkspaceOnboarding } from "./components/StudioWorkspaceEmpty";
 import { ContentEditor } from "./components/ContentEditor";
@@ -53,25 +54,34 @@ export function ContentStudioPage() {
         {/* Toolbar */}
         <StudioToolbar {...studioToolbar} />
 
-        {/* Document Area or Empty State (4 text buttons in 1 row) */}
+        {/* Document area or format picker */}
         <div className="min-h-0 flex-1 overflow-hidden">
           {editor ? (
             <ContentEditor preview={viewMode === "preview"} />
           ) : (
-            <div className="grid h-full place-items-center bg-canvas p-6">
+            <div className="grid h-full overflow-auto place-items-center bg-canvas p-6">
               <div className="space-y-4 text-center">
-                <p className="text-sm text-ink-secondary">选择内容形态开始创建主稿</p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {CONTENT_KIND_META.map((item) => (
-                    <Button
-                      key={item.kind}
-                      variant="secondary"
-                      size="md"
-                      onClick={() => openCreation(item.kind)}
-                    >
-                      {item.label}
-                    </Button>
-                  ))}
+                <p className="text-lg font-semibold">选择内容形态开始创建主稿</p>
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                  {CONTENT_KIND_META.map((item) => {
+                    const Icon = {
+                      video: Film,
+                      imageText: Images,
+                      imageArticle: Newspaper,
+                      article: FileText,
+                    }[item.kind];
+                    return (
+                      <button
+                        type="button"
+                        key={item.kind}
+                        className="panel flex min-w-28 cursor-pointer flex-col items-center gap-3 px-5 py-6 text-sm font-medium hover:border-accent hover:bg-accent-soft focus-visible:outline-accent"
+                        onClick={() => openCreation(item.kind)}
+                      >
+                        <Icon size={26} className="text-accent" strokeWidth={1.5} />
+                        {item.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

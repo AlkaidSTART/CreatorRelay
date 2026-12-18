@@ -121,7 +121,7 @@ export function AnalyticsPage() {
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6">
         <div className="flex flex-wrap items-center gap-2">
           <Select
             size="sm"
@@ -166,7 +166,7 @@ export function AnalyticsPage() {
         </div>
 
         {/* Trend Chart */}
-        <section className="space-y-4">
+        <section className="panel p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-baseline gap-2">
               <h2 className="text-md font-medium text-ink">流量趋势</h2>
@@ -194,7 +194,7 @@ export function AnalyticsPage() {
           </div>
 
           {dataset.series.length ? (
-            <div className="border-y border-line py-4">
+            <div className="border-t border-line pt-4">
               <OverviewTrendChart dataset={dataset} height={320} ariaLabel="各平台流量趋势折线图" />
             </div>
           ) : (
@@ -221,7 +221,7 @@ export function AnalyticsPage() {
             <span className="text-xs text-ink-muted">{displayedSeries.length}</span>
           </div>
 
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {displayedSeries.map((series) => {
               const last = series.points[series.points.length - 1];
               const first = series.points[0];

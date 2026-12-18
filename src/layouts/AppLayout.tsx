@@ -12,11 +12,7 @@ import {
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router";
 import { Button } from "../components/Button";
 import { TextInput } from "../components/TextInput";
-import {
-  findRouteByPathname,
-  NAV_GROUPS,
-  routeAvailabilityLabel,
-} from "../routes/navigation";
+import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "../routes/navigation";
 import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "../stores";
 import { CONTENT_KIND_META } from "../types/content";
 import { applyThemeToDocument } from "../utils/themes";
@@ -154,7 +150,7 @@ export function AppLayout() {
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-canvas text-ink">
       {/* Top Workbench Bar */}
-      <header className="z-20 flex h-10 shrink-0 items-center justify-between gap-3 border-b border-line bg-sidebar px-3">
+      <header className="z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -175,14 +171,6 @@ export function AppLayout() {
             <img className="h-5 w-5 shrink-0 object-contain" src="/icon.svg" alt="CreatorRelay" />
             <span className="whitespace-nowrap text-sm font-medium text-ink">CreatorRelay</span>
           </button>
-
-          <span className="text-ink-faint select-none" aria-hidden="true">
-            /
-          </span>
-
-          <span className="hidden truncate text-xs font-medium text-ink-secondary sm:inline">
-            {activeRoute.label}
-          </span>
 
           <span
             className="mx-1 hidden h-3 w-px shrink-0 bg-line-strong sm:inline-block"
@@ -205,11 +193,7 @@ export function AppLayout() {
             <span className="truncate text-xs font-medium text-ink">
               {workspace?.name ?? "选择工作区"}
             </span>
-            {workspace?.path && (
-              <span className="hidden max-w-[180px] truncate text-xs text-ink-muted lg:inline">
-                {workspace.path}
-              </span>
-            )}
+
             <ChevronsUpDown
               size={12}
               className="shrink-0 text-ink-muted transition-colors group-hover:text-ink"
@@ -245,7 +229,7 @@ export function AppLayout() {
                     key={group.id}
                     className={groupIndex > 0 ? "border-t border-line pt-3" : undefined}
                   >
-                    <div className="mb-1 px-2 text-xs font-medium text-ink-muted">
+                    <div className="mb-1.5 px-3 text-xs font-medium text-ink-muted">
                       {group.label}
                     </div>
                     <nav className="flex flex-col gap-1" aria-label={group.label}>
@@ -257,9 +241,9 @@ export function AppLayout() {
                             to={item.path}
                             end={item.exact}
                             className={({ isActive }) =>
-                              `group relative flex h-7 items-center gap-2 rounded-sm px-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
+                              `group relative flex h-8 items-center gap-2.5 rounded-sm px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
                                 isActive
-                                  ? "bg-hover font-medium text-ink"
+                                  ? "bg-accent-soft font-semibold text-ink"
                                   : "text-ink-secondary hover:bg-hover/60 hover:text-ink"
                               }`
                             }

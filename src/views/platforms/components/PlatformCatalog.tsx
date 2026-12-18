@@ -12,7 +12,7 @@ export function PlatformCatalog({ setAddPlatformId, setAddAlias, visibleCatalog 
         <span className="text-xs text-ink-muted">{visibleCatalog.length}</span>
       </div>
 
-      <div className="divide-y divide-line border-y border-line">
+      <div className="panel divide-y divide-line">
         {visibleCatalog.map((platform) => {
           const availableMethods = platform.authMethods.filter((method) => method.available);
           return (

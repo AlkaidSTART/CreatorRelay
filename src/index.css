@@ -28,10 +28,11 @@
   --leading-normal: 1.5;
   --leading-relaxed: 1.75;
 
-  /* Radii: 4px controls, 0px containers, full for 6px status dots */
+  /* Radii: 6px controls, 10px containers, full for 6px status dots */
   --radius-*: initial;
   --radius-none: 0px;
-  --radius-sm: 4px;
+  --radius-sm: 6px;
+  --radius-panel: 10px;
   --radius-full: 9999px;
 
   /* Shadows only for overlays; no backdrop-blur */
@@ -328,4 +329,23 @@ select {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+@layer components {
+  .panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-panel);
+  }
+  .panel > :first-child {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+  .panel > :last-child {
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+  }
+  .account-warning {
+    background: color-mix(in srgb, var(--status-warn) 7%, var(--bg-surface));
+  }
 }

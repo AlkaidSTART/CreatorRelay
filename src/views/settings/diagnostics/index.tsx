@@ -87,7 +87,7 @@ export function DiagnosticsPage() {
             <h2 className="text-md font-medium text-ink">运行时状态</h2>
 
             {diagnostics ? (
-              <div className="divide-y divide-line border-y border-line text-sm">
+              <div className="panel divide-y divide-line text-sm">
                 <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
                   <span className="text-ink-muted">应用版本与时长</span>
                   <span className="text-ink">

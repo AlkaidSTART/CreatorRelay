@@ -31,7 +31,7 @@ export function PublishTaskList({
 }: Props) {
   return (
     <section>
-      <div className="divide-y divide-line border-y border-line">
+      <div className="panel divide-y divide-line">
         {visibleTasks.map((task) => {
           const meta = PUBLISH_STATUS_META[task.status];
           const tone = task.paused ? "err" : STATUS_TONE[task.status];

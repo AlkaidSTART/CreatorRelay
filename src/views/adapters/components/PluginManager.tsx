@@ -417,7 +417,7 @@ export function PluginManager() {
         </div>
 
         {payloadChecks.length > 0 && (
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {payloadChecks.map((check) => (
               <div key={check.id} className="flex items-center justify-between px-3 py-2 text-xs">
                 <span className="text-ink-secondary">{check.id}</span>
@@ -456,7 +456,7 @@ export function PluginManager() {
         {availableCatalog.length === 0 ? (
           <p className="text-sm text-ink-muted">所有官方适配器均已安装。</p>
         ) : (
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {availableCatalog.map((entry) => (
               <div
                 key={entry.id}
@@ -513,7 +513,7 @@ export function PluginManager() {
         ) : plugins.length === 0 ? (
           <p className="py-4 text-sm text-ink-muted">尚未安装适配器，请从上方安装。</p>
         ) : (
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {plugins.map((plugin) => {
               const status = STATUS_META[plugin.status];
               const displayCapabilities =

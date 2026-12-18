@@ -123,7 +123,7 @@ export function AiProviderSettings() {
           </Button>
         </div>
       ) : (
-        <div className="divide-y divide-line border-y border-line">
+        <div className="panel divide-y divide-line">
           {providers.map((provider) => (
             <div
               key={provider.id}

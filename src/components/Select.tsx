@@ -7,7 +7,7 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 }
 
 const SIZE_CLASSES: Record<SelectSize, string> = {
-  sm: "h-7 px-2",
+  sm: "h-8 px-2",
   md: "h-8 px-3",
 };
 

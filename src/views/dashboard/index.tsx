@@ -1,3 +1,4 @@
+import { BookOpen, Send, Users, Images } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
@@ -128,7 +129,7 @@ export function DashboardPage() {
     <main className="flex h-full min-w-0 flex-col bg-canvas">
       <PageHeader title="运营总览" />
 
-      <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6">
         {/* Filter Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
           <Select
@@ -186,47 +187,26 @@ export function DashboardPage() {
         </div>
 
         {/* Single-row KPI Numbers */}
-        <section className="grid grid-cols-2 gap-6 border-y border-line py-4 lg:grid-cols-4">
+        <section className="grid grid-cols-2 panel gap-y-4 py-4 lg:grid-cols-4">
           {metrics.map((item) => (
-            <div key={item.label}>
+            <div key={item.label} className="px-5 even:border-l border-line lg:not-first:border-l">
               <div className="text-xs text-ink-muted">{item.label}</div>
-              <div className={`mt-1 text-lg font-semibold tabular-nums ${item.valueClass}`}>
+              <div className={`mt-1 text-[24px] font-semibold tabular-nums ${item.valueClass}`}>
                 {item.value}
               </div>
             </div>
           ))}
         </section>
 
-        {/* Section 1: Pending & Risks (first) */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-md font-medium text-ink">待处理与风险</h2>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="cursor-pointer text-xs font-medium text-accent hover:text-accent-hover"
-                onClick={() => navigate("/publishing")}
-              >
-                发布中心
-              </button>
-              <button
-                type="button"
-                className="cursor-pointer text-xs font-medium text-accent hover:text-accent-hover"
-                onClick={() => navigate("/platforms")}
-              >
-                平台账号
-              </button>
-            </div>
-          </div>
-
-          <div className="divide-y divide-line border-y border-line">
+        <section aria-label="待处理与风险">
+          <div className="panel divide-y divide-line">
             {issueAccounts.slice(0, 5).map((account) => (
               <div
                 key={account.id}
-                className="flex items-center justify-between gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+                className="account-warning flex flex-wrap items-center justify-between gap-3 px-4 py-3"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <PlatformLogo platformName={account.platformName} size={20} />
+                  <PlatformLogo platformName={account.platformName} size={28} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-ink">
                       {account.platformName} · {account.alias}
@@ -240,7 +220,7 @@ export function DashboardPage() {
                   {ACCOUNT_STATUS_LABEL[account.status] ?? account.status}
                 </StatusText>
                 <Button variant="secondary" size="sm" onClick={() => navigate("/platforms")}>
-                  去处理
+                  查看账号
                 </Button>
               </div>
             ))}
@@ -280,56 +260,91 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Section 2: Recent External Works (second) */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-md font-medium text-ink">近期外部作品</h2>
-            <button
-              type="button"
-              className="cursor-pointer text-xs font-medium text-accent hover:text-accent-hover"
-              onClick={() => navigate("/content")}
-            >
-              查看全部
-            </button>
-          </div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(240px,1fr)]">
+          <section className="panel min-w-0 space-y-3 p-5">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-md font-medium text-ink">近期外部作品</h2>
+              <button
+                type="button"
+                className="cursor-pointer text-xs font-medium text-accent hover:text-accent-hover"
+                onClick={() => navigate("/content")}
+              >
+                查看全部
+              </button>
+            </div>
 
-          <div className="divide-y divide-line border-y border-line">
-            {dashboard.recentWorks.slice(0, 8).map((work) => {
-              const metric = primaryMetric(work);
-              return (
-                <button
-                  key={work.id}
-                  type="button"
-                  onClick={() => navigate("/content")}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-3 py-3 text-left transition-colors hover:bg-hover/40"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <PlatformLogo platformName={work.platformName} size={20} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-ink">{work.title}</div>
-                      <div className="mt-1 truncate text-xs text-ink-muted">
-                        {work.platformName} · {work.accountAlias} ·{" "}
-                        {contentKindText(work.contentKind)} · {workStatusLabel(work)}
+            <div className="divide-y divide-line border-t border-line">
+              {dashboard.recentWorks.slice(0, 8).map((work) => {
+                const metric = primaryMetric(work);
+                return (
+                  <button
+                    key={work.id}
+                    type="button"
+                    onClick={() => navigate("/content")}
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-3 py-3 text-left transition-colors hover:bg-hover/40"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <PlatformLogo platformName={work.platformName} size={20} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-ink">{work.title}</div>
+                        <div className="mt-1 truncate text-xs text-ink-muted">
+                          {work.platformName} · {work.accountAlias} ·{" "}
+                          {contentKindText(work.contentKind)} · {workStatusLabel(work)}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-sm font-medium tabular-nums text-ink">
-                      {metric ? `${formatMetricNumber(metric.value)} ${metric.unit}` : "未知"}
+                    <div className="shrink-0 text-right">
+                      <div className="text-sm font-medium tabular-nums text-ink">
+                        {metric ? `${formatMetricNumber(metric.value)} ${metric.unit}` : "未知"}
+                      </div>
+                      <div className="mt-1 text-xs text-ink-muted">
+                        {metric?.metricName ?? "无采样"}
+                      </div>
                     </div>
-                    <div className="mt-1 text-xs text-ink-muted">
-                      {metric?.metricName ?? "无采样"}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
 
-            {!dashboard.recentWorks.length && (
-              <div className="px-3 py-4 text-sm text-ink-muted">当前筛选范围内暂无外部作品。</div>
-            )}
-          </div>
-        </section>
+              {!dashboard.recentWorks.length && (
+                <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-sm text-ink-muted">
+                  <Images size={42} strokeWidth={1.2} aria-hidden="true" />
+                  当前筛选范围内暂无外部作品。
+                  <button
+                    type="button"
+                    className="cursor-pointer font-medium text-accent hover:underline"
+                    onClick={() => {
+                      setRange("90d");
+                      setPlatformId("");
+                      setAccountId("");
+                      setContentKind("ALL");
+                    }}
+                  >
+                    查看近 90 天全部作品
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+          <section className="panel self-start p-5">
+            <h2 className="pb-3 text-md font-semibold">快捷操作</h2>
+            {[
+              { label: "内容工作室", path: "/studio", icon: BookOpen },
+              { label: "发布中心", path: "/publishing", icon: Send },
+              { label: "平台账号", path: "/platforms", icon: Users },
+            ].map(({ label, path, icon: Icon }) => (
+              <button
+                key={path}
+                type="button"
+                onClick={() => navigate(path)}
+                className="flex w-full cursor-pointer items-center gap-3 border-t border-line px-2 py-4 text-sm hover:bg-hover"
+              >
+                <Icon size={18} className="text-ink-muted" />
+                {label}
+                <ArrowRight size={15} className="ml-auto text-ink-muted" />
+              </button>
+            ))}
+          </section>
+        </div>
       </div>
     </main>
   );

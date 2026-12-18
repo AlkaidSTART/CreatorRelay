@@ -128,7 +128,7 @@ export function EcosystemPanel() {
   return (
     <div className="space-y-8">
       {/* Single-row Summary Numbers */}
-      <section className="grid grid-cols-1 gap-6 border-y border-line py-4 sm:grid-cols-3">
+      <section className="grid grid-cols-1 panel gap-6 p-5 sm:grid-cols-3">
         <div>
           <div className="text-xs text-ink-muted">平台准入</div>
           <div className="mt-1 text-lg font-semibold tabular-nums text-ink">
@@ -182,7 +182,7 @@ export function EcosystemPanel() {
           </div>
         </div>
 
-        <div className="divide-y divide-line border-y border-line">
+        <div className="panel divide-y divide-line">
           {filteredAdmissions.map((admission) => {
             const expanded = expandedPlatformId === admission.platformId;
             return (
@@ -231,7 +231,7 @@ export function EcosystemPanel() {
 
                 {expanded && (
                   <div className="mt-3 space-y-3 border-t border-line pt-3 pl-8">
-                    <div className="divide-y divide-line border-y border-line text-xs">
+                    <div className="panel divide-y divide-line text-xs">
                       {admission.contentKinds.map((item) => {
                         const read = LEVEL_META[item.read.level];
                         const publish = LEVEL_META[item.publish.level];
@@ -268,7 +268,7 @@ export function EcosystemPanel() {
       <section className="space-y-3">
         <h2 className="text-md font-medium text-ink">账号级能力与降级原因</h2>
         {overview.accounts.length > 0 ? (
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {overview.accounts.map((account) => (
               <div key={account.accountId} className="space-y-2 px-3 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -327,7 +327,7 @@ export function EcosystemPanel() {
           <StatusText tone="err">市场关闭</StatusText>
         </div>
         <p className="text-xs text-ink-secondary">{market.rationale}</p>
-        <div className="divide-y divide-line border-y border-line">
+        <div className="panel divide-y divide-line">
           {market.gates.map((gate) => (
             <div key={gate.id} className="flex items-center justify-between gap-4 px-3 py-3">
               <div className="min-w-0">
@@ -353,7 +353,7 @@ export function EcosystemPanel() {
       {/* Compatibility Checks */}
       <section className="space-y-3">
         <h2 className="text-md font-medium text-ink">Adapter 合约与故障隔离</h2>
-        <div className="divide-y divide-line border-y border-line">
+        <div className="panel divide-y divide-line">
           {overview.compatibility.checks.map((check) => (
             <div key={check.id} className="flex items-center justify-between gap-4 px-3 py-3">
               <div className="min-w-0">

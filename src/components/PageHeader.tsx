@@ -11,10 +11,12 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, actions }: PageHeaderProps) {
   return (
-    <header className="shrink-0 border-b border-line bg-canvas px-6 py-4">
+    <header className="shrink-0 border-b border-line bg-canvas px-6 py-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="min-w-0 truncate text-lg font-semibold text-ink">{title}</h1>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        <h1 className="min-w-0 truncate text-[24px] leading-normal font-semibold text-ink">
+          {title}
+        </h1>
+        {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>
   );

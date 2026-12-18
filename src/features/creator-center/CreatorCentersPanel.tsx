@@ -313,7 +313,7 @@ export function CreatorCentersPanel() {
             <LoaderCircle className="animate-spin" size={14} /> 正在读取链接配置...
           </div>
         ) : (
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {links.map((link) => {
               const value = drafts[link.platformId] ?? link.url;
               const changed = value.trim() !== link.url;

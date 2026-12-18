@@ -49,7 +49,7 @@ export function AccountList({
             <span className="text-xs text-ink-muted">{group.accounts.length}</span>
           </div>
 
-          <div className="divide-y divide-line border-y border-line">
+          <div className="panel divide-y divide-line">
             {group.accounts.map((account) => {
               const status = ACCOUNT_STATUS_META[account.status];
               const disabled = account.enabled === false;

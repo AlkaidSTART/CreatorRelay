@@ -52,11 +52,7 @@ export function SettingsPage() {
           {/* Theme Radio List */}
           <section className="space-y-3">
             <h2 className="text-md font-medium text-ink">外观主题</h2>
-            <div
-              className="divide-y divide-line border-y border-line"
-              role="radiogroup"
-              aria-label="选择应用主题"
-            >
+            <div className="panel divide-y divide-line" role="radiogroup" aria-label="选择应用主题">
               {THEMES.map((item) => {
                 const isActive = item.id === theme;
                 return (
@@ -107,7 +103,7 @@ export function SettingsPage() {
               </Button>
             </div>
 
-            <div className="divide-y divide-line border-y border-line text-sm">
+            <div className="panel divide-y divide-line text-sm">
               <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
                 <span className="text-ink-muted">当前工作区路径</span>
                 <span className="truncate text-ink">{workspace?.path ?? "尚未选择工作区"}</span>

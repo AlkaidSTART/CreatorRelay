@@ -300,7 +300,7 @@ export function AssistantComposer({
         )}
 
         {/* Composer Box */}
-        <div className="border border-line-strong bg-surface transition-colors focus-within:border-accent">
+        <div className="rounded-panel border border-line-strong bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
           {mode === "model" && (
             <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-soft px-3 py-2 text-xs text-ink-secondary">
               <span className="font-medium text-ink">模型模式</span>
@@ -345,7 +345,7 @@ export function AssistantComposer({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1" role="tablist" aria-label="执行模式">
                 <Button

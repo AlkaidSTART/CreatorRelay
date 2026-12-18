@@ -32,7 +32,7 @@ export function WritingCanvas({
       {isMissingWorkspace ? (
         <StudioWorkspaceOnboarding onChooseWorkspace={() => void chooseWorkspace()} />
       ) : selected ? (
-        <div className="mx-auto flex min-h-full w-full max-w-[740px] flex-col">
+        <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col">
           {/* Clean Document Meta Strip */}
           <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-line pb-3 text-[11px] text-ink-muted">
             <span className="font-mono text-[10.5px] text-ink-muted">{selected.path}</span>
@@ -76,7 +76,7 @@ export function WritingCanvas({
               value={editableBody}
               onChange={(event) => handleBodyChange(event.target.value)}
               placeholder="开始写下你的想法..."
-              className="min-h-[calc(100vh-280px)] w-full flex-1 resize-none border-0 bg-transparent text-[15px] leading-[1.85] text-ink placeholder:text-ink-faint focus:outline-none"
+              className="min-h-[calc(100vh-280px)] w-full flex-1 resize-none border-0 bg-transparent text-editor leading-[1.85] text-ink placeholder:text-ink-faint focus:outline-none"
             />
           ) : (
             <article className="studio-markdown-preview pb-12">
