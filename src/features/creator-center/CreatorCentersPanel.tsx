@@ -1,3 +1,4 @@
+import { ExtensionBridge } from "./ExtensionBridge";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
@@ -85,6 +86,7 @@ export function CreatorCentersPanel() {
       }
       if (isTauri()) await openUrl(parsed.toString());
       else window.open(parsed.toString(), "_blank", "noopener,noreferrer");
+      showToast("已请求打开，请手动核对");
     } catch (cause) {
       showToast(`无法打开创作者中心：${errorMessage(cause)}`);
     }
@@ -248,6 +250,7 @@ export function CreatorCentersPanel() {
         )}
       </div>
 
+      {isTauri() && <ExtensionBridge />}
       {/* Isolated Browser Status */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

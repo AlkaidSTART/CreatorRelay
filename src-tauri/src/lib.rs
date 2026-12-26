@@ -1,3 +1,4 @@
+mod extension_bridge;
 pub mod ai;
 pub mod browser_bridge;
 pub mod content;
@@ -28,6 +29,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .setup(app::initialize)
         .invoke_handler(tauri::generate_handler![
+            extension_bridge::extension_control,
             commands::content::list_content_packages,
             commands::content::create_content_package,
             commands::content::read_content_package,

@@ -96,5 +96,6 @@ pub(crate) fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error:
         mcp_host,
         browser_bridge,
     });
+    crate::extension_bridge::start(app.handle().clone());
     Ok(())
 }

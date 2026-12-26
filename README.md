@@ -179,6 +179,7 @@ pnpm tauri build
 - [发布、同步与运营数据实现说明（M6）](./docs/m6-publishing-operations.md)
 - [MCP Host、工具权限与 Assistant 运行说明（M7）](./docs/mcp-agent.md)
 - [平台 MCP 拆分与接口映射](./docs/platform-mcp.md)
+- [日常浏览器结果回传计划（测试页原型）](./docs/browser-extension-bridge.md)
 - [生态扩展、平台准入与插件市场治理（M8）](./docs/ecosystem-expansion.md)
 
 ### 架构决策记录（ADR）与里程碑

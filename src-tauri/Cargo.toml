@@ -36,6 +36,9 @@ regex = "1.13.2"
 keyring = "4.2.0"
 ureq = { version = "3.5.2", features = ["json"] }
 url = "2"
+tungstenite = "0.28"
+hmac = "0.13"
+sha2_new = { package = "sha2", version = "0.11" }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

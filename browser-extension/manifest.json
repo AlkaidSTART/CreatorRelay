@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "CreatorRelay Bridge",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3ZCPVELZHHogOwylkjbbQBv6thPfMnDrBaCJznGYT8jUqlEijjOD+1ArbcVQPS9cFEB9+GaqK+g1xgN8kFNgjQp3kDtSO2btp7Y2p3lipGl13U+Icjg+EXv4wsl0qC8JZ0pgdHKJ8qvsA5Z1PVjtGsoTRtvKIzZlh0DUZ361ZG0wQ0y0O66VHOEs724ppeUz+a0HbUZfDvSo4LfbYlyHkjVJQVEpi3n3f4buB7Btz9kqwNIJ/OurthF66oA5MpWeAuWQNjLmvkRdL3sFBWGOs4bGYOmCBCs7bP6oBRsrzvsZ8e8NyxCz2vUcGD8DXi8Dl9LmzeiEuwX8DSBWmpAexwIDAQAB",
+  "permissions": ["storage", "alarms"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_popup": "popup.html" }
+}
