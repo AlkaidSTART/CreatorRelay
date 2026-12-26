@@ -5,13 +5,34 @@ const detailText = document.querySelector("#detail");
 const statusDot = document.querySelector("#dot");
 const codeInput = document.querySelector("#pair-code");
 const connectButton = document.querySelector("#connect");
+const identityResult = document.querySelector("#identity-result");
+
+function renderIdentityTransfer(transfer) {
+  if (!transfer) return;
+  if (Date.now() - transfer.updatedAt > 300000) {
+    identityResult.textContent = "";
+    return;
+  }
+  if (transfer.status === "pending") {
+    identityResult.textContent = `账号 ${transfer.uid} 已读取，等待桌面端接收…`;
+  } else if (transfer.status === "received") {
+    identityResult.textContent = `CreatorRelay 已收到账号 ${transfer.uid}，请在桌面端核对`;
+  } else if (transfer.status === "rejected") {
+    identityResult.textContent =
+      transfer.reason === "identity_invalid"
+        ? "桌面端无法验证此账号信息，请重新识别"
+        : "桌面端未确认账号回传，请更新 CreatorRelay 后重试";
+  }
+}
+
 document.querySelector("#identify").addEventListener("click", async () => {
-  const resultText = document.querySelector("#identity-result");
-  resultText.textContent = "正在读取当前创作者页…";
+  identityResult.textContent = "正在读取当前创作者页…";
   const result = await chrome.runtime.sendMessage({ readIdentity: true });
-  resultText.textContent = result?.queued
-    ? `已发送账号 ${result.identity.uid}，请在 CreatorRelay 核对`
+  identityResult.textContent = result?.queued
+    ? `账号 ${result.identity.uid} 已读取，等待桌面端接收…`
     : result?.error || "读取失败，请确认页面已登录并重试";
+  if (result?.queued)
+    renderIdentityTransfer({ ...result.identity, status: "pending", updatedAt: Date.now() });
 });
 
 connectButton.addEventListener("click", async () => {
@@ -27,6 +48,7 @@ connectButton.addEventListener("click", async () => {
 
 async function refresh() {
   const data = await chrome.storage.local.get(null);
+  renderIdentityTransfer(data.identityTransfer);
   const online = Date.now() - (data.seen || 0) < 15000;
   const pending = Object.keys(data).filter((key) => key.startsWith("event:")).length;
   const rejected = Object.keys(data).filter((key) => key.startsWith("rejected:")).length;

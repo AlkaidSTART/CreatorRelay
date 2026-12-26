@@ -231,6 +231,9 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
             if !confirmed {
                 out["identityChanged"] = json!(true);
             }
+        } else if event["type"] == "identity" {
+            out["reject"] = json!(eid);
+            out["reason"] = json!("identity_invalid");
         } else {
             // A replay must match the original event and keep its commit time.
             let saved = tx.execute(
@@ -472,7 +475,9 @@ mod tests {
 
         event["id"] = json!(id());
         event["pageOrigin"] = json!("https://example.com");
-        assert!(tick(&mut db, &key, &device, &event).unwrap()["reject"].is_string());
+        let rejected = tick(&mut db, &key, &device, &event).unwrap();
+        assert_eq!(rejected["reject"], event["id"]);
+        assert_eq!(rejected["reason"], "identity_invalid");
     }
 
     #[test]

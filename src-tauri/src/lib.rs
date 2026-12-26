@@ -1,4 +1,3 @@
-mod extension_bridge;
 pub mod ai;
 pub mod browser_bridge;
 pub mod content;
@@ -6,6 +5,7 @@ pub mod creator_centers;
 pub mod database;
 mod diagnostics;
 pub mod ecosystem;
+mod extension_bridge;
 mod logging;
 pub mod mcp;
 pub mod operations;

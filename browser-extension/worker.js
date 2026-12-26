@@ -75,7 +75,22 @@ async function connect() {
       const key = "event:" + (msg.ack || msg.reject);
       const event = (await store.get(key))[key];
       if (event) {
-        if (msg.reject) await store.set({ ["rejected:" + event.id]: event });
+        if (event.type === "identity") {
+          await store.set({
+            identityTransfer: {
+              id: event.id,
+              uid: event.uid,
+              nickname: event.nickname,
+              status: msg.ack ? "received" : "rejected",
+              reason: msg.reason || null,
+              updatedAt: Date.now(),
+            },
+          });
+        }
+        if (msg.reject)
+          await store.set({
+            ["rejected:" + event.id]: { ...event, reason: msg.reason || null },
+          });
         await store.remove([key, "tab:" + event.request]);
       }
     }
@@ -102,9 +117,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
       if (!tab?.url?.startsWith("https://creator.xiaohongshu.com/"))
         return { error: "请先打开小红书创作者中心" };
-      const identity = await chrome.tabs.sendMessage(tab.id, {
-        type: "creatorrelay:read-identity",
-      });
+      let identity;
+      try {
+        identity = await chrome.tabs.sendMessage(tab.id, {
+          type: "creatorrelay:read-identity",
+        });
+      } catch {
+        return { error: "扩展刚更新过，请先刷新小红书创作者页，再重新识别" };
+      }
       if (!identity?.uid) return { error: "当前页面没有显示可验证的小红书账号 ID" };
       const id = uuid();
       await store.set({
@@ -119,12 +139,20 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           version: 1,
           observed: Date.now(),
         },
+        identityTransfer: {
+          id,
+          uid: identity.uid,
+          nickname: identity.nickname,
+          status: "pending",
+          updatedAt: Date.now(),
+        },
       });
       return { queued: true, identity };
     }
     if (sender.url === chrome.runtime.getURL("popup.html") && msg.pair) {
       if (!/^[a-f0-9-]{36}$/.test(msg.pair)) return false;
       await store.set({ secret: msg.pair, device: uuid(), seen: 0 });
+      await store.remove("identityTransfer");
       socket?.close();
       socket = null;
       await connect();
