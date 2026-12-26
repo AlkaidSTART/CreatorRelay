@@ -1,17 +1,38 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState, useEffect } from "react";
 import { Button } from "../../components/Button";
+import { Copy } from "../../components/Icons";
+import { StatusText } from "../../components/StatusText";
+import { usePlatformStore } from "../../stores";
+import type { PlatformAccountItem } from "../../types/platform";
 type Status = {
   paired: boolean;
   online: boolean;
   pending: boolean;
   expired: boolean;
   verified: number | null;
+  identity: { uid: string; nickname: string; seen: number; confirmed: boolean } | null;
 };
 export function ExtensionBridge() {
+  const accounts = usePlatformStore((state) => state.accounts);
+  const initializeAccounts = usePlatformStore((state) => state.initialize);
+  const xhsAccounts = accounts.filter(
+    (account: PlatformAccountItem) => account.platformId === "xiaohongshu",
+  );
+  const [accountId, setAccountId] = useState("");
   const [state, setState] = useState<Status>();
   const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("复制失败，请手动选择配对码复制");
+    }
+  }
   async function run(action: string) {
     try {
       if (action !== "status") setError("");
@@ -22,6 +43,7 @@ export function ExtensionBridge() {
       }
       const next = await invoke<Status>("extension_control", { action });
       setState(next);
+      if (action.startsWith("bind_identity:")) await initializeAccounts(true);
       if (next.paired || action === "revoke") setCode("");
     } catch (e) {
       setError(String(e));
@@ -39,10 +61,15 @@ export function ExtensionBridge() {
     }
   }, [code]);
   return (
-    <section className="space-y-2 border-b border-line pb-4">
+    <section className="space-y-3 rounded-xl border border-line bg-surface px-4 py-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-md font-medium text-ink">日常浏览器回传</h2>
-        <span className="mr-auto text-xs text-ink-secondary">
+        <div className="mr-auto">
+          <h2 className="text-md font-medium text-ink">日常浏览器回传</h2>
+          <p className="mt-1 max-w-xl text-xs leading-5 text-ink-secondary">
+            将 Chrome 或 Edge 扩展连接到 CreatorRelay，验证扩展与桌面端之间的回传通道。
+          </p>
+        </div>
+        <StatusText tone={!state ? "muted" : state.online ? "ok" : state.paired ? "warn" : "muted"}>
           {!state
             ? "检测中"
             : !state.paired
@@ -56,7 +83,7 @@ export function ExtensionBridge() {
                     : state.verified
                       ? "页面已验证"
                       : "已连接"}
-        </span>
+        </StatusText>
         {state?.paired || code ? (
           <Button size="sm" onClick={() => void run("revoke")}>
             撤销配对
@@ -66,6 +93,12 @@ export function ExtensionBridge() {
             生成配对码
           </Button>
         )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-ink-secondary">
+          验证按钮会打开扩展自带测试页，确认回传链路正常。
+          {state?.verified && " 最近验证 " + new Date(state.verified * 1000).toLocaleString()}
+        </p>
         <Button
           size="sm"
           disabled={!state?.online || state.pending}
@@ -74,14 +107,64 @@ export function ExtensionBridge() {
           验证测试页
         </Button>
       </div>
-      <p className="text-xs text-ink-secondary">
-        仅测试 Chrome / Edge 扩展通信，不读取平台账号。
-        {state?.verified && "最近验证 " + new Date(state.verified * 1000).toLocaleString()}
-      </p>
       {code && (
-        <p className="select-text text-sm">
-          在 CreatorRelay Bridge 扩展中粘贴此码，3 分钟内有效。<code>{code}</code>
-        </p>
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2.5">
+          <code className="select-text min-w-0 flex-1 break-all text-sm">{code}</code>
+          <Button size="sm" onClick={() => void copyCode()}>
+            {!copied && <Copy size={14} />}
+            {copied ? "已复制" : "复制配对码"}
+          </Button>
+          <p className="w-full text-xs text-ink-secondary">
+            在 Chrome 或 Edge 的 CreatorRelay Bridge 弹窗粘贴此码。3 分钟内有效。
+          </p>
+        </div>
+      )}
+      {state?.identity && (
+        <div className="rounded-lg border border-line bg-canvas px-3 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-medium text-ink">识别到的小红书账号</p>
+              <p className="mt-1 text-xs text-ink-secondary">
+                {state.identity.nickname || "未读取昵称"} · ID {state.identity.uid}
+              </p>
+            </div>
+            {!state.identity.confirmed ? (
+              <Button size="sm" onClick={() => void run("confirm_identity")}>
+                确认是当前账号
+              </Button>
+            ) : (
+              <StatusText tone="ok">已确认</StatusText>
+            )}
+          </div>
+          {state.identity.confirmed && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <select
+                className="min-w-48 rounded-md border border-line bg-surface px-2 py-2 text-sm"
+                value={accountId}
+                onChange={(event) => setAccountId(event.target.value)}
+                aria-label="选择要绑定的小红书账号记录"
+              >
+                <option value="">选择 CreatorRelay 账号记录</option>
+                {xhsAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.alias}
+                    {account.uid ? ` · ${account.uid}` : ""}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                disabled={!accountId}
+                onClick={() => void run(`bind_identity:${accountId}`)}
+              >
+                绑定账号 ID
+              </Button>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-ink-secondary">
+            切换小红书账号后请重新识别并确认。确认只绑定账号 ID 和昵称，不读取登录凭据。
+          </p>
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
     </section>

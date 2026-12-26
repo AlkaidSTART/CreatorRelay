@@ -27,7 +27,9 @@ fn now() -> i64 {
 }
 fn init(db: &Connection) -> rusqlite::Result<()> {
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_pair(slot INTEGER PRIMARY KEY CHECK(slot=1),secret TEXT,expires INTEGER,device TEXT,seen INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS bridge_probe(request TEXT PRIMARY KEY,workspace TEXT,device TEXT,marker TEXT,created INTEGER,event TEXT UNIQUE,verified INTEGER);")
+CREATE TABLE IF NOT EXISTS bridge_probe(request TEXT PRIMARY KEY,workspace TEXT,device TEXT,marker TEXT,created INTEGER,event TEXT UNIQUE,verified INTEGER);")?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_identity(workspace TEXT NOT NULL,device TEXT NOT NULL,uid TEXT NOT NULL,nickname TEXT NOT NULL,seen INTEGER NOT NULL,confirmed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(workspace,device));")?;
+    Ok(())
 }
 fn workspace(db: &Connection) -> Result<String, String> {
     active_workspace(db)?
@@ -74,6 +76,63 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
         })?;
     let online = seen > t - 15;
     let ws = workspace(db).unwrap_or_default();
+    if action == "confirm_identity" {
+        if !online || ws.is_empty() {
+            return Err("请先连接扩展并选择工作区".into());
+        }
+        let updated = db.execute(
+            "UPDATE bridge_identity SET confirmed=1 WHERE workspace=? AND device=?",
+            params![ws, device],
+        )?;
+        let fresh: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM bridge_identity WHERE workspace=? AND device=? AND seen>?)",
+            params![ws, device, t - 300],
+            |row| row.get(0),
+        )?;
+        if updated != 1 || !fresh {
+            return Err("请先在扩展重新识别当前小红书账号".into());
+        }
+    }
+    if let Some(account_id) = action.strip_prefix("bind_identity:") {
+        if !online || ws.is_empty() {
+            return Err("请先连接扩展并选择工作区".into());
+        }
+        let identity: (String, String, i64, bool) = db.query_row(
+            "SELECT uid,nickname,seen,confirmed FROM bridge_identity WHERE workspace=? AND device=?",
+            params![ws,device], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))
+        )?;
+        if !identity.3 || identity.2 < t - 300 {
+            return Err("请先在扩展重新识别并确认当前小红书账号".into());
+        }
+        let tx = db.unchecked_transaction()?;
+        let (platform_id, alias): (String, String) = tx.query_row(
+            "SELECT platform_id,alias FROM platform_accounts WHERE id=?",
+            [account_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        if platform_id != "xiaohongshu" {
+            return Err("只能绑定到小红书账号".into());
+        }
+        let duplicate: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM platform_accounts WHERE platform_id='xiaohongshu' AND uid=? AND id<>?)",
+            params![identity.0,account_id],|r|r.get(0)
+        )?;
+        if duplicate {
+            return Err("此小红书账号 ID 已绑定到其他账号记录".into());
+        }
+        tx.execute(
+            "UPDATE platform_accounts SET uid=?1,nickname=?2,updated_at=?3 WHERE id=?4",
+            params![
+                identity.0,
+                identity.1,
+                chrono::Utc::now().to_rfc3339(),
+                account_id
+            ],
+        )?;
+        tx.execute("INSERT INTO account_audit_logs(account_id,platform_id,account_alias,action,detail,created_at) VALUES(?1,'xiaohongshu',?2,'IDENTITY_BOUND',?3,?4)",
+            params![account_id,alias,format!("从扩展确认小红书账号 ID {}",identity.0),chrono::Utc::now().to_rfc3339()])?;
+        tx.commit()?;
+    }
     if action == "probe" {
         if !online || ws.is_empty() {
             return Err("请先选择工作区并连接扩展".into());
@@ -91,8 +150,22 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
         params![ws, device, t - 60],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
+    let identity: Option<Value> = db
+        .query_row(
+            "SELECT uid,nickname,seen,confirmed FROM bridge_identity WHERE workspace=? AND device=?",
+            params![ws, device],
+            |row| {
+                Ok(json!({
+                    "uid": row.get::<_, String>(0)?,
+                    "nickname": row.get::<_, String>(1)?,
+                    "seen": row.get::<_, i64>(2)?,
+                    "confirmed": row.get::<_, i64>(3)? != 0,
+                }))
+            },
+        )
+        .ok();
     Ok(
-        json!({"online":online,"paired":!device.is_empty(),"verified":verified,"pending":pending,"expired":expired}),
+        json!({"online":online,"paired":!device.is_empty(),"verified":verified,"pending":pending,"expired":expired,"identity":identity}),
     )
 }
 
@@ -127,6 +200,37 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
             out["reject"] = json!(eid);
         } else if other_workspace {
             out["paused"] = json!(eid);
+        } else if event["type"] == "identity"
+            && event["platform"] == "xiaohongshu"
+            && event["pageOrigin"] == "https://creator.xiaohongshu.com"
+            && event["uid"].as_str().is_some_and(|uid| {
+                uid.len() >= 5 && uid.len() <= 24 && uid.bytes().all(|b| b.is_ascii_digit())
+            })
+            && event["nickname"]
+                .as_str()
+                .is_some_and(|name| name.len() <= 120)
+        {
+            let uid = event["uid"].as_str().unwrap_or_default();
+            let nickname = event["nickname"].as_str().unwrap_or_default();
+            let previous: Option<String> = tx
+                .query_row(
+                    "SELECT uid FROM bridge_identity WHERE workspace=? AND device=?",
+                    params![ws, device],
+                    |r| r.get(0),
+                )
+                .ok();
+            let confirmed = previous.as_deref() == Some(uid);
+            tx.execute(
+                "INSERT INTO bridge_identity(workspace,device,uid,nickname,seen,confirmed)
+                 VALUES(?1,?2,?3,?4,?5,?6)
+                 ON CONFLICT(workspace,device) DO UPDATE SET uid=excluded.uid,nickname=excluded.nickname,
+                 seen=excluded.seen,confirmed=excluded.confirmed",
+                params![ws,device,uid,nickname,t,confirmed],
+            )?;
+            out["ack"] = json!(eid);
+            if !confirmed {
+                out["identityChanged"] = json!(true);
+            }
         } else {
             // A replay must match the original event and keep its commit time.
             let saved = tx.execute(
@@ -331,6 +435,77 @@ mod tests {
             event["id"]
         );
         assert!(control(&db, "status").unwrap()["verified"].is_null());
+    }
+
+    #[test]
+    fn identity_events_require_page_origin_and_account_confirmation() {
+        let (mut db, key) = fixture();
+        let device = id();
+        tick(&mut db, &key, &device, &Value::Null).unwrap();
+        let mut event = json!({
+            "id": id(), "type": "identity", "platform": "xiaohongshu",
+            "uid": "11569759933", "nickname": "AlkaidSTART",
+            "origin": ORIGIN, "pageOrigin": "https://creator.xiaohongshu.com",
+            "version": 1
+        });
+        assert_eq!(
+            tick(&mut db, &key, &device, &event).unwrap()["ack"],
+            event["id"]
+        );
+        assert_eq!(
+            control(&db, "status").unwrap()["identity"]["confirmed"],
+            false
+        );
+        control(&db, "confirm_identity").unwrap();
+        assert_eq!(
+            control(&db, "status").unwrap()["identity"]["confirmed"],
+            true
+        );
+
+        event["id"] = json!(id());
+        event["uid"] = json!("98765432109");
+        tick(&mut db, &key, &device, &event).unwrap();
+        assert_eq!(
+            control(&db, "status").unwrap()["identity"]["confirmed"],
+            false
+        );
+
+        event["id"] = json!(id());
+        event["pageOrigin"] = json!("https://example.com");
+        assert!(tick(&mut db, &key, &device, &event).unwrap()["reject"].is_string());
+    }
+
+    #[test]
+    fn binding_identity_requires_confirmed_xiaohongshu_account() {
+        let (mut db, key) = fixture();
+        db.execute_batch("CREATE TABLE platform_accounts(id TEXT PRIMARY KEY,platform_id TEXT,alias TEXT,nickname TEXT DEFAULT '',uid TEXT DEFAULT '',updated_at TEXT); CREATE TABLE account_audit_logs(account_id TEXT,platform_id TEXT,account_alias TEXT,action TEXT,detail TEXT,created_at TEXT); INSERT INTO platform_accounts(id,platform_id,alias) VALUES('account-1','xiaohongshu','主账号');")
+            .unwrap();
+        let device = id();
+        tick(&mut db, &key, &device, &Value::Null).unwrap();
+        let event = json!({
+            "id": id(), "type": "identity", "platform": "xiaohongshu",
+            "uid": "11569759933", "nickname": "AlkaidSTART",
+            "origin": ORIGIN, "pageOrigin": "https://creator.xiaohongshu.com", "version": 1
+        });
+        tick(&mut db, &key, &device, &event).unwrap();
+        assert!(control(&db, "bind_identity:account-1").is_err());
+        control(&db, "confirm_identity").unwrap();
+        control(&db, "bind_identity:account-1").unwrap();
+        let (uid, nickname): (String, String) = db
+            .query_row(
+                "SELECT uid,nickname FROM platform_accounts WHERE id='account-1'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(uid, "11569759933");
+        assert_eq!(nickname, "AlkaidSTART");
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM account_audit_logs", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
     }
 
     #[test]

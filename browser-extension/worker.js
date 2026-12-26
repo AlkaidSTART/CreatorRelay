@@ -98,6 +98,30 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       await connect();
       return true;
     }
+    if (sender.url === chrome.runtime.getURL("popup.html") && msg.readIdentity) {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (!tab?.url?.startsWith("https://creator.xiaohongshu.com/"))
+        return { error: "请先打开小红书创作者中心" };
+      const identity = await chrome.tabs.sendMessage(tab.id, {
+        type: "creatorrelay:read-identity",
+      });
+      if (!identity?.uid) return { error: "当前页面没有显示可验证的小红书账号 ID" };
+      const id = uuid();
+      await store.set({
+        ["event:" + id]: {
+          id,
+          type: "identity",
+          platform: "xiaohongshu",
+          uid: identity.uid,
+          nickname: identity.nickname,
+          origin: self.location.origin,
+          pageOrigin: "https://creator.xiaohongshu.com",
+          version: 1,
+          observed: Date.now(),
+        },
+      });
+      return { queued: true, identity };
+    }
     if (sender.url === chrome.runtime.getURL("popup.html") && msg.pair) {
       if (!/^[a-f0-9-]{36}$/.test(msg.pair)) return false;
       await store.set({ secret: msg.pair, device: uuid(), seen: 0 });
