@@ -212,14 +212,15 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
         {
             let uid = event["uid"].as_str().unwrap_or_default();
             let nickname = event["nickname"].as_str().unwrap_or_default();
-            let previous: Option<String> = tx
+            let previous: Option<(String, bool)> = tx
                 .query_row(
-                    "SELECT uid FROM bridge_identity WHERE workspace=? AND device=?",
+                    "SELECT uid,confirmed FROM bridge_identity WHERE workspace=? AND device=?",
                     params![ws, device],
-                    |r| r.get(0),
+                    |r| Ok((r.get(0)?, r.get(1)?)),
                 )
                 .ok();
-            let confirmed = previous.as_deref() == Some(uid);
+            let confirmed = previous
+                .is_some_and(|(previous_uid, was_confirmed)| previous_uid == uid && was_confirmed);
             tx.execute(
                 "INSERT INTO bridge_identity(workspace,device,uid,nickname,seen,confirmed)
                  VALUES(?1,?2,?3,?4,?5,?6)
@@ -374,6 +375,23 @@ pub(crate) fn start(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    unsafe extern "C" {
+        fn kill(pid: i32, signal: i32) -> i32;
+    }
+
+    fn stop_browser(child: &mut std::process::Child) {
+        #[cfg(unix)]
+        unsafe {
+            // The test launches an isolated headless browser in its own
+            // process group, so terminate renderer and worker children too.
+            let _ = kill(-(child.id() as i32), 9);
+        }
+        #[cfg(not(unix))]
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
     fn fixture() -> (Connection, String) {
         let db = Connection::open_in_memory().unwrap();
         db.execute_batch("CREATE TABLE app_settings(key TEXT,value TEXT); INSERT INTO app_settings VALUES('workspace_path','one');").unwrap();
@@ -459,7 +477,20 @@ mod tests {
             control(&db, "status").unwrap()["identity"]["confirmed"],
             false
         );
+        event["id"] = json!(id());
+        tick(&mut db, &key, &device, &event).unwrap();
+        assert_eq!(
+            control(&db, "status").unwrap()["identity"]["confirmed"],
+            false
+        );
         control(&db, "confirm_identity").unwrap();
+        assert_eq!(
+            control(&db, "status").unwrap()["identity"]["confirmed"],
+            true
+        );
+
+        event["id"] = json!(id());
+        tick(&mut db, &key, &device, &event).unwrap();
         assert_eq!(
             control(&db, "status").unwrap()["identity"]["confirmed"],
             true
@@ -516,7 +547,11 @@ mod tests {
     #[test]
     #[ignore = "requires an isolated Chromium executable with unpacked extension support"]
     fn browser_roundtrip() {
-        use std::{fs, process::Command, sync::Mutex};
+        use std::{
+            fs,
+            process::{Command, Stdio},
+            sync::Mutex,
+        };
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let (db, code) = fixture();
@@ -536,7 +571,7 @@ mod tests {
         );
         fs::write(worker, script).unwrap();
         // Instrument only the temporary copy. Pair through the popup and
-        // restart the worker once an event has reached persistent storage.
+        // drive a dropped ACK through the normal reconnect path.
         use std::io::Write;
         let append = |name: &str, js: &str| {
             let mut file = fs::OpenOptions::new()
@@ -548,7 +583,7 @@ mod tests {
         append(
             "popup.js",
             &format!(
-                "if (!location.hash) {{document.querySelector('input').value='{code}';document.querySelector('button').click();}}"
+                "chrome.storage.local.get('device').then(({{device}})=>{{if(!device){{document.querySelector('input').value='{code}';document.querySelector('button').click();}}}});"
             ),
         );
         append(
@@ -556,38 +591,40 @@ mod tests {
             r#"
         chrome.storage.local.get(null).then(d=>{
           console.log("BRIDGE boot paired="+!!d.device+" events="+Object.keys(d).filter(k=>k.startsWith("event:")).length);
-          if(!d.device) chrome.tabs.create({url:chrome.runtime.getURL('popup.html')});
+          chrome.tabs.create({url:chrome.runtime.getURL('popup.html')});
         });
         "#,
         );
         let launch = |url: &str| {
-            Command::new(std::env::var("BRIDGE_BROWSER").unwrap())
+            let mut command = Command::new(std::env::var("BRIDGE_BROWSER").unwrap());
+            command
                 .args([
                     "--headless=new",
-                    "--enable-logging=stderr",
+                    "--disable-logging",
+                    "--log-level=3",
                     "--no-first-run",
                     "--no-default-browser-check",
                     &format!("--user-data-dir={}", dir.path().join("profile").display()),
                     &format!("--load-extension={}", ext.display()),
                     url,
                 ])
-                .spawn()
-                .unwrap()
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            #[cfg(unix)]
+            {
+                use std::os::unix::process::CommandExt;
+                command.process_group(0);
+            }
+            command.spawn().unwrap()
         };
         let mut child = launch("about:blank");
-        let mut restarted = false;
         let acks = Arc::new(AtomicUsize::new(0));
+        let connections = Arc::new(AtomicUsize::new(0));
         let mut requested = false;
         let mut verified = false;
-        for _ in 0..600 {
-            if !restarted && acks.load(Ordering::SeqCst) == 1 {
-                child.kill().unwrap();
-                child.wait().unwrap();
-                thread::sleep(Duration::from_millis(500));
-                child = launch(&format!("{ORIGIN}/popup.html#resume"));
-                restarted = true;
-            }
+        for _ in 0..300 {
             if let Ok((socket, _)) = listener.accept() {
+                connections.fetch_add(1, Ordering::SeqCst);
                 let conn = db.clone();
                 let count = acks.clone();
                 thread::spawn(move || {
@@ -602,18 +639,22 @@ mod tests {
                 control(&lock, "probe").unwrap();
                 requested = true;
             }
-            if status["verified"].is_number() && acks.load(Ordering::SeqCst) >= 2 {
+            if status["verified"].is_number()
+                && acks.load(Ordering::SeqCst) >= 2
+                && connections.load(Ordering::SeqCst) >= 2
+            {
                 verified = true;
                 break;
             }
             drop(lock);
             thread::sleep(Duration::from_millis(100));
         }
-        let _ = child.kill();
-        let _ = child.wait();
+        stop_browser(&mut child);
         assert!(
-            verified && restarted,
-            "connected={requested}, ack attempts={acks:?}"
+            verified,
+            "connected={requested}, browser reconnects={}, ack attempts={}",
+            connections.load(Ordering::SeqCst),
+            acks.load(Ordering::SeqCst)
         );
     }
 }
