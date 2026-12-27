@@ -230,6 +230,26 @@ fn fill_delivers_current_title_and_body_without_submitting() {
     );
     assert!(current.external_id.is_none());
     assert!(current.next_action.unwrap().contains("尚未核实提交"));
+
+    let _stale = f.submit(
+        json!({"operation":"fill","taskId":task.id,"version":task.content_version}),
+        json!({"state":"filled"}),
+    );
+    f.db.execute(
+        "UPDATE publish_tasks SET status='SUCCESS' WHERE id=?",
+        [&task.id],
+    )
+    .unwrap();
+    assert!(pending(&f.db, &workspace, &f.device).unwrap().is_none());
+    assert_eq!(
+        f.db.query_row(
+            "SELECT outcome FROM bridge_jobs WHERE task=? ORDER BY rowid DESC LIMIT 1",
+            [&task.id],
+            |r| r.get::<_, String>(0)
+        )
+        .unwrap(),
+        "unknown"
+    );
 }
 
 #[test]

@@ -86,8 +86,8 @@ fn valid_id(s: &str) -> bool {
 
 pub(crate) fn status(db: &Connection) -> Result<Value> {
     let o = owner(db)?;
-    let mut tasks=db.prepare(&format!("SELECT id,content_version,external_id FROM publish_tasks WHERE {MANUAL} ORDER BY updated_at DESC"))?;
-    let tasks=tasks.query_map([&o.account],|r|Ok(json!({"id":r.get::<_,String>(0)?,"version":r.get::<_,String>(1)?,"noteId":r.get::<_,Option<String>>(2)?})))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut tasks=db.prepare(&format!("SELECT id,content_version,external_id,title FROM publish_tasks WHERE {MANUAL} ORDER BY updated_at DESC"))?;
+    let tasks=tasks.query_map([&o.account],|r|Ok(json!({"id":r.get::<_,String>(0)?,"version":r.get::<_,String>(1)?,"noteId":r.get::<_,Option<String>>(2)?,"title":r.get::<_,String>(3)?})))?.collect::<rusqlite::Result<Vec<_>>>()?;
     let mut stmt=db.prepare("SELECT request,operation,task,page,CASE WHEN outcome='waiting' AND created<=?4-300 THEN 'unknown' ELSE outcome END,next_page FROM bridge_jobs WHERE workspace=?1 AND device=?2 AND account=?3 ORDER BY rowid DESC LIMIT 10")?;
     let recent=stmt.query_map(params![o.ws,o.device,o.account,now()],|r|Ok(json!({"request":r.get::<_,String>(0)?,"operation":r.get::<_,String>(1)?,"taskId":r.get::<_,String>(2)?,"page":r.get::<_,i64>(3)?,"outcome":r.get::<_,String>(4)?,"nextPage":r.get::<_,Option<i64>>(5)?})))?.collect::<rusqlite::Result<Vec<_>>>()?;
     let next:Option<i64>=db.query_row("SELECT coalesce(next_page,1) FROM bridge_jobs WHERE workspace=? AND account=? AND outcome='synced' ORDER BY rowid DESC LIMIT 1",params![o.ws,o.account],|r|r.get(0)).optional()?;
@@ -221,6 +221,10 @@ pub(super) fn pending(db: &Connection, ws: &str, device: &str) -> rusqlite::Resu
             )
             .optional()?;
         let Some((title, body)) = current else {
+            db.execute(
+                "UPDATE bridge_jobs SET outcome='unknown' WHERE request=? AND workspace=? AND device=? AND outcome='waiting'",
+                params![request,ws,device],
+            )?;
             return Ok(None);
         };
         job["title"] = json!(title);

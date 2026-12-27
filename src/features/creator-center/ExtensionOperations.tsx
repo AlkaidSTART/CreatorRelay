@@ -8,7 +8,7 @@ export interface Operations {
   alias: string;
   target: string;
   page: number;
-  tasks: { id: string; version: string; noteId: string | null }[];
+  tasks: { id: string; version: string; noteId: string | null; title: string }[];
   recent: {
     request: string;
     operation: string;
@@ -76,6 +76,8 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
             ? " · 第 " + (page || data.page) + " 页"
             : " · 任务 " +
               taskId +
+              " · " +
+              task?.title +
               " · 版本 " +
               task?.version.slice(0, 10) +
               (operation === "reconcile" ? " · 作品 " + noteId : "")),
@@ -159,7 +161,7 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
               <option value="">选择待人工发布任务</option>
               {data.tasks.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.id} · {t.version.slice(0, 8)}
+                  {t.title} · {t.version.slice(0, 8)}
                 </option>
               ))}
             </select>

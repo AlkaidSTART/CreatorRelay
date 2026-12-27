@@ -106,3 +106,45 @@ git diff --check
 - `git diff --check`：通过。
 - 行为实现：待人工处理的任务行提供“开始人工发布”，先导出并打开发布包目录，再打开平台发布页；提供“回传结果”直接打开完成人工记录表单。空 ID 记录会使用人工占位标识，UI 明示这不代表平台已自动验证。
 - 未验证：没有对实际渲染界面进行 CUA 手动点测；没有自动把任务标题/正文/媒体填进网页；没有在平台实际提交；没有稳定作品 ID 的回传验证。P5 仍为 partial，M8 不接受。
+
+## 追加验证 · 扩展填稿
+
+范围为已登录小红书创作者中心当前页的标题/正文填入，不含素材上传、提交、发布和自动作品 ID 识别。实现基线为本轮工作树；账号和任务数据没有被本次自动化测试修改。
+
+```sh
+(cd src-tauri && cargo test --lib)
+pnpm test:extension
+pnpm build
+rustfmt --edition 2024 --check src-tauri/src/extension_bridge/jobs.rs src-tauri/src/extension_bridge/jobs/tests.rs src-tauri/src/mcp/browser_tools.rs
+node_modules/.bin/prettier --check browser-extension/observations.js browser-extension/observations.test.cjs browser-extension/popup.js browser-extension/popup.html src/features/creator-center/ExtensionOperations.tsx
+git diff --check
+pnpm tauri build --debug --bundles app
+```
+
+- Rust：95 通过、3 忽略。新增 `fill_delivers_current_title_and_body_without_submitting` 覆盖任务版本对应标题和正文送达、填稿回执不改变待人工状态且不写外部作品 ID，并检查任务变更后过期填稿请求不再下发。
+- 扩展：7 通过。新增 DOM 模拟用例验证标题和正文写入，且拒绝覆盖页面中已有不同内容。
+- 前端构建及格式/差异检查：通过。`pnpm tauri build --debug --bundles app` 通过并生成 `src-tauri/target/debug/bundle/macos/creatorrelay.app`。Vite 仍显示约 1.49 MB chunk 的提示。
+- 真实页面观察：Chrome 当前登录的发布页在上传图文素材前没有标题和正文输入框。扩展 UI 已明确要求先上传素材再确认填稿。未上传素材、未执行真实 DOM 填写、未提交内容；平台 DOM 适配和真实 ACK 仍为 not verified。
+- P5：partial。没有真实发布回执，未创建验收报告。
+
+## 追加实测 · 桌面重启后配对恢复阻塞
+
+在完成上方 `pnpm tauri build --debug --bundles app` 后正常结束并重新启动本地 debug CreatorRelay。进程 96174 在 `127.0.0.1:47631` 监听。Chrome 仍处于已登录的小红书发布页，账号可见为 AlkaidSTART。该页面在图文素材上传前没有标题/正文字段。
+
+复测使用的命令：
+
+```sh
+kill -TERM 94278 && sleep 2 && open -na /Users/allure/Desktop/CreatorRelay/src-tauri/target/debug/bundle/macos/creatorrelay.app && sleep 3
+lsof -nP -iTCP:47631 -sTCP:LISTEN
+sqlite3 "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select count(*) from bridge_pair; select count(*) from bridge_identity; select count(*) from bridge_binding; select id,status,external_id from publish_tasks where id='fde6e099-b146-4d14-b95e-f00dc3963e9c';"
+```
+
+结果：debug app 重启后端口监听成功；本地账号和任务查询见下列说明，配对密钥未读取。
+
+- 打开 Chrome 的 CreatorRelay Bridge 弹窗，看到“暂时离线”。点“连接此浏览器”后出现“配对码无效”。没有输入新配对码、读出旧配对密钥或触发身份绑定。
+- 只读查询本地 `creatorrelay.sqlite3`：`bridge_pair` 有 1 行；`bridge_identity` 为 0 行；`bridge_binding` 为 0 行。账号「技术」仍绑定 ID 11569759933，待人工任务 `fde6e099-b146-4d14-b95e-f00dc3963e9c` 仍为 `NEEDS_MANUAL_ACTION` 且 external_id 为空。
+- CUA 对 CreatorRelay 窗口返回 `AXError.cannotComplete` / `timeoutReached`，无法安全从桌面 UI 生成新配对码。当前因果不明，不推断为应用关闭或扩展重载导致的数据丢失。
+- 源码已把桌面桥接区已配对但离线时的按钮改为“重新配对”，直接生成新的一次性配对码，减少恢复步骤；该界面改动尚未在实际窗口手动点测，也未生成或输入任何新配对码。
+- 真实平台没有上传素材、没有执行填稿、没有点提交。该环境的真实填稿与回传仍为 not verified；P1/P2 重启恢复证据不能外推到日常 Chrome 配置。
+- skydive 当前未出现在可用工具或本机 CLI 中；已尝试 CUA 作为替代，但 CreatorRelay app 窗口读取失败。
+- 在改好“重新配对”入口后再次构建并重启 debug app：`kill -TERM 96174 && sleep 2 && open -na /Users/allure/Desktop/CreatorRelay/src-tauri/target/debug/bundle/macos/creatorrelay.app && sleep 3`；随后 `lsof -nP -iTCP:47631 -sTCP:LISTEN` 显示 `127.0.0.1:47631` 正在监听。没有再次自动化读取 app 窗口或 Chrome 弹窗，故入口和配对恢复未验证。

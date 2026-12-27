@@ -86,9 +86,13 @@ export function ExtensionBridge() {
                       ? "页面已验证"
                       : "已连接"}
         </StatusText>
-        {state?.paired || code ? (
+        {code || (state?.paired && state.online) ? (
           <Button size="sm" onClick={() => void run("revoke")}>
             撤销配对
+          </Button>
+        ) : state?.paired ? (
+          <Button size="sm" onClick={() => void run("pair")}>
+            重新配对
           </Button>
         ) : (
           <Button size="sm" onClick={() => void run("pair")}>
