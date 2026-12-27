@@ -165,3 +165,15 @@ sqlite3 "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.
 
 - 结果：创作者中心可读页面恢复；扩展识别回执、测试任务填稿及回传仍为 not verified。
 - 下一步：在扩展弹窗能够保持并操作时重新执行识别，核对桌面候选 ID 后再继续任务填稿；如果浏览器焦点被用户切走，暂停 UI 操作。
+
+### 只读状态复查
+
+随后通过 SQLite 只读查询本地工作区状态：`bridge_pair` 1 行、`bridge_identity` 0 行、`bridge_binding` 0 行；账号「技术」仍有一行，平台为小红书、UID 为 `11569759933`、状态 `NEEDS_REAUTH`；测试任务 `fde6e099-b146-4d14-b95e-f00dc3963e9c` 仍是 `NEEDS_MANUAL_ACTION`，`external_id` 为空。桌面端进程 171 当前监听 `127.0.0.1:47631`。命令：
+
+```sh
+sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select 'bridge_pair',count(*) from bridge_pair union all select 'bridge_identity',count(*) from bridge_identity union all select 'bridge_binding',count(*) from bridge_binding; select id,status,coalesce(external_id,'') from publish_tasks where id='fde6e099-b146-4d14-b95e-f00dc3963e9c';"
+sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select id,platform_id,alias,nickname,uid,status from platform_accounts where alias='技术' or uid='11569759933';"
+lsof -nP -iTCP:47631 -sTCP:LISTEN
+```
+
+当前数据库没有待确认身份候选或身份绑定记录。此前文档记载的用户确认绑定不代表这份当前数据库仍保存该状态；没有直接改写数据库或伪造确认。Chrome 此时正在用户的 ChatGPT 语音会话中，故暂停切换标签页。测试任务没有变化。
