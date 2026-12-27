@@ -1,6 +1,7 @@
 function readVisibleIdentity() {
   const text = document.body?.innerText || "";
-  const uid = text.match(/小红书账号\s*[:：]\s*(\d{5,24})/)?.[1];
+  const ids = new Set(Array.from(text.matchAll(/小红书账号\s*[:：]\s*(\d{5,24})(?![\w-])/g),m=>m[1]));
+  const uid = ids.size===1?[...ids][0]:null;
   if (!uid) return null;
 
   const lines = text

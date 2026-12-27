@@ -1,0 +1,76 @@
+// Isolated content script. Read only rendered controls on explicitly supported routes.
+const notePaths = new Set(["/new/note-manager","/creator/notemanage"]);
+const editorPaths = new Set(["/publish/publish","/publish/publish/"]);
+const visible = element => element?.checkVisibility({visibilityProperty:true,opacityProperty:true}) && element.getClientRects().length>0;
+const shown = (root,selector)=>Array.from(root.querySelectorAll(selector)).filter(visible);
+const textOf = (root,selector)=>shown(root,selector)[0]?.innerText?.trim();
+const labels = {观看:"view_count",浏览:"view_count",点赞:"liked_count",收藏:"collected_count",评论:"comment_count",分享:"share_count"};
+function noteId(row) {
+  const ids=new Set();
+  for(const link of shown(row,"a[href]")){
+    const url=new URL(link.href);
+    if(url.origin!=="https://www.xiaohongshu.com") continue;
+    const match=url.pathname.match(/^\/(?:explore|discovery\/item)\/([a-f0-9]{24})\/?$/);
+    if(match)ids.add(match[1]);
+  }
+  for(const m of row.innerText.matchAll(/(?:笔记ID|笔记 ID)\s*[:：]\s*([a-f0-9]{24})\b/g))ids.add(m[1]);
+  return ids.size===1?[...ids][0]:null;
+}
+function readNote(row){
+  const id=noteId(row);
+  const title=textOf(row,".title,.note-title,[class*='note-title'],h3,a[href*='/explore/']");
+  const lines=row.innerText.split(/\n/).map(s=>s.trim());
+  const type=lines.find(s=>/^(视频|图文)(笔记)?$/.test(s));
+  const date=row.innerText.match(/(?:发布于\s*)?(20\d\d[-/.]\d{2}[-/.]\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/);
+  if(!id||!title||!type||!date)throw Error("本页缺少明确的作品 ID、标题、类型或发布时间，未推进页码");
+  const metrics={};
+  for(const m of row.innerText.matchAll(/(观看|浏览|点赞|收藏|评论|分享)数?[：:\s]*([0-9]+(?:,[0-9]{3})*)(?=\s|$)/g)){
+    const value=Number(m[2].replaceAll(",",""));
+    if(Number.isSafeInteger(value))metrics[labels[m[1]]]=value;
+  }
+  return {id,title,kind:type.startsWith("视频")?"video":"imageText",
+    publishedAt:new Date(date[1].replace(/[/.]/g,"-")+"T"+date[2]+":"+(date[3]||"00")).toISOString(),metrics};
+}
+function readList(job){
+  const rows=shown(document,".note-item,.note-card,.note-list-item,article,tbody tr")
+    .filter(row=>!row.parentElement?.closest(".note-item,.note-card,.note-list-item,article,tbody tr"));
+  if(job.operation==="reconcile"){
+    const matched=rows.filter(r=>noteId(r)===job.noteId);
+    const states={"已提交":"submitted","审核中":"review","已公开":"public","公开可见":"public","已发布":"submitted","仅自己可见":"submitted"};
+    const badges=matched.length===1?shown(matched[0],".status,.note-status,[class*='status'],[class*='visibility']").map(e=>e.innerText.trim()):[];
+    const unique=new Set(badges.map(k=>states[k]).filter(Boolean));
+    return {state:unique.size===1?[...unique][0]:"unknown",noteId:job.noteId};
+  }
+  const current=textOf(document,"[aria-current=page],.pagination .active,.el-pager .active,.ant-pagination-item-active");
+  const more=shown(document,"[aria-label='下一页'],.btn-next,.ant-pagination-next").find(e=>!e.disabled && e.getAttribute("aria-disabled")!=="true"&&!e.className.includes("disabled"));
+  const text=document.body.innerText;
+  const count=text.match(/(?:^|\n)全部\s*[（(]?(\d+)[）)]?(?=\s|$)/)?.[1];
+  const empty=!rows.length && count==="0" && text.includes("没有找到相关笔记") && !shown(document,"input[type=search],input[placeholder*='搜索']").some(e=>e.value);
+  if(!rows.length && !empty)throw Error("没有可验证的笔记行，请检查列表是否加载完成");
+  if(!current && Number(count)!==rows.length)throw Error("无法验证当前页码，未推进游标");
+  if(Number(current||1)!==job.page)throw Error("请手动切换到第 "+job.page+" 页再读取");
+  return {state:"synced",items:rows.map(readNote),page:job.page,more:Boolean(more),empty};
+}
+let edited=false;
+document.addEventListener("input", e=>{
+  if(e.isTrusted && editorPaths.has(location.pathname) && e.target.matches("input[placeholder*='标题'],textarea,[contenteditable=true]"))edited=true;
+},true);
+chrome.runtime.onMessage.addListener((message,_sender,reply)=>{
+  if(message.type!=="creatorrelay:observe")return;
+  try{
+    const {job,identity}=message;
+    const path=location.pathname;
+    if(location.origin!=="https://creator.xiaohongshu.com" || (job.operation==="draft"?!editorPaths.has(path):!notePaths.has(path)))throw Error("请先打开相应的小红书发布页或笔记管理页");
+    const current=readVisibleIdentity();
+    const header=document.body.innerText.split(/\n/).slice(0,8).map(s=>s.trim());
+    if(!identity.uid||identity.uid!==job.uid||(current?current.uid!==job.uid:!identity.nickname||!header.includes(identity.nickname)))return reply({unavailable:true});
+    let result;
+    if(job.operation==="draft"){
+      const filled=shown(document,"input[placeholder*='标题'],textarea[placeholder*='标题']").some(e=>e.value.trim()) &&
+        shown(document,"[contenteditable=true],textarea:not([placeholder*='标题'])").some(e=>(e.value??e.innerText).trim());
+      if(!filled)throw Error("未看到已填写的标题和正文，未记录提交");
+      result={state:edited?"edited":"filled"};
+    }else result=readList(job);
+    reply({path,result});
+  }catch(e){reply({error:e.message})}
+});

@@ -9,7 +9,7 @@
   "content_scripts": [
     {
       "matches": ["https://creator.xiaohongshu.com/*"],
-      "js": ["identity.js"],
+      "js": ["identity.js", "observations.js"],
       "run_at": "document_idle"
     }
   ],
