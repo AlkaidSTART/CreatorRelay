@@ -207,6 +207,13 @@
     <button id="connect" type="button">连接此浏览器</button>
     <button id="identify" type="button">识别当前小红书账号</button>
     <p id="identity-result" aria-live="polite"></p>
+    <section id="observation" hidden>
+      <p id="job-label"></p>
+      <p>确认后会临时打开创作者首页复核 ID，只读当前页，不提交或发布。</p>
+      <button id="observe" type="button">确认读取当前页</button>
+    </section>
+    <p id="job-result" aria-live="polite"></p>
+    <details><summary>查看隔离原因</summary><div id="reasons"></div></details>
     <div class="counts">
       <span>待回传 <strong id="pending">0</strong></span
       ><span>需处理 <strong id="rejected">0</strong></span>

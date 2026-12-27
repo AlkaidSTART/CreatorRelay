@@ -134,6 +134,10 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
         if bound != 1 {
             return Err("已有账号 ID 不匹配，无法覆盖".into());
         }
+        tx.execute(
+            "INSERT OR REPLACE INTO bridge_binding(workspace,device,account,uid) VALUES(?,?,?,?)",
+            params![ws, device, account_id, identity.0],
+        )?;
         tx.execute("INSERT INTO account_audit_logs(account_id,platform_id,account_alias,action,detail,created_at) VALUES(?1,'xiaohongshu',?2,'IDENTITY_BOUND',?3,?4)",
             params![account_id,alias,format!("从扩展确认小红书账号 ID {}",identity.0),chrono::Utc::now().to_rfc3339()])?;
         tx.commit()?;
@@ -252,6 +256,7 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
                     tx.execute("DELETE FROM bridge_identity WHERE workspace=? AND device=?",params![ws,device])?;
                 }
                 if !confirmed {
+                    tx.execute("DELETE FROM bridge_binding WHERE workspace=? AND device=?",params![ws,device])?;
                     tx.execute("UPDATE bridge_jobs SET outcome='unknown' WHERE workspace=? AND device=? AND outcome='waiting'",params![ws,device])?;
                     out["identityChanged"] = json!(true);
                 }

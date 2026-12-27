@@ -1,0 +1,252 @@
+use super::*;
+use crate::{
+    content,
+    extension_bridge::{ORIGIN, control, init, tick},
+    mcp, operations,
+};
+const NOTE: &str = "1234567890abcdef12345678";
+struct Fixture {
+    db: Connection,
+    dir: tempfile::TempDir,
+    key: String,
+    device: String,
+    scope: Value,
+    target: Value,
+}
+impl Fixture {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::database::migrate(&mut db).unwrap();
+        init(&db).unwrap();
+        db.execute(
+            "INSERT INTO app_settings VALUES('workspace_path',?)",
+            [dir.path().to_str().unwrap()],
+        )
+        .unwrap();
+        db.execute_batch("INSERT INTO platform_accounts(id,platform_id,alias,status,profile_id,credential_ref,created_at,updated_at) VALUES('a','xiaohongshu','demo','NEEDS_REAUTH','sample','reference','now','now')").unwrap();
+        let key = control(&db, "pair").unwrap()["code"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let device = id();
+        let scope = tick(&mut db, &key, &device, &Value::Null).unwrap()["scope"].clone();
+        control(&db, "probe").unwrap();
+        let probe = tick(&mut db, &key, &device, &Value::Null).unwrap()["probe"].clone();
+        tick(&mut db,&key,&device,&json!({"origin":ORIGIN,"version":1,"id":id(),"request":probe["request"],"marker":probe["marker"]})).unwrap();
+        let seen = now() - 1;
+        let event = json!({"origin":ORIGIN,"version":1,"id":id(),"type":"identity","device":device,"scope":scope,"uid":"12345","nickname":"demo","pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":seen*1000});
+        tick(&mut db, &key, &device, &event).unwrap();
+        assert!(control(&db, &format!("confirm_identity:99999:{seen}")).is_err());
+        control(&db, &format!("confirm_identity:12345:{seen}")).unwrap();
+        assert!(status(&db).is_err());
+        control(&db, "bind_identity:12345:a").unwrap();
+        let target = status(&db).unwrap()["target"].clone();
+        Self {
+            db,
+            dir,
+            key,
+            device,
+            scope,
+            target,
+        }
+    }
+    fn submit(&mut self, mut args: Value, result: Value) -> Value {
+        args["accountId"] = json!("a");
+        args["target"] = self.target.clone();
+        let request = request(&self.db, &args, true).unwrap()["request"].clone();
+        json!({"origin":ORIGIN,"version":1,"id":request,"request":request,"type":"observation","device":self.device,"scope":self.scope,"uid":"12345","client":"mac-edge","pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":chrono::Utc::now().timestamp_millis(),"path":if args["operation"]=="draft"{"/publish/publish"}else{"/new/note-manager"},"result":result})
+    }
+    fn send(&mut self, e: &Value) -> Value {
+        tick(&mut self.db, &self.key, &self.device, e).unwrap()
+    }
+}
+
+#[test]
+fn pagination_replay_missing_metrics_atomic_failure() {
+    let mut f = Fixture::new();
+    let mut row = json!({"id":NOTE,"title":"demo","kind":"imageText","publishedAt":"2025-01-01T00:00:00Z","metrics":{"liked_count":4}});
+    let args = json!({"operation":"sync","page":1});
+    let event = f.submit(
+        args.clone(),
+        json!({"state":"synced","page":1,"more":true,"items":[row]}),
+    );
+    f.db.execute(
+        "UPDATE app_settings SET value='another' WHERE key='workspace_path'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(f.send(&event)["paused"], event["id"]);
+    f.db.execute(
+        "UPDATE app_settings SET value=? WHERE key='workspace_path'",
+        [f.dir.path().to_str()],
+    )
+    .unwrap();
+    for _ in 0..2 {
+        assert_eq!(f.send(&event)["ack"], event["id"])
+    }
+    assert_eq!(status(&f.db).unwrap()["page"], 2);
+    row["metrics"] = json!({});
+    let bad=f.submit(json!({"operation":"sync","page":2}),json!({"state":"synced","page":2,"more":false,"items":[{"title":"changed","id":NOTE,"kind":"video","publishedAt":"2025-01-01T00:00:00Z","metrics":{}},{"id":"bad","title":"demo","kind":"video","publishedAt":"2025-01-01T00:00:00Z","metrics":{}}]}));
+    assert_eq!(f.send(&bad)["reject"], bad["id"]);
+    assert_eq!(status(&f.db).unwrap()["page"], 2);
+    assert_eq!(
+        f.db.query_row("SELECT title FROM external_works", [], |r| r
+            .get::<_, String>(0))
+            .unwrap(),
+        "demo"
+    );
+    let next = f.submit(
+        json!({"operation":"sync","page":2}),
+        json!({"state":"synced","page":2,"more":false,"items":[row]}),
+    );
+    assert_eq!(f.send(&next)["ack"], next["id"]);
+    assert_eq!(
+        f.db.query_row(
+            "SELECT count(*),sum(value) FROM metric_snapshots",
+            [],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?))
+        )
+        .unwrap(),
+        (1, 4.0)
+    );
+    assert_eq!(
+        f.db.query_row("SELECT count(*) FROM external_works", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(status(&f.db).unwrap()["page"], 1);
+}
+
+#[test]
+fn logout_invalidates_approval_and_stops_delivery() {
+    let mut f = Fixture::new();
+    let pending = f.submit(
+        json!({"operation":"sync","page":1}),
+        json!({"state":"synced","items":[],"page":1,"more":false,"empty":true}),
+    );
+    let logout = json!({"origin":ORIGIN,"version":1,"id":id(),"type":"identity","device":f.device,"scope":f.scope,"uid":"","nickname":"","unavailable":true,"pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":now()*1000});
+    assert_eq!(f.send(&logout)["ack"], logout["id"]);
+    assert!(f.send(&Value::Null)["job"].is_null());
+    assert!(status(&f.db).is_err());
+    assert_eq!(f.send(&pending)["reject"], pending["id"]);
+}
+
+#[test]
+fn manual_stages_do_not_publish_or_regress() {
+    let mut f = Fixture::new();
+    let dir = f.dir.path();
+    std::fs::create_dir_all(dir.join("contents")).unwrap();
+    let p = content::create_content_package(dir, content::ContentKind::Article, "test").unwrap();
+    let task = operations::create_publish_tasks(
+        &mut f.db,
+        dir,
+        &operations::CreatePublishTasksInput {
+            source_id: p.manifest.id,
+            source_type: operations::PublishSourceType::Content,
+            scheduled_at: None,
+            targets: vec![operations::PublishTargetInput {
+                platform_id: "xiaohongshu".into(),
+                platform_name: "小红书".into(),
+                account_id: "a".into(),
+                account_alias: "demo".into(),
+                adapter_id: None,
+            }],
+        },
+    )
+    .unwrap()
+    .tasks
+    .remove(0);
+    f.db.execute(
+        "UPDATE publish_tasks SET status='NEEDS_MANUAL_ACTION',confirmed_at='now'",
+        [],
+    )
+    .unwrap();
+    let mut args = json!({"operation":"draft","taskId":task.id,"version":task.content_version});
+    for state in ["filled", "edited", "submitted", "review", "public"] {
+        if state == "submitted" {
+            args["operation"] = json!("reconcile");
+            args["noteId"] = json!(NOTE);
+        }
+        let event = f.submit(args.clone(), json!({"state":state,"noteId":NOTE}));
+        assert_eq!(f.send(&event)["ack"], event["id"]);
+        assert_eq!(f.send(&event)["ack"], event["id"]);
+    }
+    let late = f.submit(args, json!({"state":"submitted","noteId":NOTE}));
+    assert_eq!(f.send(&late)["reject"], late["id"]);
+    let current = operations::publish_task(&f.db, &task.id).unwrap();
+    assert_eq!(
+        current.status,
+        operations::PublishTaskStatus::NeedsManualAction
+    );
+    assert_eq!(current.external_id.as_deref(), Some(NOTE));
+    assert!(current.next_action.unwrap().contains("已公开"));
+}
+
+#[test]
+fn mcp_requires_single_use_confirmation() {
+    let mut f = Fixture::new();
+    let dir = f.dir.path();
+    let exe = std::env::current_exe().unwrap();
+    let host = mcp::McpHost::new(exe.clone());
+    let runtime = crate::plugins::PluginRuntime::new(
+        dir.join("plugins"),
+        dir.into(),
+        dir.join("test.db"),
+        exe,
+    )
+    .unwrap();
+    let bridge = crate::browser_bridge::BrowserBridge::new(dir.into()).unwrap();
+    let args = json!({"accountId":"a","target":f.target,"operation":"sync","page":1});
+    let name = "creator_extension_request";
+    let preview = mcp::preview_tool_call(
+        &f.db,
+        dir,
+        mcp::McpPreviewRequest {
+            tool_name: name.into(),
+            thread_id: None,
+            arguments: args.clone(),
+        },
+    )
+    .unwrap();
+    assert!(
+        preview.field_errors.is_empty(),
+        "{:?}",
+        preview.field_errors
+    );
+    assert!(preview.requires_confirmation);
+    for (i, token) in [
+        None,
+        preview.authorization_token.clone(),
+        preview.authorization_token,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let result = mcp::call_tool_with_browser(
+            &mut f.db,
+            &runtime,
+            dir,
+            &host,
+            mcp::McpCallRequest {
+                call_id: Some(preview.call_id.clone()),
+                tool_name: name.into(),
+                thread_id: None,
+                arguments: args.clone(),
+                authorization_token: token,
+                timeout_ms: None,
+                context_scope: None,
+            },
+            Some(&bridge),
+        )
+        .unwrap();
+        assert_eq!(result.status == "success", i == 1, "{:?}", result.error);
+    }
+    assert_eq!(
+        f.db.query_row("SELECT count(*) FROM bridge_jobs", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}

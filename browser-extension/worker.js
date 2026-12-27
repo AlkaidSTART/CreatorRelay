@@ -18,6 +18,121 @@ async function proof(secret, text) {
     n.toString(16).padStart(2, "0"),
   ).join("");
 }
+const creator = "https://creator.xiaohongshu.com";
+let job,
+  observing = false;
+
+function clientName() {
+  if (!navigator.userAgent.includes("Macintosh")) return null;
+  const brands = navigator.userAgentData?.brands || [];
+  if (brands.some((b) => b.brand === "Microsoft Edge")) return "mac-edge";
+  if (brands.some((b) => b.brand === "Google Chrome")) return "mac-chrome";
+  return null;
+}
+
+async function invalidate(target) {
+  const id = uuid();
+  await store.set({
+    ["event:" + id]: {
+      id,
+      type: "identity",
+      ...target,
+      platform: "xiaohongshu",
+      uid: "",
+      nickname: "",
+      unavailable: true,
+      origin: self.location.origin,
+      pageOrigin: creator,
+      version: 1,
+      observed: Date.now(),
+    },
+    identityTransfer: null,
+    activeJob: null,
+  });
+  job = null;
+  return { error: "当前账号无法核验或已切换，已暂停。请回到创作者首页重新识别。" };
+}
+
+// A fresh same-profile homepage is needed because the management view often omits the UID.
+async function currentIdentity(tab) {
+  const home = await chrome.tabs.create({
+    url: creator + "/new/home",
+    active: false,
+    windowId: tab.windowId,
+  });
+  try {
+    for (let i = 0; i < 40; i++) {
+      const current = await chrome.tabs.get(home.id);
+      if (current.incognito !== tab.incognito || current.active) break;
+      if (current.url?.split("?")[0] === creator + "/new/home" && current.status === "complete") {
+        const identity = await chrome.tabs
+          .sendMessage(home.id, { type: "creatorrelay:read-identity" }, { frameId: 0 })
+          .catch(() => null);
+        if (identity?.uid) return identity;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+    return null;
+  } finally {
+    const current = await chrome.tabs.get(home.id).catch(() => null);
+    if (current && !current.active && current.url?.startsWith(creator + "/"))
+      await chrome.tabs.remove(home.id).catch(() => {});
+  }
+}
+
+async function observe(request) {
+  const target = context;
+  const selected = job;
+  const client = clientName();
+  if (!client) return { error: "本轮实验仅支持 macOS Chrome 和 Edge" };
+  if (!target || !selected || request !== selected.request || selected.expires * 1000 <= Date.now())
+    return { error: "请求已失效，请重新预览" };
+  const key = "event:" + request;
+  if ((await store.get(key))[key]) return { error: "已入队，请等待确认" };
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab?.url?.startsWith(creator + "/") || tab.incognito)
+    return { error: "请使用普通窗口中已登录的小红书创作者页" };
+  const identity = await currentIdentity(tab);
+  if (!identity || identity.uid !== selected.uid) return invalidate(target);
+  const answer = await chrome.tabs.sendMessage(
+    tab.id,
+    { type: "creatorrelay:observe", job: selected, identity },
+    { frameId: 0 },
+  );
+  if (answer?.unavailable) return invalidate(target);
+  if (!answer?.result) return { error: answer?.error || "页面无法读取" };
+  const check = await chrome.tabs.get(tab.id);
+  if (
+    !check.active ||
+    check.url !== tab.url ||
+    check.pendingUrl ||
+    new URL(check.url).pathname !== answer.path ||
+    job?.request !== request ||
+    context?.scope !== target.scope ||
+    context?.device !== target.device
+  )
+    return { error: "页面、账号或请求已变化，请重新核对" };
+  const event = {
+    type: "observation",
+    version: 1,
+    id: request,
+    request,
+    ...target,
+    client,
+    uid: identity.uid,
+    platform: "xiaohongshu",
+    pageOrigin: creator,
+    origin: self.location.origin,
+    path: answer.path,
+    result: answer.result,
+    observed: Date.now(),
+  };
+  if (encode(JSON.stringify(event)).length > 60000)
+    return { error: "本页数据过多，请缩小分页后再试" };
+  await store.set({ [key]: event, jobTransfer: { request, status: "pending" } });
+  return { queued: true };
+}
+
 async function connect() {
   if (socket || connecting) return;
   connecting = true;
@@ -50,7 +165,7 @@ async function connect() {
     const eligible = [];
     let paused = null;
     for (const item of events) {
-      if (item.type !== "identity") {
+      if (item.type !== "identity" && item.type !== "observation") {
         eligible.push(item);
       } else if (!item.scope || item.device !== device) {
         await store.set({ ["rejected:" + item.id]: { ...item, reason: "identity_invalid" } });
@@ -99,6 +214,8 @@ async function connect() {
         device: null,
         seen: 0,
         revoked: true,
+        activeJob: null,
+        jobTransfer: null,
         identityTransfer: null,
         paused: null,
         identityPaused: null,
@@ -108,10 +225,16 @@ async function connect() {
     if (msg.error) return ws.close();
     if (msg.poll) return poll();
     context = msg.scope ? { device, scope: msg.scope } : null;
+    job = msg.job || null;
     if (msg.ack || msg.reject) {
       const key = "event:" + (msg.ack || msg.reject);
       const event = (await store.get(key))[key];
       if (event) {
+        if (event.type === "observation") {
+          await store.set({
+            jobTransfer: { request: event.request, status: msg.ack ? "received" : "rejected" },
+          });
+        }
         if (
           event.type === "identity" &&
           (await store.get("identityTransfer")).identityTransfer?.id === event.id
@@ -134,7 +257,7 @@ async function connect() {
         await store.remove([key, "tab:" + event.request]);
       }
     }
-    await store.set({ seen: Date.now(), paused: msg.paused || null });
+    await store.set({ seen: Date.now(), paused: msg.paused || null, activeJob: job });
     if (msg.probe) {
       const { request, marker } = msg.probe;
       const key = "tab:" + request;
@@ -153,6 +276,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       await connect();
       return true;
     }
+    if (sender.url === chrome.runtime.getURL("popup.html") && msg.observe) {
+      if (observing) return { error: "正在复核账号" };
+      observing = true;
+      try {
+        return await observe(msg.observe);
+      } catch {
+        return { error: "页面已关闭或扩展未加载，请刷新后再试" };
+      } finally {
+        observing = false;
+      }
+    }
     if (sender.url === chrome.runtime.getURL("popup.html") && msg.readIdentity) {
       const target = context;
       if (!target || socket?.readyState !== 1)
@@ -168,7 +302,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       } catch {
         return { error: "扩展刚更新过，请先刷新小红书创作者页，再重新识别" };
       }
-      if (!identity?.uid) return { error: "当前页面没有显示可验证的小红书账号 ID" };
+      if (!identity?.uid) return invalidate(target);
+      if ((await chrome.tabs.get(tab.id)).url !== tab.url) return invalidate(target);
       if (target.scope !== context?.scope || target.device !== context?.device)
         return { error: "连接或工作区已变化，请重新识别" };
       const id = uuid();
@@ -206,6 +341,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         device: uuid(),
         seen: 0,
         revoked: false,
+        activeJob: null,
+        jobTransfer: null,
         identityTransfer: null,
       });
       await connect();

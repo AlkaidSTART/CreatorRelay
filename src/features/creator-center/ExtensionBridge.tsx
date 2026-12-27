@@ -1,3 +1,4 @@
+import { ExtensionOperations, type Operations } from "./ExtensionOperations";
 import { invoke } from "@tauri-apps/api/core";
 import { useState, useEffect } from "react";
 import { Button } from "../../components/Button";
@@ -6,6 +7,7 @@ import { StatusText } from "../../components/StatusText";
 import { usePlatformStore } from "../../stores";
 import type { PlatformAccountItem } from "../../types/platform";
 type Status = {
+  operations?: Operations | null;
   paired: boolean;
   online: boolean;
   pending: boolean;
@@ -129,7 +131,12 @@ export function ExtensionBridge() {
               </p>
             </div>
             {!state.identity.confirmed ? (
-              <Button size="sm" onClick={() => void run("confirm_identity")}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  void run(`confirm_identity:${state.identity?.uid}:${state.identity?.seen}`)
+                }
+              >
                 确认是当前账号
               </Button>
             ) : (
@@ -155,16 +162,29 @@ export function ExtensionBridge() {
               <Button
                 size="sm"
                 disabled={!accountId}
-                onClick={() => void run(`bind_identity:${accountId}`)}
+                onClick={() => void run(`bind_identity:${state.identity?.uid}:${accountId}`)}
               >
                 绑定账号 ID
               </Button>
             </div>
           )}
           <p className="mt-2 text-xs text-ink-secondary">
-            切换小红书账号后请重新识别并确认。确认只绑定账号 ID 和昵称，不读取登录凭据。
+            切换小红书账号后请重新识别并确认。绑定允许在本工作区逐次确认只读回传，不开通官方接口或自动发布。
           </p>
         </div>
+      )}
+      {state?.operations ? (
+        <ExtensionOperations
+          key={state.operations.target}
+          data={state.operations}
+          refresh={() => void run("status")}
+        />
+      ) : (
+        state?.identity?.confirmed && (
+          <p className="text-xs text-ink-secondary">
+            请验证测试页，并在五分钟内识别、确认和绑定已启用的小红书记录。
+          </p>
+        )
       )}
       {error && <p role="alert">{error}</p>}
     </section>

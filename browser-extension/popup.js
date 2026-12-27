@@ -80,7 +80,59 @@ async function refresh() {
   document.querySelector("#pending").textContent = pending;
   document.querySelector("#rejected").textContent = rejected;
   connectButton.disabled = online;
+  renderJob(data, online);
+  const reasons = {
+    identity_stale: "账号观察已过期",
+    identity_invalid: "配对或账号无效",
+    observation_invalid: "任务已变化或页面信息无法验证",
+  };
+  document.querySelector("#reasons").textContent =
+    Object.keys(data)
+      .filter((k) => k.startsWith("rejected:"))
+      .slice(-5)
+      .map((k) => k.slice(9, 17) + " · " + (reasons[data[k].reason] || "请求无效或已过期"))
+      .join(" / ") || "暂无隔离事件";
 }
 
+const observe = document.querySelector("#observe");
+const jobResult = document.querySelector("#job-result");
+let busy = false,
+  lastTransfer;
+function renderJob(data, online) {
+  const job = data.activeJob;
+  const visible = online && job && job.expires * 1000 > Date.now() && !data["event:" + job.request];
+  document.querySelector("#observation").hidden = !visible;
+  if (visible && !busy) {
+    observe.dataset.request = job.request;
+    const label =
+      job.operation === "sync"
+        ? "同步笔记管理第 " + job.page + " 页"
+        : job.operation === "draft"
+          ? "检查标题和正文是否已填写"
+          : "核对作品 " + job.noteId;
+    document.querySelector("#job-label").textContent =
+      "小红书 " + job.uid + " · " + label + " · 请求 " + job.request.slice(0, 8);
+  }
+  const transfer = data.jobTransfer;
+  if (!busy && transfer && lastTransfer !== transfer.request + transfer.status) {
+    lastTransfer = transfer.request + transfer.status;
+    jobResult.textContent = {
+      pending: "已入队，等待桌面端",
+      received: "桌面端已保存，请回到任务核对结果",
+      rejected: "已隔离，请重新核对账号、任务和页面",
+    }[transfer.status];
+  }
+}
+observe.addEventListener("click", async () => {
+  busy = observe.disabled = true;
+  jobResult.textContent = "正在复核首页账号…";
+  try {
+    const r = await chrome.runtime.sendMessage({ observe: observe.dataset.request });
+    jobResult.textContent = r?.queued ? "已加入回传队列" : r?.error || "未能读取页面";
+  } finally {
+    busy = observe.disabled = false;
+    void refresh();
+  }
+});
 void refresh();
 setInterval(refresh, 2000);

@@ -7,7 +7,10 @@ use std::collections::{BTreeMap, HashSet};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub(super) fn init(db: &Connection) -> rusqlite::Result<()> {
-    db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_jobs(
+    db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_binding(
+        workspace TEXT NOT NULL,device TEXT NOT NULL,account TEXT NOT NULL,uid TEXT NOT NULL,
+        PRIMARY KEY(workspace,device));
+        CREATE TABLE IF NOT EXISTS bridge_jobs(
         request TEXT PRIMARY KEY, workspace TEXT NOT NULL, device TEXT NOT NULL, uid TEXT NOT NULL,
         account TEXT NOT NULL, operation TEXT NOT NULL, task TEXT NOT NULL, version TEXT NOT NULL,
         note TEXT NOT NULL, page INTEGER NOT NULL, created INTEGER NOT NULL,
@@ -40,6 +43,8 @@ struct Owner {
     target: String,
 }
 fn owner(db: &Connection) -> Result<Owner> {
+    // This user grant is scoped to visible-page observations only.
+    // It does not grant platform API access or change platform session status.
     let ws = workspace(db)?;
     if ws.is_empty() {
         return Err("请先选择工作区".into());
@@ -49,8 +54,9 @@ fn owner(db: &Connection) -> Result<Owner> {
             "SELECT p.secret,p.device,i.uid,a.id,a.alias FROM bridge_pair p
          JOIN bridge_identity i ON i.device=p.device AND i.workspace=?1
          JOIN platform_accounts a ON a.uid=i.uid AND a.platform_id='xiaohongshu'
+         JOIN bridge_binding grant_row ON grant_row.workspace=i.workspace AND grant_row.device=i.device AND grant_row.uid=i.uid AND grant_row.account=a.id
          WHERE p.seen>?2-15 AND i.seen>?2-300 AND i.confirmed=1 AND a.enabled=1
-         AND a.status='ACTIVE' AND EXISTS(SELECT 1 FROM bridge_probe b WHERE b.workspace=?1
+         AND a.status<>'DISABLED' AND EXISTS(SELECT 1 FROM bridge_probe b WHERE b.workspace=?1
          AND b.device=p.device AND b.verified IS NOT NULL)",
             params![ws, now()],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
@@ -139,7 +145,7 @@ pub(crate) fn request(db: &Connection, args: &Value, commit: bool) -> Result<Val
     tx.execute("INSERT INTO bridge_jobs(request,workspace,device,uid,account,operation,task,version,note,page,created)
         VALUES(?,?,?,?,?,?,?,?,?,?,?)",params![request,o.ws,o.device,o.uid,o.account,op,input.task_id,input.version,input.note_id,input.page,now()])?;
     let stamp = chrono::Utc::now().to_rfc3339();
-    if op != "sync" {
+    if op != "sync" && !tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE task=? AND outcome IN ('submitted','review','public'))",[&input.task_id],|r|r.get::<_,bool>(0))? {
         update_task(
             &tx,
             &input.task_id,
@@ -369,3 +375,6 @@ pub(super) fn receive(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
