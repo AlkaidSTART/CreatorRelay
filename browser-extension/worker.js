@@ -115,7 +115,6 @@ async function observe(request) {
   if (!answer?.result) return { error: answer?.error || "页面无法读取" };
   const check = await chrome.tabs.get(tab.id);
   if (
-    !check.active ||
     check.url !== tab.url ||
     check.pendingUrl ||
     new URL(check.url).pathname !== answer.path ||

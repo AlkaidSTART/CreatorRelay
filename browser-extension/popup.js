@@ -107,6 +107,8 @@ function renderJob(data, online) {
     const label =
       job.operation === "sync"
         ? "同步笔记管理第 " + job.page + " 页"
+        : job.operation === "fill"
+          ? "填入任务标题和正文（不会提交）"
         : job.operation === "draft"
           ? "检查标题和正文是否已填写"
           : "核对作品 " + job.noteId;

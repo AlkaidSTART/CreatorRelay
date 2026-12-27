@@ -29,7 +29,12 @@ const outcomes: Record<string, string> = {
   public: "平台显示已公开，请核对后手动完成",
   rejected: "回传已隔离，请核对任务和账号",
 };
-const operations = { sync: "同步笔记", draft: "检查填写", reconcile: "按作品 ID 核对" };
+const operations = {
+  sync: "同步笔记",
+  fill: "填入标题和正文",
+  draft: "检查填写",
+  reconcile: "按作品 ID 核对",
+};
 type Op = keyof typeof operations;
 export function ExtensionOperations({ data, refresh }: { data: Operations; refresh: () => void }) {
   const [taskId, setTaskId] = useState("");
@@ -108,7 +113,7 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
   }
   return (
     <section className="space-y-2 rounded-md border border-line p-3 text-xs text-ink-secondary">
-      <h3 className="font-medium text-ink">小红书 · {data.alias} · 只读回传实验</h3>
+      <h3 className="font-medium text-ink">小红书 · {data.alias} · 浏览器人工辅助</h3>
       {pending ? (
         <div className="space-y-2 break-all">
           <p>{pending.description}</p>
@@ -161,9 +166,9 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
             <Button
               size="sm"
               disabled={!task || busy || !!task?.noteId}
-              onClick={() => void preview("draft")}
+              onClick={() => void preview("fill")}
             >
-              检查填写
+              一键填稿
             </Button>
             <input
               className="rounded border border-line bg-surface px-2"
@@ -181,7 +186,9 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
               核对发布状态
             </Button>
           </div>
-          <p>请在相应页打开扩展并确认读取。提交由本人完成，关页后结果未知时请勿重复提交。</p>
+          <p>
+            填稿请求会把当前任务的标题和正文写入已登录账号的发布页，不上传素材、不提交；请在发布编辑页打开扩展并确认。最终提交由本人完成。
+          </p>
         </>
       )}
       {data.recent.slice(0, 4).map((r) => (

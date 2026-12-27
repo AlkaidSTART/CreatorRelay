@@ -30,14 +30,14 @@ pub(super) fn definitions() -> Vec<McpToolDefinition> {
         ),
         tool(
             "creator_extension_request",
-            "请求小红书可见页面回传",
-            "实验功能。先用 creator_extension_status 获取目标。sync 需 page，draft 需 taskId 和 version，reconcile 还需用户确认的 noteId。每次须在扩展确认，返回 request 后查询状态，不提交、不发布。",
+            "请求小红书页面辅助操作",
+            "先用 creator_extension_status 获取目标。fill 需 taskId 和 version，会在用户确认后把该任务标题和正文填入当前小红书发布编辑页，不上传素材也不提交；sync 需 page；draft 需 taskId 和 version；reconcile 还需用户确认的 noteId。每次须在扩展确认。",
             ToolPermission::ExternalAction,
             object_schema(
                 json!({
                 "accountId":{"type":"string","minLength":1,"maxLength":128},
                 "target":{"type":"string","minLength":64,"maxLength":64},
-                "operation":{"type":"string","enum":["sync","draft","reconcile"]},
+                "operation":{"type":"string","enum":["sync","fill","draft","reconcile"]},
                 "taskId":{"type":"string","minLength":1,"maxLength":128},
                 "version":{"type":"string","minLength":1,"maxLength":256},
                 "noteId":{"type":"string","minLength":24,"maxLength":24},
@@ -259,7 +259,7 @@ pub(super) fn preview(
 }
 pub(super) fn effects(name: &str) -> Option<Vec<String>> {
     match name {
-        "creator_extension_request"=>return Some(vec!["替换此工作区未完成的浏览器请求。请在五分钟内到扩展复核当前账号，按指定页或作品 ID 读取可见信息。".into(),"同步写入作品和指标，人工任务只记录观察结果。不会提交、发布或重发。".into()]),
+        "creator_extension_request"=>return Some(vec!["替换此工作区未完成的浏览器请求。请在五分钟内到扩展复核当前账号和当前页。".into(),"fill 会将选定任务的标题与正文填入小红书发布编辑页；不会上传素材或提交。最终提交必须由用户本人完成。sync 与核对只读取当前可见页面。".into()]),
         "creator_browser_screenshot" => {
             return Some(vec![
                 "当前视口截图将返回 MCP 调用方，可能包含账号、隐私信息或登录二维码，请先检查页面"

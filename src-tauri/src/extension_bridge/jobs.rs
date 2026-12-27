@@ -121,7 +121,7 @@ pub(crate) fn request(db: &Connection, args: &Value, commit: bool) -> Result<Val
                 && input.task_id.is_empty()
                 && input.version.is_empty()
                 && input.note_id.is_empty() => {}
-        "draft" | "reconcile"
+        "fill" | "draft" | "reconcile"
             if input.page == 0
                 && !input.task_id.is_empty()
                 && !input.version.is_empty()
@@ -186,8 +186,29 @@ fn update_task(
 }
 
 pub(super) fn pending(db: &Connection, ws: &str, device: &str) -> rusqlite::Result<Option<Value>> {
-    db.query_row("SELECT request,operation,uid,note,page,created FROM bridge_jobs WHERE workspace=? AND device=? AND outcome='waiting' AND created>? ORDER BY rowid DESC LIMIT 1",
-        params![ws,device,now()-300], |r|Ok(json!({"request":r.get::<_,String>(0)?,"operation":r.get::<_,String>(1)?,"uid":r.get::<_,String>(2)?,"noteId":r.get::<_,String>(3)?,"page":r.get::<_,i64>(4)?,"expires":r.get::<_,i64>(5)?+300}))).optional()
+    db.query_row("SELECT j.request,j.operation,j.uid,j.note,j.page,j.created,
+        CASE WHEN j.operation='fill' THEN p.title END,
+        CASE WHEN j.operation='fill' THEN p.body END
+        FROM bridge_jobs j LEFT JOIN publish_tasks p ON p.id=j.task AND p.content_version=j.version
+        AND p.account_id=j.account AND p.status='NEEDS_MANUAL_ACTION' AND p.is_paused=0
+        WHERE j.workspace=? AND j.device=? AND j.outcome='waiting' AND j.created>? ORDER BY j.rowid DESC LIMIT 1",
+        params![ws,device,now()-300], |r|{
+            let operation:String=r.get(1)?;
+            let title:Option<String>=r.get(6)?;
+            let body:Option<String>=r.get(7)?;
+            let mut job=json!({"request":r.get::<_,String>(0)?,"operation":operation,"uid":r.get::<_,String>(2)?,"noteId":r.get::<_,String>(3)?,"page":r.get::<_,i64>(4)?,"expires":r.get::<_,i64>(5)?+300});
+            if job["operation"]=="fill" {
+                if let (Some(title),Some(body))=(title,body) {
+                    job["title"]=json!(title);
+                    job["body"]=json!(body);
+                } else {
+                    return Ok(None);
+                }
+            }
+            Ok(Some(job))
+        })
+        .optional()
+        .map(Option::flatten)
 }
 
 #[derive(Deserialize)]
@@ -272,7 +293,7 @@ fn apply(db: &Connection, ws: &str, device: &str, e: &Value) -> Result<()> {
     let outcome = result["state"].as_str().ok_or("state")?;
     let path = e["path"].as_str().ok_or("path")?;
     let mut next = None;
-    if op == "draft" {
+    if matches!(op.as_str(), "draft" | "fill") {
         if !matches!(path, "/publish/publish" | "/publish/publish/")
             || !matches!(outcome, "filled" | "edited")
         {

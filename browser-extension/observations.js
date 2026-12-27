@@ -1,4 +1,5 @@
-// Isolated content script. Read only rendered controls on explicitly supported routes.
+// Isolated content script. Only a user-confirmed fill writes title/body controls;
+// all other operations read rendered controls on explicitly supported routes.
 const notePaths = new Set(["/new/note-manager", "/creator/notemanage"]);
 const editorPaths = new Set(["/publish/publish", "/publish/publish/"]);
 const visible = (element) =>
@@ -121,6 +122,44 @@ function readList(job) {
     throw Error("无法验证当前页码，未推进游标");
   return { state: "synced", items: rows.map(readNote), page: job.page, more: Boolean(more), empty };
 }
+function editorText(element) {
+  return element.isContentEditable ? element.innerText.trim() : element.value.trim();
+}
+function setEditorText(element, value) {
+  if (element.disabled || element.readOnly) throw Error("发布字段当前不可编辑");
+  if (element.isContentEditable) {
+    element.textContent = value;
+    element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+  } else {
+    const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value");
+    descriptor?.set ? descriptor.set.call(element, value) : (element.value = value);
+    element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+}
+function fillDraft(job) {
+  if (typeof job.title !== "string" || !job.title.trim() || typeof job.body !== "string" || !job.body.trim())
+    throw Error("发布任务标题或正文为空");
+  const titles = shown(document, "input[placeholder*='标题'],textarea[placeholder*='标题']");
+  const bodies = shown(document, "[contenteditable=true],textarea:not([placeholder*='标题'])").filter(
+    (element) => !titles.includes(element),
+  );
+  if (titles.length !== 1 || bodies.length !== 1)
+    throw Error("无法唯一识别标题和正文输入框，未改动页面");
+  const title = titles[0];
+  const body = bodies[0];
+  const currentTitle = editorText(title);
+  const currentBody = editorText(body);
+  if ((currentTitle && currentTitle !== job.title) || (currentBody && currentBody !== job.body))
+    throw Error("页面已有不同内容，未覆盖；请先人工检查或清空后重试");
+  if (title.disabled || title.readOnly || body.disabled || body.readOnly)
+    throw Error("发布字段当前不可编辑，未改动页面");
+  if (currentTitle !== job.title) setEditorText(title, job.title);
+  if (currentBody !== job.body) setEditorText(body, job.body);
+  if (editorText(title) !== job.title || editorText(body) !== job.body)
+    throw Error("平台编辑器没有接受完整内容，请人工检查");
+  return { state: "filled" };
+}
 let edited = false;
 document.addEventListener(
   "input",
@@ -141,7 +180,7 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     const path = location.pathname;
     if (
       location.origin !== "https://creator.xiaohongshu.com" ||
-      (job.operation === "draft" ? !editorPaths.has(path) : !notePaths.has(path))
+      (["draft", "fill"].includes(job.operation) ? !editorPaths.has(path) : !notePaths.has(path))
     )
       throw Error("请先打开相应的小红书发布页或笔记管理页");
     const current = readVisibleIdentity();
@@ -158,7 +197,9 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     )
       return reply({ unavailable: true });
     let result;
-    if (job.operation === "draft") {
+    if (job.operation === "fill") {
+      result = fillDraft(job);
+    } else if (job.operation === "draft") {
       const filled =
         shown(document, "input[placeholder*='标题'],textarea[placeholder*='标题']").some((e) =>
           e.value.trim(),

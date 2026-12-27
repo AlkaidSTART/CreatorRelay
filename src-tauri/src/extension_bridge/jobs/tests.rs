@@ -55,7 +55,7 @@ impl Fixture {
         args["accountId"] = json!("a");
         args["target"] = self.target.clone();
         let request = request(&self.db, &args, true).unwrap()["request"].clone();
-        json!({"origin":ORIGIN,"version":1,"id":request,"request":request,"type":"observation","device":self.device,"scope":self.scope,"uid":"12345","client":"mac-edge","pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":chrono::Utc::now().timestamp_millis(),"path":if args["operation"]=="draft"{"/publish/publish"}else{"/new/note-manager"},"result":result})
+        json!({"origin":ORIGIN,"version":1,"id":request,"request":request,"type":"observation","device":self.device,"scope":self.scope,"uid":"12345","client":"mac-edge","pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":chrono::Utc::now().timestamp_millis(),"path":if matches!(args["operation"].as_str(),Some("draft"|"fill")){"/publish/publish"}else{"/new/note-manager"},"result":result})
     }
     fn send(&mut self, e: &Value) -> Value {
         tick(&mut self.db, &self.key, &self.device, e).unwrap()
