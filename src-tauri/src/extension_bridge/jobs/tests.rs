@@ -230,7 +230,7 @@ fn mcp_requires_single_use_confirmation() {
             dir,
             &host,
             mcp::McpCallRequest {
-                call_id: Some(preview.call_id.clone()),
+                call_id: (i == 1).then(|| preview.call_id.clone()),
                 tool_name: name.into(),
                 thread_id: None,
                 arguments: args.clone(),
@@ -242,6 +242,9 @@ fn mcp_requires_single_use_confirmation() {
         )
         .unwrap();
         assert_eq!(result.status == "success", i == 1, "{:?}", result.error);
+        if i == 2 {
+            assert_eq!(result.error.unwrap().code, "AUTHORIZATION_USED");
+        }
     }
     assert_eq!(
         f.db.query_row("SELECT count(*) FROM bridge_jobs", [], |r| r

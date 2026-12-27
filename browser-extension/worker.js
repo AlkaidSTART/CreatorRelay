@@ -61,7 +61,7 @@ async function currentIdentity(tab) {
     windowId: tab.windowId,
   });
   try {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 100; i++) {
       const current = await chrome.tabs.get(home.id);
       if (current.incognito !== tab.incognito || current.active) break;
       if (current.url?.split("?")[0] === creator + "/new/home" && current.status === "complete") {
@@ -69,6 +69,16 @@ async function currentIdentity(tab) {
           .sendMessage(home.id, { type: "creatorrelay:read-identity" }, { frameId: 0 })
           .catch(() => null);
         if (identity?.uid) return identity;
+        if ((current.title || "").includes("创作服务平台")) {
+          const check = await chrome.tabs
+            .sendMessage(tab.id, {
+              type: "creatorrelay:observe",
+              job: { operation: "accountCheck", uid: "" },
+              identity: { uid: "", nickname: "" },
+            })
+            .catch(() => null);
+          void check;
+        }
       }
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
@@ -83,6 +93,7 @@ async function currentIdentity(tab) {
 async function observe(request) {
   const target = context;
   const selected = job;
+  let tabId = null;
   const client = clientName();
   if (!client) return { error: "本轮实验仅支持 macOS Chrome 和 Edge" };
   if (!target || !selected || request !== selected.request || selected.expires * 1000 <= Date.now())
@@ -92,6 +103,7 @@ async function observe(request) {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab?.url?.startsWith(creator + "/") || tab.incognito)
     return { error: "请使用普通窗口中已登录的小红书创作者页" };
+  tabId = tab.id;
   const identity = await currentIdentity(tab);
   if (!identity || identity.uid !== selected.uid) return invalidate(target);
   const answer = await chrome.tabs.sendMessage(
@@ -107,6 +119,7 @@ async function observe(request) {
     check.url !== tab.url ||
     check.pendingUrl ||
     new URL(check.url).pathname !== answer.path ||
+    tabId !== tab.id ||
     job?.request !== request ||
     context?.scope !== target.scope ||
     context?.device !== target.device

@@ -16,7 +16,8 @@ const labels = {
 };
 function noteId(row) {
   const ids = new Set();
-  for (const link of shown(row, "a[href]")) {
+  const links = shown(row, "a[href]");
+  for (const link of links) {
     const url = new URL(link.href);
     if (url.origin !== "https://www.xiaohongshu.com") continue;
     const match = url.pathname.match(/^\/(?:explore|discovery\/item)\/([a-f0-9]{24})\/?$/);
@@ -24,11 +25,24 @@ function noteId(row) {
   }
   for (const m of row.innerText.matchAll(/(?:笔记ID|笔记 ID)\s*[:：]\s*([a-f0-9]{24})\b/g))
     ids.add(m[1]);
+  if (ids.size === 0) {
+    for (const image of shown(row, "img[src]")) {
+      const url = new URL(image.src);
+      if (url.origin === "https://www.xiaohongshu.com") {
+        const match = url.pathname.match(/^\/explore\/([a-f0-9]{24})\/?$/);
+        if (match) ids.add(match[1]);
+      }
+    }
+  }
   return ids.size === 1 ? [...ids][0] : null;
 }
 function readNote(row) {
   const id = noteId(row);
-  const title = textOf(row, ".title,.note-title,[class*='note-title'],h3,a[href*='/explore/']");
+  const link = shown(row, "a[href]").find(
+    (a) => noteId(row) && new URL(a.href).pathname.includes(noteId(row)),
+  );
+  const title =
+    textOf(row, ".title,.note-title,[class*='note-title'],h3") || link?.innerText?.trim();
   const lines = row.innerText.split(/\n/).map((s) => s.trim());
   const type = lines.find((s) => /^(视频|图文)(笔记)?$/.test(s));
   const date = row.innerText.match(
@@ -54,8 +68,14 @@ function readNote(row) {
   };
 }
 function readList(job) {
-  const rows = shown(document, ".note-item,.note-card,.note-list-item,article,tbody tr").filter(
-    (row) => !row.parentElement?.closest(".note-item,.note-card,.note-list-item,article,tbody tr"),
+  const rows = shown(
+    document,
+    ".note-item,.note-card,.note-list-item,article,tbody tr,[class*=noteItem],[class*=note-card],[class*=noteCard]",
+  ).filter(
+    (row) =>
+      !row.parentElement?.closest(
+        ".note-item,.note-card,.note-list-item,article,tbody tr,[class*=noteItem],[class*=note-card],[class*=noteCard]",
+      ) && Boolean(noteId(row)),
   );
   if (job.operation === "reconcile") {
     const matched = rows.filter((r) => noteId(r) === job.noteId);
@@ -80,8 +100,9 @@ function readList(job) {
     document,
     "[aria-current=page],.pagination .active,.el-pager .active,.ant-pagination-item-active",
   );
-  const more = shown(document, "[aria-label='下一页'],.btn-next,.ant-pagination-next").find(
+  const more = shown(document, "[aria-label='下一页'],.btn-next,.ant-pagination-next,button").find(
     (e) =>
+      (e.getAttribute("aria-label") === "下一页" || /下一页/.test(e.innerText)) &&
       !e.disabled &&
       e.getAttribute("aria-disabled") !== "true" &&
       !e.className.includes("disabled"),
@@ -94,8 +115,10 @@ function readList(job) {
     text.includes("没有找到相关笔记") &&
     !shown(document, "input[type=search],input[placeholder*='搜索']").some((e) => e.value);
   if (!rows.length && !empty) throw Error("没有可验证的笔记行，请检查列表是否加载完成");
-  if (!current && Number(count) !== rows.length) throw Error("无法验证当前页码，未推进游标");
-  if (Number(current || 1) !== job.page) throw Error("请手动切换到第 " + job.page + " 页再读取");
+  const pageMatch = document.body.innerText.match(/(?:第\s*)?(\d+)\s*页/);
+  const actualPage = Number(current || pageMatch?.[1] || 1);
+  if ((!current && !pageMatch && Number(count) !== rows.length) || actualPage !== job.page)
+    throw Error("无法验证当前页码，未推进游标");
   return { state: "synced", items: rows.map(readNote), page: job.page, more: Boolean(more), empty };
 }
 let edited = false;

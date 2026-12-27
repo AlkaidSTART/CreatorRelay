@@ -73,3 +73,20 @@ git diff --check
 | P1 / P2 日常配置及手动降级路径 | not verified | 未退出日常浏览器、未手测真实桌面工作区切换及系统浏览器降级入口。离线期间撤销时旧连接不能收到已认证的通知。 |
 
 P1 / P2 仍为 partial。未操作真实平台账号，未重验 M8-AC-01 至 09。
+
+## 追加复测 · 2026-12-27 桌面构建、账号绑定与真实首页读取
+
+基线 21d8adb，最终目标为其上的未提交工作树。macOS 27.3.1，Chrome 实际已登录创作者中心。日常工作区为「生活」，小红书记录别名「技术」。扩展版本 0.1.0。用户授权把 Chrome 当前显示的 AlkaidSTART、ID 11569759933 绑定到「技术」，并准备仅自己可见的人工任务。没有提交或公开操作。
+
+- `pnpm build` 通过。bundled JavaScript 超过 500 kB 的 Vite 提示仍存在。
+- `pnpm test:extension` 5 项通过。
+- `cd src-tauri && cargo test --lib` 94 项通过、3 项忽略。
+- `cd src-tauri && BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib extension_bridge -- --include-ignored` 11 项通过。
+- 构建 `pnpm tauri build --debug --bundles app` 通过并启动项目内测试版。
+- 桌面 UI 显示候选账号 ID 后，用户选择「技术」并点击绑定。SQLite 审计表有一笔 IDENTITY_BOUND，账号 UID 已写入。本步骤已按用户明确授权完成。平台状态保留 NEEDS_REAUTH，因为小红书官方身份校验仍未实现。只读浏览桥接许可单独保存在 bridge_binding。
+- 用户授权的图文测试内容已生成并关联「技术」发布任务。标题为「创作工具联调测试」。正文为「这是一条创作工具回传测试笔记，用于核对发布状态。」原创图片作为媒体及封面。任务 ID 为 `fde6e099-b146-4d14-b95e-f00dc3963e9c`。曾生成一条未设封面且验证失败的初稿任务，后将其标记取消，并用封面重建任务。最终任务仍是 NEEDS_MANUAL_ACTION。
+- 已发出第一页同步请求 `76d7554c…`，扩展要求在当前笔记管理页确认读取。管理页当前显示「全部 4」、至少两篇视频作品及可见观看、评论、点赞、收藏和分享累计值。
+- 扩展尝试未形成事件。平台首页账号标识读取和身份绑定已经验证，笔记管理页面虽能显示昵称及作品卡片，但页面行没有可访问的稳定作品链接或 ID。观察脚本因此拒绝将作品写入，未写入外部作品表，第一页请求仍需处理并可重新发起。
+- 目标标签页检测依赖浏览器 active 状态和 Chrome 原生弹窗。工具触发等待时弹窗可以抢走焦点。检查过的请求在数据库显示 unknown。
+- 当前 task 仍为 NEEDS_MANUAL_ACTION，external_id 为空，next_action 仍指向人工操作。没有把平台状态显示为已发布。没有点击网站提交按钮。
+- 只读工作区状态重新检查确认桥接正确校验了稿件版本、账号和授权。平台最终提交、关页、审核中及仅自己可见状态都没有真实回执证据。
