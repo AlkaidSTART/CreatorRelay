@@ -8,7 +8,7 @@
 2. 在 Chrome 的 `chrome://extensions` 或 Edge 的 `edge://extensions` 开启开发者模式，选择「加载已解压的扩展程序」，选中本目录（包含 manifest.json）。
 3. 在桌面端「日常浏览器回传」生成配对码。三分钟内打开扩展弹窗，粘贴并点击「连接此浏览器」。如需更换浏览器，先在桌面端撤销配对。
 4. 显示「已连接」后点击「验证测试页」。扩展新建测试标签页，核验来源、标签页与随机标记，再将结果存入队列。回到桌面端查看最近验证时间。
-5. 在桌面端撤销配对可立即阻止后续请求。卸载扩展会移除浏览器中的本地队列。
+5. 在桌面端撤销配对可立即阻止后续请求。在线扩展收到撤销通知后清除配对凭据，弹窗显示「配对已撤销」。若撤销时浏览器已离线，旧连接无法再认证，弹窗可能显示「暂时离线」，可用新码重新配对。卸载扩展会移除浏览器中的本地队列。
 
 ## 排查
 
@@ -18,7 +18,7 @@
 
 ## 自动化复测
 
-在 src-tauri 目录运行以下命令。浏览器测试需要支持加载未打包扩展的可执行文件。测试创建临时配置与扩展副本，在副本内自动填写测试配对码；桌面端提交首个事件后丢弃 ACK 并关闭 WebSocket，扩展重连后从持久队列补发。两项浏览器用例默认忽略，需显式启用。测试使用内存数据库和临时端口，无需启动桌面应用。
+先在仓库根目录运行 `pnpm install --frozen-lockfile` 安装测试依赖，再在 src-tauri 目录运行以下命令。浏览器测试需要支持加载未打包扩展的可执行文件。测试创建临时配置与扩展副本，在副本内自动填写测试配对码；桌面端提交首个事件后丢弃 ACK 并关闭 WebSocket，扩展重连后从持久队列补发。两项浏览器用例默认忽略，需显式启用。测试使用内存数据库和临时端口，无需启动桌面应用。
 
 ```sh
 cargo test --lib
@@ -28,8 +28,8 @@ BRIDGE_BROWSER="/path/to/Google Chrome for Testing" cargo test --lib extension_b
 
 ## 2026-12-27 隔离浏览器复测
 
-- `browser_roundtrip` 让另一标签页提交相同标记，确认被拒且未入队，再由目标页回传并模拟丢 ACK。Chrome for Testing 和 Edge 均通过。
-- `browser_restart` 在丢 ACK 后结束浏览器，切换内存数据库工作区，复用临时配置启动新进程，等待暂停、切回补交及下一次空轮询。Chrome for Testing 通过。Edge 159 的无头环境仍未重连，完整命令会报告此项失败。可单独运行 `BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib extension_bridge::tests::browser_roundtrip -- --ignored` 检查双标签页和断线恢复。
+- `browser_roundtrip` 检查未配对提示、在线撤销、新码重新配对。测试让另一标签页提交相同标记，确认被拒且未入队，再由目标页回传并模拟丢 ACK。Chrome for Testing 和 Edge 均通过。
+- `browser_restart` 在丢 ACK 后结束浏览器，切换内存数据库工作区，复用临时配置启动新进程，等待暂停、切回补交及下一次空轮询。Chrome for Testing 和 Edge 159 隔离环境均通过。Edge 重启测试使用 playwright-core 在新建的临时配置中通过扩展管理页打开开发人员模式，启动参数与测试配置保持一致。请保留 Edge 可执行文件的原始名称供测试识别。可单独运行 `BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib extension_bridge::tests::browser_roundtrip -- --ignored` 检查双标签页和断线恢复。
 - [验证范围与环境](../progress/verification/M8-verification-2026-12-27.md)不包含日常配置的真实账号。
 
 ## 2026-12-26 原型验证

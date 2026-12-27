@@ -90,9 +90,23 @@ async function connect() {
       watchdog();
       return;
     }
+    if (socket !== ws) return;
+    // Only an authenticated desktop can invalidate this pairing.
+    if (msg.error === "revoked") {
+      context = null;
+      await store.set({
+        secret: null,
+        device: null,
+        seen: 0,
+        revoked: true,
+        identityTransfer: null,
+        paused: null,
+        identityPaused: null,
+      });
+      return ws.close();
+    }
     if (msg.error) return ws.close();
     if (msg.poll) return poll();
-    if (socket !== ws) return;
     context = msg.scope ? { device, scope: msg.scope } : null;
     if (msg.ack || msg.reject) {
       const key = "event:" + (msg.ack || msg.reject);
@@ -183,11 +197,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     if (sender.url === chrome.runtime.getURL("popup.html") && msg.pair) {
       if (!/^[a-f0-9-]{36}$/.test(msg.pair)) return false;
-      await store.set({ secret: msg.pair, device: uuid(), seen: 0 });
-      await store.remove("identityTransfer");
+
       context = null;
       socket?.close();
       socket = null;
+      await store.set({
+        secret: msg.pair,
+        device: uuid(),
+        seen: 0,
+        revoked: false,
+        identityTransfer: null,
+      });
       await connect();
       return true;
     }

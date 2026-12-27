@@ -52,6 +52,7 @@ async function refresh() {
   const data = await chrome.storage.local.get(null);
   const transfer = data.identityTransfer;
   const rejectedEvent = transfer && data["rejected:" + transfer.id];
+  if (!transfer && data.revoked) identityResult.textContent = "";
   renderIdentityTransfer(
     rejectedEvent ? { ...transfer, status: "rejected", reason: rejectedEvent.reason } : transfer,
   );
@@ -59,14 +60,22 @@ async function refresh() {
   const pending = Object.keys(data).filter((key) => key.startsWith("event:")).length;
   const rejected = Object.keys(data).filter((key) => key.startsWith("rejected:")).length;
 
-  statusText.textContent = online ? "已连接" : data.secret ? "暂时离线" : "尚未配对";
+  statusText.textContent = online
+    ? "已连接"
+    : data.revoked
+      ? "配对已撤销"
+      : data.secret
+        ? "暂时离线"
+        : "尚未配对";
   detailText.textContent = online
     ? data.paused || data.identityPaused
       ? "有回传内容等待切回原工作区"
       : "桌面端已连接，扩展会自动重连"
-    : data.secret
-      ? "请确认桌面端正在运行"
-      : "在桌面端生成配对码后粘贴到下方";
+    : data.revoked
+      ? "如需重新连接，请在桌面端生成新配对码"
+      : data.secret
+        ? "请确认桌面端正在运行"
+        : "在桌面端生成配对码后粘贴到下方";
   statusDot.classList.toggle("online", online);
   document.querySelector("#pending").textContent = pending;
   document.querySelector("#rejected").textContent = rejected;

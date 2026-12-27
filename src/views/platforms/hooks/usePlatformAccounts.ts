@@ -85,6 +85,7 @@ export function usePlatformAccounts() {
       } else {
         window.open(url, "_blank", "noopener,noreferrer");
       }
+      showToast("已请求打开，请手动核对");
     } catch (error) {
       showToast(`无法打开登录页：${errorMessage(error)}`);
     }

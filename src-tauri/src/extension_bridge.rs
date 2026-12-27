@@ -1,3 +1,4 @@
+pub(crate) mod jobs;
 use crate::{app::AppState, workspace::settings::active_workspace};
 use hmac::{Hmac, KeyInit, Mac};
 use rusqlite::{Connection, params};
@@ -26,6 +27,7 @@ fn now() -> i64 {
     chrono::Utc::now().timestamp()
 }
 fn init(db: &Connection) -> rusqlite::Result<()> {
+    jobs::init(db)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_pair(slot INTEGER PRIMARY KEY CHECK(slot=1),secret TEXT,expires INTEGER,device TEXT,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS bridge_probe(request TEXT PRIMARY KEY,workspace TEXT,device TEXT,marker TEXT,created INTEGER,event TEXT UNIQUE,verified INTEGER);")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_identity(workspace TEXT NOT NULL,device TEXT NOT NULL,uid TEXT NOT NULL,nickname TEXT NOT NULL,seen INTEGER NOT NULL,confirmed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(workspace,device));")?;
@@ -80,19 +82,20 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
         })?;
     let online = seen > t - 15;
     let ws = workspace(db).unwrap_or_default();
-    if action == "confirm_identity" {
+    if let Some(expected) = action.strip_prefix("confirm_identity:") {
         if !online || ws.is_empty() {
             return Err("请先连接扩展并选择工作区".into());
         }
         let updated = db.execute(
-            "UPDATE bridge_identity SET confirmed=1 WHERE workspace=? AND device=? AND seen>?",
-            params![ws, device, t - 300],
+            "UPDATE bridge_identity SET confirmed=1 WHERE workspace=? AND device=? AND seen>? AND uid=? AND seen=?",
+            params![ws, device, t - 300,expected.split_once(':').map(|x|x.0),expected.split_once(':').map(|x|x.1)],
         )?;
         if updated != 1 {
             return Err("请先在扩展重新识别当前小红书账号".into());
         }
     }
-    if let Some(account_id) = action.strip_prefix("bind_identity:") {
+    if let Some(binding) = action.strip_prefix("bind_identity:") {
+        let (expected, account_id) = binding.split_once(':').ok_or("请重新选择账号")?;
         if !online || ws.is_empty() {
             return Err("请先连接扩展并选择工作区".into());
         }
@@ -100,7 +103,7 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
             "SELECT uid,nickname,seen,confirmed FROM bridge_identity WHERE workspace=? AND device=?",
             params![ws,device], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))
         )?;
-        if !identity.3 || identity.2 < t - 300 {
+        if identity.0 != expected || !identity.3 || identity.2 <= t - 300 {
             return Err("请先在扩展重新识别并确认当前小红书账号".into());
         }
         let tx = db.unchecked_transaction()?;
@@ -119,8 +122,8 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
         if duplicate {
             return Err("此小红书账号 ID 已绑定到其他账号记录".into());
         }
-        tx.execute(
-            "UPDATE platform_accounts SET uid=?1,nickname=?2,updated_at=?3 WHERE id=?4",
+        let bound=tx.execute(
+            "UPDATE platform_accounts SET uid=?1,nickname=?2,updated_at=?3 WHERE id=?4 AND (uid='' OR uid=?1)",
             params![
                 identity.0,
                 identity.1,
@@ -128,6 +131,9 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
                 account_id
             ],
         )?;
+        if bound != 1 {
+            return Err("已有账号 ID 不匹配，无法覆盖".into());
+        }
         tx.execute("INSERT INTO account_audit_logs(account_id,platform_id,account_alias,action,detail,created_at) VALUES(?1,'xiaohongshu',?2,'IDENTITY_BOUND',?3,?4)",
             params![account_id,alias,format!("从扩展确认小红书账号 ID {}",identity.0),chrono::Utc::now().to_rfc3339()])?;
         tx.commit()?;
@@ -164,7 +170,7 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
         )
         .ok();
     Ok(
-        json!({"online":online,"paired":!device.is_empty(),"verified":verified,"pending":pending,"expired":expired,"identity":identity}),
+        json!({"operations":if identity.is_some(){jobs::status(db).ok()}else{None},"online":online,"paired":!device.is_empty(),"verified":verified,"pending":pending,"expired":expired,"identity":identity}),
     )
 }
 
@@ -199,14 +205,17 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
         )?;
         if Uuid::parse_str(eid).is_err() || event["origin"] != ORIGIN || event["version"] != 1 {
             out["reject"] = json!(eid);
+        } else if event["type"] == "observation" {
+            jobs::receive(&tx, &ws, device, event, &mut out)?;
         } else if other_workspace {
             out["paused"] = json!(eid);
         } else if event["type"] == "identity"
             && event["platform"] == "xiaohongshu"
             && event["pageOrigin"] == "https://creator.xiaohongshu.com"
-            && event["uid"].as_str().is_some_and(|uid| {
-                uid.len() >= 5 && uid.len() <= 24 && uid.bytes().all(|b| b.is_ascii_digit())
-            })
+            && ((event["unavailable"] == true && event["uid"] == "")
+                || event["uid"].as_str().is_some_and(|uid| {
+                    uid.len() >= 5 && uid.len() <= 24 && uid.bytes().all(|b| b.is_ascii_digit())
+                }))
             && event["nickname"]
                 .as_str()
                 .is_some_and(|name| name.len() <= 120)
@@ -239,7 +248,11 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
                      RETURNING confirmed",
                     params![ws,device,uid,nickname,observed/1000], |r| r.get(0))?;
                 out["ack"] = json!(eid);
+                if uid.is_empty(){
+                    tx.execute("DELETE FROM bridge_identity WHERE workspace=? AND device=?",params![ws,device])?;
+                }
                 if !confirmed {
+                    tx.execute("UPDATE bridge_jobs SET outcome='unknown' WHERE workspace=? AND device=? AND outcome='waiting'",params![ws,device])?;
                     out["identityChanged"] = json!(true);
                 }
             }
@@ -265,6 +278,9 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
         out["probe"] = json!({"request":row.get::<_,String>(0)?,"marker":row.get::<_,String>(1)?});
     }
     drop(stmt);
+    if let Some(job) = jobs::pending(&tx, &ws, device)? {
+        out["job"] = job;
+    }
     tx.commit()?;
     Ok(out)
 }
@@ -296,8 +312,8 @@ fn serve(
     s.set_read_timeout(Some(Duration::from_secs(12)))?;
     s.set_write_timeout(Some(Duration::from_secs(3)))?;
     let config = tungstenite::protocol::WebSocketConfig::default()
-        .max_message_size(Some(4096))
-        .max_frame_size(Some(4096));
+        .max_message_size(Some(65536))
+        .max_frame_size(Some(65536));
     let mut socket = tungstenite::accept_hdr_with_config(
         s,
         |req: &Request, res: Response| {
@@ -433,6 +449,18 @@ mod tests {
             .to_owned();
         (db, code)
     }
+    fn confirm(db: &Connection) -> Result<Value, Box<dyn std::error::Error>> {
+        let i = &control(db, "status")?["identity"];
+        control(
+            db,
+            &format!(
+                "confirm_identity:{}:{}",
+                i["uid"].as_str().unwrap(),
+                i["seen"]
+            ),
+        )
+    }
+
     #[test]
     fn replay_and_workspace_isolation() {
         let (mut db, key) = fixture();
@@ -509,7 +537,7 @@ mod tests {
         e["uid"] = json!("67890");
         e["observed"] = json!(now() * 1000);
         assert_eq!(tick(&mut db, &key, &device, &e).unwrap()["ack"], e["id"]);
-        control(&db, "confirm_identity").unwrap();
+        confirm(&db).unwrap();
         assert_eq!(
             tick(&mut db, &key, &device, &first).unwrap()["ack"],
             first["id"]
@@ -525,7 +553,7 @@ mod tests {
         assert_eq!(current["identity"]["confirmed"], true);
         db.execute("UPDATE bridge_identity SET confirmed=0,seen=0", [])
             .unwrap();
-        assert!(control(&db, "confirm_identity").is_err());
+        assert!(confirm(&db).is_err());
         assert!(
             !db.query_row("SELECT confirmed FROM bridge_identity", [], |r| r
                 .get::<_, bool>(0))
@@ -560,7 +588,7 @@ mod tests {
             control(&db, "status").unwrap()["identity"]["confirmed"],
             false
         );
-        control(&db, "confirm_identity").unwrap();
+        confirm(&db).unwrap();
         assert_eq!(
             control(&db, "status").unwrap()["identity"]["confirmed"],
             true
@@ -605,9 +633,9 @@ mod tests {
             "origin": ORIGIN, "pageOrigin": "https://creator.xiaohongshu.com", "version": 1
         });
         tick(&mut db, &key, &device, &event).unwrap();
-        assert!(control(&db, "bind_identity:account-1").is_err());
-        control(&db, "confirm_identity").unwrap();
-        control(&db, "bind_identity:account-1").unwrap();
+        assert!(control(&db, "bind_identity:11569759933:account-1").is_err());
+        confirm(&db).unwrap();
+        control(&db, "bind_identity:11569759933:account-1").unwrap();
         let (uid, nickname): (String, String) = db
             .query_row(
                 "SELECT uid,nickname FROM platform_accounts WHERE id='account-1'",
@@ -648,10 +676,22 @@ mod tests {
         let (db, code) = fixture();
         let db = Arc::new(Mutex::new(db));
         let dir = tempfile::tempdir().unwrap();
-        // Match the documented unpacked installation in this disposable profile only.
-        let profile = dir.path().join("profile/Default");
-        fs::create_dir_all(&profile).unwrap();
-        fs::write(profile.join("Preferences"), r#"{"extensions":{"ui":{"developer_mode":true}}}"#).unwrap();
+        let browser = std::env::var("BRIDGE_BROWSER").unwrap();
+        let edge_restart = restart
+            && std::path::Path::new(&browser)
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().to_ascii_lowercase().contains("edge"));
+        if edge_restart {
+            // Edge disables unpacked extensions on restart without developer mode.
+            assert!(
+                Command::new("node")
+                    .arg("tests/edge_profile.mjs")
+                    .arg(dir.path().join("profile"))
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        }
         let ext = dir.path().canonicalize().unwrap().join("extension");
         fs::create_dir(&ext).unwrap();
         for file in fs::read_dir("../browser-extension").unwrap().flatten() {
@@ -717,23 +757,41 @@ compareTabs();
                 .unwrap();
             writeln!(file, "\n{js}").unwrap();
         };
+        let replacement = id();
+        assert!(control(&db.lock().unwrap(), "probe").is_err());
         append(
             "popup.js",
             &format!(
-                "chrome.storage.local.get('device').then(({{device}})=>{{if(!device){{document.querySelector('input').value='{code}';document.querySelector('button').click();}}}});"
+                r#"
+async function pairWhenReady(label, code) {{
+  await refresh();
+  const data = await chrome.storage.local.get(null);
+  if (statusText.textContent !== label || connectButton.disabled || data.secret || data.device) return;
+  codeInput.value = code;
+  connectButton.click();
+}}
+chrome.storage.onChanged.addListener(changes => {{
+  if (changes.revoked?.newValue) pairWhenReady("配对已撤销", "{replacement}");
+}});
+pairWhenReady("尚未配对", "{code}");
+"#
             ),
         );
         append(
             "worker.js",
             r#"
         chrome.storage.local.get(null).then(d=>{
-          if (d.device) return;
+          if (d.device || d.revoked) return;
           chrome.tabs.create({url:chrome.runtime.getURL('popup.html')});
         });
         "#,
         );
         let launch = |url: &str| {
-            let mut command = Command::new(std::env::var("BRIDGE_BROWSER").unwrap());
+            let mut command = Command::new(&browser);
+            if edge_restart {
+                // Match Playwright's temporary profile keychain on both launches.
+                command.args(["--use-mock-keychain", "--password-store=basic"]);
+            }
             command
                 .args([
                     "--headless=new",
@@ -762,6 +820,7 @@ compareTabs();
         let mut restarted = false;
         let mut switched_back = false;
         let mut original = None;
+        let mut revoked = false;
         for _ in 0..450 {
             if restart && !restarted && trace.acknowledgments.load(Ordering::SeqCst) == 1 {
                 // Allow Chromium to flush the profile and release its singleton lock.
@@ -779,12 +838,21 @@ compareTabs();
                     stop_browser(&mut child);
                 }
                 while listener.accept().is_ok() {}
+                // Exercise the real heartbeat timeout with the browser closed.
+                for _ in 0..200 {
+                    if control(&db.lock().unwrap(), "status").unwrap()["online"] == false {
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(100));
+                }
                 let lock = db.lock().unwrap();
-                original = Some(control(&lock, "status").unwrap()["verified"].clone());
-                lock.execute_batch(
-                    "UPDATE app_settings SET value='two'; UPDATE bridge_pair SET seen=0;",
-                )
-                .unwrap();
+                let offline = control(&lock, "status").unwrap();
+                assert_eq!(offline["online"], false);
+                assert_eq!(offline["paired"], true);
+                assert!(control(&lock, "probe").is_err());
+                original = Some(offline["verified"].clone());
+                lock.execute("UPDATE app_settings SET value='two'", [])
+                    .unwrap();
                 drop(lock);
                 child = launch("about:blank");
                 restarted = true;
@@ -812,6 +880,11 @@ compareTabs();
                     .unwrap();
                 switched_back = true;
             }
+            if revoked && status["online"] == true {
+                assert!(status["verified"].is_null());
+                verified = true;
+                break;
+            }
             if (!restart || switched_back)
                 && status["verified"].is_number()
                 && (restart || trace.duplicate_rejected.load(Ordering::SeqCst))
@@ -821,8 +894,18 @@ compareTabs();
                 if let Some(ref timestamp) = original {
                     assert_eq!(timestamp, &status["verified"]);
                 }
-                verified = true;
-                break;
+                if restart {
+                    verified = true;
+                    break;
+                }
+                let unpaired = control(&lock, "revoke").unwrap();
+                assert_eq!(unpaired["paired"], false);
+                assert!(control(&lock, "probe").is_err());
+                // Prearrange the second code so the temporary popup can exercise re-pairing.
+                control(&lock, "pair").unwrap();
+                lock.execute("UPDATE bridge_pair SET secret=?", [&replacement])
+                    .unwrap();
+                revoked = true;
             }
             drop(lock);
             thread::sleep(Duration::from_millis(100));
@@ -830,7 +913,7 @@ compareTabs();
         stop_browser(&mut child);
         assert!(
             verified && trace.acknowledgments.load(Ordering::SeqCst) == 2,
-            "connected={requested}, restarted={restarted}, switched_back={switched_back}, connections={}, ack attempts={}",
+            "connected={requested}, revoked={revoked}, restarted={restarted}, switched_back={switched_back}, connections={}, ack attempts={}",
             connections.load(Ordering::SeqCst),
             trace.acknowledgments.load(Ordering::SeqCst)
         );

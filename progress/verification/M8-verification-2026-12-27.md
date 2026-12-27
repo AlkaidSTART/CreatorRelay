@@ -43,3 +43,33 @@ Chrome for Testing 7 通过（15.89 秒），Edge 159.0.4402.72 为 6 通过、1
 单独排查命令为 `cd src-tauri && BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib extension_bridge::tests::browser_restart -- --ignored --nocapture`。优雅退出和规范化扩展路径后仍失败。检查该次临时配置 Default/Secure Preferences，扩展条目在重启后出现 disable_reasons=[16777216]。仅记录观察值，未确定停用原因，未改写浏览器设置。
 
 日常配置重启、真实桌面 UI 切换工作区、长时间后台休眠、未配对和撤销的跨浏览器手测仍未验证。P1、P2 维持 partial，M8 验收状态不变。
+
+## 追加复测 · Edge 重启恢复与配对生命周期
+
+起点 ab443eb，期间 HEAD 更新至 0c5708bdccdac143383a9b3bf22d66f9973a5ba1，最终结果对应其上的工作树。macOS 27.3.1 arm64，Chrome for Testing 159.0.8154.112，Edge 159.0.4402.72，扩展与桌面端 0.1.0。以下结果更新上一轮隔离环境结论，保留此前失败记录。
+
+[Chromium 停用原因定义](https://github.com/chromium/chromium/blob/main/extensions/browser/disable_reason.h)中 16777216 对应开发人员模式关闭时停用开发扩展。Edge 临时配置预写普通 Preferences 后重启仍失败。使用 playwright-core 通过扩展页启用后，准备进程和测试进程使用不同钥匙串设置时仍失败，临时配置中开发模式值消失。同一临时配置的两次启动均采用与 Playwright 相同的测试钥匙串参数后，单项重启通过（14.66 秒），两轮完整回归也通过。此结论仅限该测试环境。
+
+从仓库根目录分别运行。Chrome 路径是临时解压目录，复测时替换为本机测试版路径。
+
+```sh
+pnpm install --offline --frozen-lockfile --ignore-scripts
+cd src-tauri && BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib extension_bridge::tests::browser_restart -- --ignored
+cd src-tauri && BRIDGE_BROWSER="/var/folders/c0/wc483xtx6f55nb0tmbv9xs7m0000gn/T/tmp.rqv0XMKst0/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" cargo test --lib extension_bridge -- --include-ignored
+cd src-tauri && BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib extension_bridge -- --include-ignored
+pnpm test:extension
+rustfmt --edition 2024 --check src-tauri/src/extension_bridge.rs
+node_modules/.bin/prettier --check browser-extension/{worker.js,popup.js,worker.test.cjs} src-tauri/tests/edge_profile.mjs
+git diff --check
+```
+
+安装成功（注册表重试警告）。Chrome 最终 7 通过，28.85 秒。Edge 最终 7 通过，29.86 秒。各含 5 个相同的 Rust 单测及两个浏览器测试。扩展 5 通过，格式与差异检查通过。
+
+| 范围 | 结果 | 证据 |
+| --- | --- | --- |
+| P1 未配对、双页、在线撤销 | pass | 两款浏览器 browser_roundtrip 检查弹窗「尚未配对」且 Core 拒绝发起任务，原页回传、复制页被拒。在线撤销后 Core 拒绝新任务，弹窗显示「配对已撤销」且旧凭据已清空，再用预置的新测试码配对，新实例不继承原验证结果。 |
+| P1 浏览器关闭 | pass | browser_restart 等待真实心跳超时，数据库保留配对，Core 报离线并拒绝测试请求。未手动改写在线时间。 |
+| P2 重启、补交和工作区切换 | pass | 首次提交后丢 ACK，关闭浏览器，再切换内存 SQLite 工作区。以空白页重启后收到暂停，第二工作区无验证时间。切回后同一事件补交，时间不变，第二次 ACK 后为空轮询。 |
+| P1 / P2 日常配置及手动降级路径 | not verified | 未退出日常浏览器、未手测真实桌面工作区切换及系统浏览器降级入口。离线期间撤销时旧连接不能收到已认证的通知。 |
+
+P1 / P2 仍为 partial。未操作真实平台账号，未重验 M8-AC-01 至 09。

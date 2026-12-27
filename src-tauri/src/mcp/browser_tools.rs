@@ -8,7 +8,9 @@ use crate::browser_bridge::BrowserBridge;
 pub(super) fn handles(name: &str) -> bool {
     matches!(
         name,
-        "creator_browser_status"
+        "creator_extension_status"
+            | "creator_extension_request"
+            | "creator_browser_status"
             | "creator_browser_open"
             | "creator_browser_read_page"
             | "creator_browser_wait"
@@ -19,6 +21,31 @@ pub(super) fn handles(name: &str) -> bool {
 pub(super) fn definitions() -> Vec<McpToolDefinition> {
     let platform = json!({"type":"string","minLength":1,"maxLength":64});
     vec![
+        tool(
+            "creator_extension_status",
+            "查看日常浏览器回传",
+            "只读本地状态，返回当前小红书账号的 target、accountId、续传页码、人工任务版本和近期回执。",
+            ToolPermission::Read,
+            object_schema(json!({}), vec![]),
+        ),
+        tool(
+            "creator_extension_request",
+            "请求小红书可见页面回传",
+            "实验功能。先用 creator_extension_status 获取目标。sync 需 page，draft 需 taskId 和 version，reconcile 还需用户确认的 noteId。每次须在扩展确认，返回 request 后查询状态，不提交、不发布。",
+            ToolPermission::ExternalAction,
+            object_schema(
+                json!({
+                "accountId":{"type":"string","minLength":1,"maxLength":128},
+                "target":{"type":"string","minLength":64,"maxLength":64},
+                "operation":{"type":"string","enum":["sync","draft","reconcile"]},
+                "taskId":{"type":"string","minLength":1,"maxLength":128},
+                "version":{"type":"string","minLength":1,"maxLength":256},
+                "noteId":{"type":"string","minLength":24,"maxLength":24},
+                "page":{"type":"integer","minimum":1,"maximum":10000}
+                }),
+                vec!["accountId", "target", "operation"],
+            ),
+        ),
         tool(
             "creator_browser_screenshot",
             "截取当前平台视口",
@@ -86,6 +113,23 @@ pub(super) fn execute(
         message: "浏览器桥接仅能从桌面应用内使用".to_string(),
         field_errors: Vec::new(),
     })?;
+    if matches!(
+        tool_name,
+        "creator_extension_status" | "creator_extension_request"
+    ) {
+        let result = if tool_name == "creator_extension_status" {
+            crate::extension_bridge::jobs::status(conn)
+        } else {
+            crate::extension_bridge::jobs::request(conn, arguments, true)
+        };
+        return result
+            .map(crate::mcp::outcome::success_result)
+            .map_err(|e| McpCallError {
+                code: "EXTENSION_UNAVAILABLE".into(),
+                message: e.to_string(),
+                field_errors: vec![],
+            });
+    }
     let id = arguments["platformId"].as_str().unwrap_or_default();
     let action = match tool_name {
         "creator_browser_screenshot" => Some(bridge.screenshot(id)),
@@ -167,6 +211,10 @@ pub(super) fn preview(
     arguments: &Value,
 ) -> Result<Value, Vec<McpFieldError>> {
     match tool_name {
+        "creator_extension_request" => {
+            crate::extension_bridge::jobs::request(conn, arguments, false)
+                .map_err(|e| vec![field_error("target", &e.to_string())])
+        }
         "creator_browser_read_page" => {
             let platform_id = arguments
                 .get("platformId")
@@ -211,6 +259,7 @@ pub(super) fn preview(
 }
 pub(super) fn effects(name: &str) -> Option<Vec<String>> {
     match name {
+        "creator_extension_request"=>return Some(vec!["替换此工作区未完成的浏览器请求。请在五分钟内到扩展复核当前账号，按指定页或作品 ID 读取可见信息。".into(),"同步写入作品和指标，人工任务只记录观察结果。不会提交、发布或重发。".into()]),
         "creator_browser_screenshot" => {
             return Some(vec![
                 "当前视口截图将返回 MCP 调用方，可能包含账号、隐私信息或登录二维码，请先检查页面"
@@ -246,11 +295,14 @@ fn browser_and_platform_tools_have_disjoint_routes() {
         .filter(|t| handles(&t.name))
         .map(|t| t.name)
         .collect();
-    assert_eq!(names.len(), 6);
+    assert_eq!(names.len(), 8);
     for t in definitions() {
         assert!(names.contains(&t.name));
         assert!(platform_mcp::find_platform_tool(&t.name).is_none());
-        if t.name != "creator_browser_status" {
+        if !matches!(
+            t.name.as_str(),
+            "creator_browser_status" | "creator_extension_status"
+        ) {
             assert!(matches!(t.permission, ToolPermission::ExternalAction));
             assert!(effects(&t.name).is_some());
         }

@@ -66,6 +66,12 @@ pub(super) fn target_summary_for(tool_name: &str, arguments: &Value) -> String {
                 (None, None) => "全部脱敏账号状态".to_string(),
             }
         }
+        "creator_extension_status" => "日常浏览器本地回执".into(),
+        "creator_extension_request" => format!(
+            "小红书 / {} / {}",
+            arguments["accountId"].as_str().unwrap_or("-"),
+            arguments["operation"].as_str().unwrap_or("-")
+        ),
         "creator_browser_status" => "CreatorRelay 隔离浏览器状态".to_string(),
         "creator_browser_open"
         | "creator_browser_read_page"

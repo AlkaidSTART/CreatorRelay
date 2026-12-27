@@ -21,6 +21,7 @@ test("identity delivery waits for matching workspace and isolates old pairings",
   };
   const hook = { addListener() {} };
   let socket;
+  let expectRevocation = false;
   const sent = [];
   class WebSocket {
     constructor() {
@@ -31,7 +32,9 @@ test("identity delivery waits for matching workspace and isolates old pairings",
       sent.push(JSON.parse(value));
     }
     close() {
-      assert.fail("unexpected close");
+      assert.ok(expectRevocation, "unexpected close");
+      this.readyState = 3;
+      this.onclose();
     }
   }
   vm.runInNewContext(fs.readFileSync(require.resolve("./worker.js"), "utf8"), {
@@ -67,4 +70,16 @@ test("identity delivery waits for matching workspace and isolates old pairings",
   await receive({ scope: "one", ack: event.id });
   assert.ok(!data["event:current"]);
   assert.equal(data.identityPaused, null);
+
+  expectRevocation = true;
+  data.identityTransfer = { id: "pending" };
+  data["event:pending"] = { ...event, id: "pending" };
+  await receive({ error: "revoked" });
+  assert.equal(socket.readyState, 3);
+  assert.equal(data.revoked, true);
+  assert.equal(data.seen, 0);
+  assert.equal(data.secret, null);
+  assert.equal(data.device, null);
+  assert.equal(data.identityTransfer, null);
+  assert.ok(data["event:pending"], "revocation must not silently discard queued work");
 });

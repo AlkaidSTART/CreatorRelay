@@ -45,3 +45,14 @@ pub use types::{
     PublishTargetInput, PublishTask, PublishTaskEvent, PublishTaskStatus, ResolveUncertainInput,
     UncertainOutcome,
 };
+
+/// Reuse the publishing pipeline's workspace and snapshot checks for browser observations.
+pub(crate) fn check_manual_snapshot(
+    conn: &Connection,
+    workspace: &Path,
+    task_id: &str,
+) -> Result<(), String> {
+    let task = publish::task_record(conn, task_id)?;
+    publish::validate_source_unchanged(workspace, &task)?;
+    Ok(())
+}
