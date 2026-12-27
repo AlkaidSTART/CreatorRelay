@@ -1,6 +1,7 @@
 const store = chrome.storage.local;
 const page = chrome.runtime.getURL("probe.html");
 let socket,
+  context,
   retry = 1000,
   connecting = false;
 const uuid = () => crypto.randomUUID();
@@ -35,6 +36,7 @@ async function connect() {
   ws.onclose = () => {
     clearTimeout(deadline);
     if (socket !== ws) return;
+    context = null;
     socket = null;
     setTimeout(connect, retry);
     retry = Math.min(30000, retry * 2);
@@ -44,7 +46,23 @@ async function connect() {
     const events = Object.entries(data)
       .filter(([k]) => k.startsWith("event:"))
       .map(([, v]) => v);
-    const event = events.sort((a, b) => (a.lastTry || 0) - (b.lastTry || 0))[0];
+    if (socket !== ws || data.device !== device) return;
+    const eligible = [];
+    let paused = null;
+    for (const item of events) {
+      if (item.type !== "identity") {
+        eligible.push(item);
+      } else if (!item.scope || item.device !== device) {
+        await store.set({ ["rejected:" + item.id]: { ...item, reason: "identity_invalid" } });
+        await store.remove("event:" + item.id);
+      } else if (item.scope !== context?.scope) {
+        paused = item.id;
+      } else {
+        eligible.push(item);
+      }
+    }
+    await store.set({ identityPaused: paused });
+    const event = eligible.sort((a, b) => (a.lastTry || 0) - (b.lastTry || 0))[0];
     if (event) await store.set({ ["event:" + event.id]: { ...event, lastTry: Date.now() } });
     if (ws.readyState === 1) {
       ws.send(JSON.stringify({ event }));
@@ -67,15 +85,23 @@ async function connect() {
       if (msg.proof !== expected) return ws.close();
       ready = true;
       retry = 1000;
-      return poll();
+      // Learn the active workspace before replaying any queued identities.
+      ws.send("{}");
+      watchdog();
+      return;
     }
     if (msg.error) return ws.close();
     if (msg.poll) return poll();
+    if (socket !== ws) return;
+    context = msg.scope ? { device, scope: msg.scope } : null;
     if (msg.ack || msg.reject) {
       const key = "event:" + (msg.ack || msg.reject);
       const event = (await store.get(key))[key];
       if (event) {
-        if (event.type === "identity") {
+        if (
+          event.type === "identity" &&
+          (await store.get("identityTransfer")).identityTransfer?.id === event.id
+        ) {
           await store.set({
             identityTransfer: {
               id: event.id,
@@ -114,6 +140,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       return true;
     }
     if (sender.url === chrome.runtime.getURL("popup.html") && msg.readIdentity) {
+      const target = context;
+      if (!target || socket?.readyState !== 1)
+        return { error: "请连接新版桌面端并选择工作区后重试" };
       const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
       if (!tab?.url?.startsWith("https://creator.xiaohongshu.com/"))
         return { error: "请先打开小红书创作者中心" };
@@ -126,11 +155,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         return { error: "扩展刚更新过，请先刷新小红书创作者页，再重新识别" };
       }
       if (!identity?.uid) return { error: "当前页面没有显示可验证的小红书账号 ID" };
+      if (target.scope !== context?.scope || target.device !== context?.device)
+        return { error: "连接或工作区已变化，请重新识别" };
       const id = uuid();
       await store.set({
         ["event:" + id]: {
           id,
           type: "identity",
+          ...target,
           platform: "xiaohongshu",
           uid: identity.uid,
           nickname: identity.nickname,
@@ -153,6 +185,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (!/^[a-f0-9-]{36}$/.test(msg.pair)) return false;
       await store.set({ secret: msg.pair, device: uuid(), seen: 0 });
       await store.remove("identityTransfer");
+      context = null;
       socket?.close();
       socket = null;
       await connect();

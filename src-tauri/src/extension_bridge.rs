@@ -29,6 +29,10 @@ fn init(db: &Connection) -> rusqlite::Result<()> {
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_pair(slot INTEGER PRIMARY KEY CHECK(slot=1),secret TEXT,expires INTEGER,device TEXT,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS bridge_probe(request TEXT PRIMARY KEY,workspace TEXT,device TEXT,marker TEXT,created INTEGER,event TEXT UNIQUE,verified INTEGER);")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_identity(workspace TEXT NOT NULL,device TEXT NOT NULL,uid TEXT NOT NULL,nickname TEXT NOT NULL,seen INTEGER NOT NULL,confirmed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(workspace,device));")?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_identity_receipt(
+        scope TEXT NOT NULL, event TEXT NOT NULL, observed INTEGER NOT NULL,
+        PRIMARY KEY(scope,event));
+        CREATE INDEX IF NOT EXISTS bridge_identity_order ON bridge_identity_receipt(scope,observed);")?;
     Ok(())
 }
 fn workspace(db: &Connection) -> Result<String, String> {
@@ -81,15 +85,10 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
             return Err("请先连接扩展并选择工作区".into());
         }
         let updated = db.execute(
-            "UPDATE bridge_identity SET confirmed=1 WHERE workspace=? AND device=?",
-            params![ws, device],
-        )?;
-        let fresh: bool = db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM bridge_identity WHERE workspace=? AND device=? AND seen>?)",
+            "UPDATE bridge_identity SET confirmed=1 WHERE workspace=? AND device=? AND seen>?",
             params![ws, device, t - 300],
-            |row| row.get(0),
         )?;
-        if updated != 1 || !fresh {
+        if updated != 1 {
             return Err("请先在扩展重新识别当前小红书账号".into());
         }
     }
@@ -185,7 +184,9 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
         .flatten()
         .and_then(|p| p.into_os_string().into_string().ok())
         .unwrap_or_default();
-    let mut out = json!({});
+    // Bind observations to the pairing without disclosing local paths.
+    let scope = (!ws.is_empty()).then(|| proof(secret, &format!("workspace:{device}:{ws}")));
+    let mut out = json!({"scope":scope});
     if !event.is_null() {
         let request = event["request"].as_str().unwrap_or_default();
         let eid = event["id"].as_str().unwrap_or_default();
@@ -212,25 +213,35 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
         {
             let uid = event["uid"].as_str().unwrap_or_default();
             let nickname = event["nickname"].as_str().unwrap_or_default();
-            let previous: Option<(String, bool)> = tx
-                .query_row(
-                    "SELECT uid,confirmed FROM bridge_identity WHERE workspace=? AND device=?",
-                    params![ws, device],
-                    |r| Ok((r.get(0)?, r.get(1)?)),
-                )
-                .ok();
-            let confirmed = previous
-                .is_some_and(|(previous_uid, was_confirmed)| previous_uid == uid && was_confirmed);
-            tx.execute(
-                "INSERT INTO bridge_identity(workspace,device,uid,nickname,seen,confirmed)
-                 VALUES(?1,?2,?3,?4,?5,?6)
-                 ON CONFLICT(workspace,device) DO UPDATE SET uid=excluded.uid,nickname=excluded.nickname,
-                 seen=excluded.seen,confirmed=excluded.confirmed",
-                params![ws,device,uid,nickname,t,confirmed],
-            )?;
-            out["ack"] = json!(eid);
-            if !confirmed {
-                out["identityChanged"] = json!(true);
+            let observed = event["observed"].as_i64().unwrap_or_default();
+            if event["device"] != device || !event["scope"].is_string() {
+                out["reject"] = json!(eid);
+                out["reason"] = json!("identity_invalid");
+            } else if scope.is_none() || event["scope"] != out["scope"] {
+                out["paused"] = json!(eid);
+            } else if tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM bridge_identity_receipt WHERE scope=? AND event=?)",
+                params![scope,eid], |r| r.get::<_,bool>(0))? {
+                out["ack"] = json!(eid);
+            } else if observed <= (t-300)*1000 || observed >= (t+1)*1000 || tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM bridge_identity_receipt WHERE scope=? AND observed>=?)",
+                params![scope,observed], |r| r.get::<_,bool>(0))? {
+                out["reject"] = json!(eid);
+                out["reason"] = json!("identity_stale");
+            } else {
+                tx.execute("INSERT INTO bridge_identity_receipt(scope,event,observed) VALUES(?,?,?)",
+                    params![scope,eid,observed])?;
+                let confirmed: bool = tx.query_row(
+                    "INSERT INTO bridge_identity(workspace,device,uid,nickname,seen,confirmed)
+                     VALUES(?1,?2,?3,?4,?5,0)
+                     ON CONFLICT(workspace,device) DO UPDATE SET uid=excluded.uid,nickname=excluded.nickname,
+                     seen=excluded.seen,confirmed=(bridge_identity.uid=excluded.uid AND bridge_identity.confirmed)
+                     RETURNING confirmed",
+                    params![ws,device,uid,nickname,observed/1000], |r| r.get(0))?;
+                out["ack"] = json!(eid);
+                if !confirmed {
+                    out["identityChanged"] = json!(true);
+                }
             }
         } else if event["type"] == "identity" {
             out["reject"] = json!(eid);
@@ -459,11 +470,56 @@ mod tests {
     }
 
     #[test]
+    fn identity_pause_replay_order_and_expiry() {
+        let (mut db, key) = fixture();
+        let device = id();
+        let context = tick(&mut db, &key, &device, &Value::Null).unwrap();
+        let mut e = json!({"id":id(),"type":"identity","device":device,"scope":context["scope"],
+            "observed":now()*1000-100,"platform":"xiaohongshu","uid":"12345","nickname":"A",
+            "origin":ORIGIN,"pageOrigin":"https://creator.xiaohongshu.com","version":1});
+        let first = e.clone();
+        db.execute("UPDATE app_settings SET value='two'", [])
+            .unwrap();
+        assert_eq!(tick(&mut db, &key, &device, &e).unwrap()["paused"], e["id"]);
+        assert!(control(&db, "status").unwrap()["identity"].is_null());
+        db.execute("UPDATE app_settings SET value='one'", [])
+            .unwrap();
+        assert_eq!(tick(&mut db, &key, &device, &e).unwrap()["ack"], e["id"]);
+        e["id"] = json!(id());
+        e["uid"] = json!("67890");
+        e["observed"] = json!(now() * 1000);
+        assert_eq!(tick(&mut db, &key, &device, &e).unwrap()["ack"], e["id"]);
+        control(&db, "confirm_identity").unwrap();
+        assert_eq!(
+            tick(&mut db, &key, &device, &first).unwrap()["ack"],
+            first["id"]
+        );
+        let mut late = first.clone();
+        late["id"] = json!(id());
+        assert_eq!(
+            tick(&mut db, &key, &device, &late).unwrap()["reason"],
+            "identity_stale"
+        );
+        let current = control(&db, "status").unwrap();
+        assert_eq!(current["identity"]["uid"], "67890");
+        assert_eq!(current["identity"]["confirmed"], true);
+        db.execute("UPDATE bridge_identity SET confirmed=0,seen=0", [])
+            .unwrap();
+        assert!(control(&db, "confirm_identity").is_err());
+        assert!(
+            !db.query_row("SELECT confirmed FROM bridge_identity", [], |r| r
+                .get::<_, bool>(0))
+                .unwrap()
+        );
+    }
+
+    #[test]
     fn identity_events_require_page_origin_and_account_confirmation() {
         let (mut db, key) = fixture();
         let device = id();
-        tick(&mut db, &key, &device, &Value::Null).unwrap();
+        let context = tick(&mut db, &key, &device, &Value::Null).unwrap();
         let mut event = json!({
+            "scope":context["scope"],"device":device,"observed":now()*1000-100,
             "id": id(), "type": "identity", "platform": "xiaohongshu",
             "uid": "11569759933", "nickname": "AlkaidSTART",
             "origin": ORIGIN, "pageOrigin": "https://creator.xiaohongshu.com",
@@ -478,6 +534,7 @@ mod tests {
             false
         );
         event["id"] = json!(id());
+        event["observed"] = json!(event["observed"].as_i64().unwrap() + 1);
         tick(&mut db, &key, &device, &event).unwrap();
         assert_eq!(
             control(&db, "status").unwrap()["identity"]["confirmed"],
@@ -490,6 +547,7 @@ mod tests {
         );
 
         event["id"] = json!(id());
+        event["observed"] = json!(event["observed"].as_i64().unwrap() + 1);
         tick(&mut db, &key, &device, &event).unwrap();
         assert_eq!(
             control(&db, "status").unwrap()["identity"]["confirmed"],
@@ -497,6 +555,7 @@ mod tests {
         );
 
         event["id"] = json!(id());
+        event["observed"] = json!(event["observed"].as_i64().unwrap() + 1);
         event["uid"] = json!("98765432109");
         tick(&mut db, &key, &device, &event).unwrap();
         assert_eq!(
@@ -505,6 +564,7 @@ mod tests {
         );
 
         event["id"] = json!(id());
+        event["observed"] = json!(event["observed"].as_i64().unwrap() + 1);
         event["pageOrigin"] = json!("https://example.com");
         let rejected = tick(&mut db, &key, &device, &event).unwrap();
         assert_eq!(rejected["reject"], event["id"]);
@@ -517,8 +577,9 @@ mod tests {
         db.execute_batch("CREATE TABLE platform_accounts(id TEXT PRIMARY KEY,platform_id TEXT,alias TEXT,nickname TEXT DEFAULT '',uid TEXT DEFAULT '',updated_at TEXT); CREATE TABLE account_audit_logs(account_id TEXT,platform_id TEXT,account_alias TEXT,action TEXT,detail TEXT,created_at TEXT); INSERT INTO platform_accounts(id,platform_id,alias) VALUES('account-1','xiaohongshu','主账号');")
             .unwrap();
         let device = id();
-        tick(&mut db, &key, &device, &Value::Null).unwrap();
+        let context = tick(&mut db, &key, &device, &Value::Null).unwrap();
         let event = json!({
+            "scope":context["scope"],"device":device,"observed":now()*1000-100,
             "id": id(), "type": "identity", "platform": "xiaohongshu",
             "uid": "11569759933", "nickname": "AlkaidSTART",
             "origin": ORIGIN, "pageOrigin": "https://creator.xiaohongshu.com", "version": 1
@@ -547,6 +608,16 @@ mod tests {
     #[test]
     #[ignore = "requires an isolated Chromium executable with unpacked extension support"]
     fn browser_roundtrip() {
+        exercise_browser(false);
+    }
+
+    #[test]
+    #[ignore = "requires an isolated Chromium executable with unpacked extension support"]
+    fn browser_restart() {
+        exercise_browser(true);
+    }
+
+    fn exercise_browser(restart: bool) {
         use std::{
             fs,
             process::{Command, Stdio},
@@ -590,7 +661,7 @@ mod tests {
             "worker.js",
             r#"
         chrome.storage.local.get(null).then(d=>{
-          console.log("BRIDGE boot paired="+!!d.device+" events="+Object.keys(d).filter(k=>k.startsWith("event:")).length);
+          if (d.device) return;
           chrome.tabs.create({url:chrome.runtime.getURL('popup.html')});
         });
         "#,
@@ -622,7 +693,27 @@ mod tests {
         let connections = Arc::new(AtomicUsize::new(0));
         let mut requested = false;
         let mut verified = false;
-        for _ in 0..300 {
+        let mut restarted = false;
+        for _ in 0..450 {
+            if restart && !restarted && acks.load(Ordering::SeqCst) == 1 {
+                // Allow Chromium to flush the profile and release its singleton lock.
+                #[cfg(unix)]
+                unsafe {
+                    kill(child.id() as i32, 15);
+                    for _ in 0..100 {
+                        if child.try_wait().unwrap().is_some() {
+                            break;
+                        }
+                        thread::sleep(Duration::from_millis(50));
+                    }
+                }
+                if child.try_wait().unwrap().is_none() {
+                    stop_browser(&mut child);
+                }
+                while listener.accept().is_ok() {}
+                child = launch("about:blank");
+                restarted = true;
+            }
             if let Ok((socket, _)) = listener.accept() {
                 connections.fetch_add(1, Ordering::SeqCst);
                 let conn = db.clone();
@@ -639,7 +730,8 @@ mod tests {
                 control(&lock, "probe").unwrap();
                 requested = true;
             }
-            if status["verified"].is_number()
+            if (!restart || restarted)
+                && status["verified"].is_number()
                 && acks.load(Ordering::SeqCst) >= 2
                 && connections.load(Ordering::SeqCst) >= 2
             {

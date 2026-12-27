@@ -19,9 +19,11 @@ function renderIdentityTransfer(transfer) {
     identityResult.textContent = `CreatorRelay 已收到账号 ${transfer.uid}，请在桌面端核对`;
   } else if (transfer.status === "rejected") {
     identityResult.textContent =
-      transfer.reason === "identity_invalid"
-        ? "桌面端无法验证此账号信息，请重新识别"
-        : "桌面端未确认账号回传，请更新 CreatorRelay 后重试";
+      transfer.reason === "identity_stale"
+        ? "账号信息已过期或已有更新，请重新识别"
+        : transfer.reason === "identity_invalid"
+          ? "桌面端无法验证此账号信息，请重新识别"
+          : "桌面端未确认账号回传，请更新 CreatorRelay 后重试";
   }
 }
 
@@ -48,14 +50,18 @@ connectButton.addEventListener("click", async () => {
 
 async function refresh() {
   const data = await chrome.storage.local.get(null);
-  renderIdentityTransfer(data.identityTransfer);
+  const transfer = data.identityTransfer;
+  const rejectedEvent = transfer && data["rejected:" + transfer.id];
+  renderIdentityTransfer(
+    rejectedEvent ? { ...transfer, status: "rejected", reason: rejectedEvent.reason } : transfer,
+  );
   const online = Date.now() - (data.seen || 0) < 15000;
   const pending = Object.keys(data).filter((key) => key.startsWith("event:")).length;
   const rejected = Object.keys(data).filter((key) => key.startsWith("rejected:")).length;
 
   statusText.textContent = online ? "已连接" : data.secret ? "暂时离线" : "尚未配对";
   detailText.textContent = online
-    ? data.paused
+    ? data.paused || data.identityPaused
       ? "有回传内容等待切回原工作区"
       : "桌面端已连接，扩展会自动重连"
     : data.secret

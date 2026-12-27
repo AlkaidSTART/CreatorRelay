@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run",
-    "test:extension": "node --test browser-extension/identity.test.cjs",
+    "test:extension": "node --test browser-extension/identity.test.cjs browser-extension/worker.test.cjs",
     "test:watch": "vitest",
     "lint": "oxlint src vite.config.ts vitest.config.ts",
     "format": "prettier --write src .vscode index.html \"*.config.ts\" \"tsconfig*.json\" package.json .oxlintrc.json .prettierrc.json",
