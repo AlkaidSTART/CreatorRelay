@@ -86,22 +86,32 @@ export function usePublishing() {
     }
   }
 
-  async function handleExport(task: PublishTask) {
-    const result = await exportManualPackage(task.id);
-    if (!result) return;
-    try {
-      await openPath(result.directory);
-    } catch {
-      // The path remains available in the toast if the opener is unavailable.
-    }
-    showToast(`人工发布包已导出：${result.directory}`);
-  }
-
   async function handleOpenPlatform(task: PublishTask) {
     try {
       await openUrl(platformHomeUrl(task.platformId));
     } catch (error) {
       showToast(`无法打开平台：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  async function handleStartManual(task: PublishTask) {
+    const result = await exportManualPackage(task.id);
+    if (!result) return;
+    try {
+      await openPath(result.directory);
+    } catch (error) {
+      showToast(
+        `发布包已生成，但无法打开文件夹：${error instanceof Error ? error.message : String(error)}`,
+      );
+      return;
+    }
+    try {
+      await openUrl(platformHomeUrl(task.platformId));
+      showToast("发布包和平台已打开。请手动上传素材、填写内容并由你本人提交；发布后点“回传结果”。");
+    } catch (error) {
+      showToast(
+        `发布包已打开，但无法打开平台：${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -165,8 +175,8 @@ export function usePublishing() {
       setOpenMenuId,
       visibleTasks,
       handlePreview,
-      handleExport,
       handleOpenPlatform,
+      handleStartManual,
       handleOpenResult,
     },
     publishPreviewModal: {

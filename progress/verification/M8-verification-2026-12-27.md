@@ -90,3 +90,19 @@ P1 / P2 仍为 partial。未操作真实平台账号，未重验 M8-AC-01 至 09
 - 目标标签页检测依赖浏览器 active 状态和 Chrome 原生弹窗。工具触发等待时弹窗可以抢走焦点。检查过的请求在数据库显示 unknown。
 - 当前 task 仍为 NEEDS_MANUAL_ACTION，external_id 为空，next_action 仍指向人工操作。没有把平台状态显示为已发布。没有点击网站提交按钮。
 - 只读工作区状态重新检查确认桥接正确校验了稿件版本、账号和授权。平台最终提交、关页、审核中及仅自己可见状态都没有真实回执证据。
+
+## 追加验证 · 人工发布 UI 入口
+
+范围为发布任务行的人工发布入口和完成后的人工回传入口，基于工作树基线 `21d8adb`。未调用真实平台提交，也未变更账号授权或任务数据。
+
+```sh
+pnpm build
+node_modules/.bin/prettier --check src/views/publishing/components/PublishTaskList.tsx src/views/publishing/components/ManualCompleteModal.tsx src/views/publishing/hooks/usePublishing.ts src/utils/operations.ts
+git diff --check
+```
+
+- `pnpm build`：通过，TypeScript 检查和 Vite 生产构建完成。仍有既有的大 chunk 提示（约 1.49 MB）。
+- Prettier 检查：通过，四个前端文件格式正确。
+- `git diff --check`：通过。
+- 行为实现：待人工处理的任务行提供“开始人工发布”，先导出并打开发布包目录，再打开平台发布页；提供“回传结果”直接打开完成人工记录表单。空 ID 记录会使用人工占位标识，UI 明示这不代表平台已自动验证。
+- 未验证：没有对实际渲染界面进行 CUA 手动点测；没有自动把任务标题/正文/媒体填进网页；没有在平台实际提交；没有稳定作品 ID 的回传验证。P5 仍为 partial，M8 不接受。

@@ -25,7 +25,11 @@ export function ManualCompleteModal({
           className="w-full max-w-md border border-line-strong bg-surface p-6 shadow-overlay"
           onSubmit={handleManualComplete}
         >
-          <h2 className="text-md font-medium text-ink">记录人工发布结果</h2>
+          <h2 className="text-md font-medium text-ink">回传人工发布结果</h2>
+          <p className="mt-2 text-sm text-ink-secondary">
+            仅在你已在平台完成提交后操作。填写作品 ID
+            或链接可供后续核对；留空会记录为人工确认，不代表平台已自动验证。
+          </p>
           <div className="mt-4 space-y-4">
             <div className="grid grid-cols-[100px_1fr] items-center gap-4">
               <label htmlFor="manual-ext-id" className="text-sm text-ink-secondary">

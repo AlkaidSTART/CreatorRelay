@@ -366,9 +366,7 @@ export function buildDemoAnalytics(query: AnalyticsQuery): AnalyticsResult {
 
   const from = `${isoDates[0]}T00:00:00Z`;
   const to = `${isoDates[isoDates.length - 1]}T23:59:59Z`;
-  const warnings = [
-    "当前为浏览器预览演示流量数据；在桌面应用同步账号作品后将展示真实平台采样趋势",
-  ];
+  const warnings = ["当前为浏览器预览演示流量数据；在桌面应用同步账号作品后将展示真实平台采样趋势"];
   if (series.length === 0) {
     warnings.push("当前筛选条件下没有匹配的流量序列");
   }
@@ -428,7 +426,7 @@ export function platformHomeUrl(platformId: string): string {
     youtube: "https://studio.youtube.com/",
     douyin: "https://creator.douyin.com/",
     kuaishou: "https://cp.kuaishou.com/",
-    xiaohongshu: "https://creator.xiaohongshu.com/",
+    xiaohongshu: "https://creator.xiaohongshu.com/publish/publish",
     weibo: "https://weibo.com/",
   };
   return urls[platformId] ?? "https://example.invalid/";

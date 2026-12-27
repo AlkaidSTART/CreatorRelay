@@ -25,8 +25,8 @@ export function PublishTaskList({
   setOpenMenuId,
   visibleTasks,
   handlePreview,
-  handleExport,
   handleOpenPlatform,
+  handleStartManual,
   handleOpenResult,
 }: Props) {
   return (
@@ -74,7 +74,7 @@ export function PublishTaskList({
               </div>
 
               {/* 1 Contextual Primary Action + "..." Menu */}
-              <div className="relative flex w-40 shrink-0 items-center justify-end gap-1">
+              <div className="relative flex w-auto min-w-40 shrink-0 items-center justify-end gap-1">
                 {task.status === "CREATED" && (
                   <Button
                     variant="primary"
@@ -134,10 +134,28 @@ export function PublishTaskList({
                       核对平台结果
                     </Button>
                   ) : (
-                    <Button variant="primary" size="sm" onClick={() => void handleExport(task)}>
-                      导出发布包
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleStartManual(task)}
+                    >
+                      开始人工发布
                     </Button>
                   ))}
+
+                {task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setManualTask(task);
+                      setExternalId("");
+                      setExternalUrl("");
+                    }}
+                  >
+                    回传结果
+                  </Button>
+                )}
 
                 {hasMenu && (
                   <button
@@ -182,7 +200,7 @@ export function PublishTaskList({
                           }}
                           className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
                         >
-                          打开平台
+                          仅打开平台
                         </button>
                         <button
                           type="button"
@@ -194,7 +212,7 @@ export function PublishTaskList({
                           }}
                           className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
                         >
-                          标记完成
+                          手动记录结果
                         </button>
                       </>
                     )}
