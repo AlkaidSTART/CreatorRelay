@@ -10,6 +10,12 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-27 · 日常浏览器桥接 P1 / P2 复测
+
+- 独立桥接计划部分验证。`src-tauri/src/extension_bridge.rs` 的浏览器测试覆盖双标签页、进程重启、跨工作区暂停与补交，已更新[复测说明](../browser-extension/README.md)。
+- [验证记录](verification/M8-verification-2026-12-27.md)中 Chrome for Testing 通过，Edge 重启后未重连。下一步检查正常安装的 Edge 配置及日常 Chrome 的恢复行为。
+- M8 仍受 M6 未验收阻塞，未验收，验收报告未创建。
+
 ### 2026-12-27 · 日常浏览器桥接 P2 / P3
 
 - 独立桥接计划部分实现。扩展 worker 和弹窗已接入工作区暂停、旧配对隔离，`src-tauri/src/extension_bridge.rs` 增加身份收据、乱序保护和过期确认修复。

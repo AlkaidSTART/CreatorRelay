@@ -278,8 +278,17 @@ fn proof(secret: &str, input: &str) -> String {
         .map(|b| format!("{b:02x}"))
         .collect()
 }
+#[cfg(test)]
+#[derive(Default)]
+struct DeliveryTrace {
+    acknowledgments: AtomicUsize,
+    pauses: AtomicUsize,
+    duplicate_rejected: std::sync::atomic::AtomicBool,
+    empty_after_ack: std::sync::atomic::AtomicBool,
+}
+
 fn serve(
-    #[cfg(test)] acknowledgments: Option<&AtomicUsize>,
+    #[cfg(test)] trace: Option<&DeliveryTrace>,
     db: &std::sync::Mutex<Connection>,
     s: TcpStream,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -332,8 +341,19 @@ fn serve(
             &msg["event"],
         )?;
         #[cfg(test)]
-        if let Some(count) = acknowledgments {
-            if result["ack"].is_string() && count.fetch_add(1, Ordering::SeqCst) == 0 {
+        if let Some(trace) = trace {
+            if msg["duplicateRejected"] == true {
+                trace.duplicate_rejected.store(true, Ordering::SeqCst);
+            }
+            if result["paused"].is_string() {
+                trace.pauses.fetch_add(1, Ordering::SeqCst);
+            }
+            if msg["event"].is_null() && trace.acknowledgments.load(Ordering::SeqCst) >= 2 {
+                trace.empty_after_ack.store(true, Ordering::SeqCst);
+            }
+            if result["ack"].is_string()
+                && trace.acknowledgments.fetch_add(1, Ordering::SeqCst) == 0
+            {
                 // Simulate transport loss after commit but before delivery.
                 return Ok(());
             }
@@ -628,7 +648,11 @@ mod tests {
         let (db, code) = fixture();
         let db = Arc::new(Mutex::new(db));
         let dir = tempfile::tempdir().unwrap();
-        let ext = dir.path().join("extension");
+        // Match the documented unpacked installation in this disposable profile only.
+        let profile = dir.path().join("profile/Default");
+        fs::create_dir_all(&profile).unwrap();
+        fs::write(profile.join("Preferences"), r#"{"extensions":{"ui":{"developer_mode":true}}}"#).unwrap();
+        let ext = dir.path().canonicalize().unwrap().join("extension");
         fs::create_dir(&ext).unwrap();
         for file in fs::read_dir("../browser-extension").unwrap().flatten() {
             if file.path().is_file() {
@@ -640,7 +664,49 @@ mod tests {
             "127.0.0.1:47631",
             &listener.local_addr().unwrap().to_string(),
         );
-        fs::write(worker, script).unwrap();
+        if restart {
+            fs::write(worker, script).unwrap();
+        } else {
+            // Send the same marker from a second tab before letting the target reply.
+            let probe = ext.join("probe.js");
+            let source = fs::read_to_string(&probe).unwrap();
+            let original = source.trim_end().strip_suffix("check();").unwrap();
+            let duplicate_test = r#"
+async function compareTabs() {
+  const tab = await chrome.tabs.getCurrent();
+  const marker = location.hash.slice(1);
+  const store = chrome.storage.local;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const data = await store.get(null);
+    const entry = Object.entries(data).find(([k,v]) => k.startsWith("tab:") && v.marker === marker);
+    if (entry) {
+      if (entry[1].tab !== tab.id) {
+        const accepted = await chrome.runtime.sendMessage({marker});
+        const queued = await store.get("event:" + entry[1].request);
+        await store.set({duplicateRejected: accepted === false && !Object.keys(queued).length});
+        return;
+      }
+      if (data.duplicateRejected === true) return check();
+      if (!data.copyOpened) {
+        await store.set({copyOpened:true});
+        await chrome.tabs.create({url:location.href,active:false});
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+}
+compareTabs();
+"#;
+            fs::write(probe, format!("{original}\n{duplicate_test}")).unwrap();
+            fs::write(
+                worker,
+                script.replace(
+                    "JSON.stringify({ event })",
+                    "JSON.stringify({ event, duplicateRejected: data.duplicateRejected })",
+                ),
+            )
+            .unwrap();
+        }
         // Instrument only the temporary copy. Pair through the popup and
         // drive a dropped ACK through the normal reconnect path.
         use std::io::Write;
@@ -689,13 +755,15 @@ mod tests {
             command.spawn().unwrap()
         };
         let mut child = launch("about:blank");
-        let acks = Arc::new(AtomicUsize::new(0));
+        let trace = Arc::new(DeliveryTrace::default());
         let connections = Arc::new(AtomicUsize::new(0));
         let mut requested = false;
         let mut verified = false;
         let mut restarted = false;
+        let mut switched_back = false;
+        let mut original = None;
         for _ in 0..450 {
-            if restart && !restarted && acks.load(Ordering::SeqCst) == 1 {
+            if restart && !restarted && trace.acknowledgments.load(Ordering::SeqCst) == 1 {
                 // Allow Chromium to flush the profile and release its singleton lock.
                 #[cfg(unix)]
                 unsafe {
@@ -711,15 +779,22 @@ mod tests {
                     stop_browser(&mut child);
                 }
                 while listener.accept().is_ok() {}
+                let lock = db.lock().unwrap();
+                original = Some(control(&lock, "status").unwrap()["verified"].clone());
+                lock.execute_batch(
+                    "UPDATE app_settings SET value='two'; UPDATE bridge_pair SET seen=0;",
+                )
+                .unwrap();
+                drop(lock);
                 child = launch("about:blank");
                 restarted = true;
             }
             if let Ok((socket, _)) = listener.accept() {
                 connections.fetch_add(1, Ordering::SeqCst);
                 let conn = db.clone();
-                let count = acks.clone();
+                let delivery = trace.clone();
                 thread::spawn(move || {
-                    if let Err(e) = serve(Some(&count), &conn, socket) {
+                    if let Err(e) = serve(Some(&delivery), &conn, socket) {
                         eprintln!("{e}")
                     }
                 });
@@ -730,11 +805,22 @@ mod tests {
                 control(&lock, "probe").unwrap();
                 requested = true;
             }
-            if (!restart || restarted)
+            if restarted && !switched_back && trace.pauses.load(Ordering::SeqCst) > 0 {
+                assert!(status["verified"].is_null());
+                assert_eq!(trace.acknowledgments.load(Ordering::SeqCst), 1);
+                lock.execute("UPDATE app_settings SET value='one'", [])
+                    .unwrap();
+                switched_back = true;
+            }
+            if (!restart || switched_back)
                 && status["verified"].is_number()
-                && acks.load(Ordering::SeqCst) >= 2
+                && (restart || trace.duplicate_rejected.load(Ordering::SeqCst))
+                && trace.empty_after_ack.load(Ordering::SeqCst)
                 && connections.load(Ordering::SeqCst) >= 2
             {
+                if let Some(ref timestamp) = original {
+                    assert_eq!(timestamp, &status["verified"]);
+                }
                 verified = true;
                 break;
             }
@@ -743,10 +829,10 @@ mod tests {
         }
         stop_browser(&mut child);
         assert!(
-            verified,
-            "connected={requested}, browser reconnects={}, ack attempts={}",
+            verified && trace.acknowledgments.load(Ordering::SeqCst) == 2,
+            "connected={requested}, restarted={restarted}, switched_back={switched_back}, connections={}, ack attempts={}",
             connections.load(Ordering::SeqCst),
-            acks.load(Ordering::SeqCst)
+            trace.acknowledgments.load(Ordering::SeqCst)
         );
     }
 }
