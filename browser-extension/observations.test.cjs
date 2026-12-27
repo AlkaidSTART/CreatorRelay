@@ -5,20 +5,28 @@ const fs = require("node:fs");
 
 function runFill(initialTitle = "", initialBody = "") {
   const events = [];
-  const field = ({ value = "", contentEditable = false } = {}) => ({
-    value,
-    innerText: value,
-    isContentEditable: contentEditable,
-    disabled: false,
-    readOnly: false,
-    placeholder: contentEditable ? "" : "标题",
-    checkVisibility: () => true,
-    getClientRects: () => [1],
-    dispatchEvent: (event) => {
-      events.push(event.type);
-      return true;
-    },
-  });
+  const field = ({ value = "", contentEditable = false } = {}) => {
+    let text = value;
+    return {
+      value,
+      get innerText() {
+        return text;
+      },
+      set textContent(next) {
+        text = next;
+      },
+      isContentEditable: contentEditable,
+      disabled: false,
+      readOnly: false,
+      placeholder: contentEditable ? "" : "标题",
+      checkVisibility: () => true,
+      getClientRects: () => [1],
+      dispatchEvent: (event) => {
+        events.push(event.type);
+        return true;
+      },
+    };
+  };
   const title = field({ value: initialTitle });
   const body = field({ value: initialBody, contentEditable: true });
   let onMessage;

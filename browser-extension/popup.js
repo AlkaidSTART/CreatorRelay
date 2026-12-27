@@ -118,6 +118,8 @@ function renderJob(data, online) {
             : "核对作品 " + job.noteId;
     document.querySelector("#job-label").textContent =
       "小红书 " + job.uid + " · " + label + " · 请求 " + job.request.slice(0, 8);
+    document.querySelector("#observe").textContent =
+      job.operation === "fill" ? "确认填入标题和正文" : "确认读取当前页";
   }
   const transfer = data.jobTransfer;
   if (!busy && transfer && lastTransfer !== transfer.request + transfer.status) {
