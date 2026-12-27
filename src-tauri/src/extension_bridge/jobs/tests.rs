@@ -185,6 +185,54 @@ fn manual_stages_do_not_publish_or_regress() {
 }
 
 #[test]
+fn fill_delivers_current_title_and_body_without_submitting() {
+    let mut f = Fixture::new();
+    let dir = f.dir.path();
+    std::fs::create_dir_all(dir.join("contents")).unwrap();
+    let package =
+        content::create_content_package(dir, content::ContentKind::Article, "test").unwrap();
+    let task = operations::create_publish_tasks(
+        &mut f.db,
+        dir,
+        &operations::CreatePublishTasksInput {
+            source_id: package.manifest.id,
+            source_type: operations::PublishSourceType::Content,
+            scheduled_at: None,
+            targets: vec![operations::PublishTargetInput {
+                platform_id: "xiaohongshu".into(),
+                platform_name: "小红书".into(),
+                account_id: "a".into(),
+                account_alias: "demo".into(),
+                adapter_id: None,
+            }],
+        },
+    )
+    .unwrap()
+    .tasks
+    .remove(0);
+    f.db.execute(
+        "UPDATE publish_tasks SET status='NEEDS_MANUAL_ACTION',confirmed_at='now'",
+        [],
+    )
+    .unwrap();
+    let args = json!({"operation":"fill","taskId":task.id,"version":task.content_version});
+    let event = f.submit(args, json!({"state":"filled"}));
+    let workspace = workspace(&f.db).unwrap();
+    let job = pending(&f.db, &workspace, &f.device).unwrap().unwrap();
+    assert_eq!(job["operation"], "fill");
+    assert_eq!(job["title"], package.manifest.title);
+    assert_eq!(job["body"], package.body);
+    assert_eq!(f.send(&event)["ack"], event["id"]);
+    let current = operations::publish_task(&f.db, &task.id).unwrap();
+    assert_eq!(
+        current.status,
+        operations::PublishTaskStatus::NeedsManualAction
+    );
+    assert!(current.external_id.is_none());
+    assert!(current.next_action.unwrap().contains("尚未核实提交"));
+}
+
+#[test]
 fn mcp_requires_single_use_confirmation() {
     let mut f = Fixture::new();
     let dir = f.dir.path();

@@ -125,10 +125,10 @@ pub(crate) fn request(db: &Connection, args: &Value, commit: bool) -> Result<Val
             if input.page == 0
                 && !input.task_id.is_empty()
                 && !input.version.is_empty()
-                && (if op == "draft" {
-                    input.note_id.is_empty()
-                } else {
+                && (if op == "reconcile" {
                     valid_id(&input.note_id)
+                } else {
+                    input.note_id.is_empty()
                 }) =>
         {
             verify_task(db, &o, &input.task_id, &input.version, &input.note_id)?;
@@ -139,13 +139,26 @@ pub(crate) fn request(db: &Connection, args: &Value, commit: bool) -> Result<Val
     if !commit {
         return Ok(details);
     }
+    if op == "fill" {
+        let (title, body): (String, String) = db.query_row(
+            "SELECT title,body FROM publish_tasks WHERE id=? AND account_id=? AND content_version=? AND status='NEEDS_MANUAL_ACTION' AND is_paused=0",
+            params![input.task_id,o.account,input.version],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        if title.trim().is_empty() || body.trim().is_empty() {
+            return Err("任务标题或正文为空，未创建填稿请求".into());
+        }
+        if title.len() + body.len() > 50_000 {
+            return Err("任务内容过长，未创建填稿请求".into());
+        }
+    }
     let tx = db.unchecked_transaction()?;
     let request = id();
     tx.execute("UPDATE bridge_jobs SET outcome='unknown' WHERE workspace=? AND device=? AND outcome='waiting'",params![o.ws,o.device])?;
     tx.execute("INSERT INTO bridge_jobs(request,workspace,device,uid,account,operation,task,version,note,page,created)
         VALUES(?,?,?,?,?,?,?,?,?,?,?)",params![request,o.ws,o.device,o.uid,o.account,op,input.task_id,input.version,input.note_id,input.page,now()])?;
     let stamp = chrono::Utc::now().to_rfc3339();
-    if op != "sync" && !tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE task=? AND outcome IN ('submitted','review','public'))",[&input.task_id],|r|r.get::<_,bool>(0))? {
+    if op == "reconcile" && !tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE task=? AND outcome IN ('submitted','review','public'))",[&input.task_id],|r|r.get::<_,bool>(0))? {
         update_task(
             &tx,
             &input.task_id,
@@ -186,29 +199,34 @@ fn update_task(
 }
 
 pub(super) fn pending(db: &Connection, ws: &str, device: &str) -> rusqlite::Result<Option<Value>> {
-    db.query_row("SELECT j.request,j.operation,j.uid,j.note,j.page,j.created,
-        CASE WHEN j.operation='fill' THEN p.title END,
-        CASE WHEN j.operation='fill' THEN p.body END
-        FROM bridge_jobs j LEFT JOIN publish_tasks p ON p.id=j.task AND p.content_version=j.version
-        AND p.account_id=j.account AND p.status='NEEDS_MANUAL_ACTION' AND p.is_paused=0
-        WHERE j.workspace=? AND j.device=? AND j.outcome='waiting' AND j.created>? ORDER BY j.rowid DESC LIMIT 1",
-        params![ws,device,now()-300], |r|{
-            let operation:String=r.get(1)?;
-            let title:Option<String>=r.get(6)?;
-            let body:Option<String>=r.get(7)?;
-            let mut job=json!({"request":r.get::<_,String>(0)?,"operation":operation,"uid":r.get::<_,String>(2)?,"noteId":r.get::<_,String>(3)?,"page":r.get::<_,i64>(4)?,"expires":r.get::<_,i64>(5)?+300});
-            if job["operation"]=="fill" {
-                if let (Some(title),Some(body))=(title,body) {
-                    job["title"]=json!(title);
-                    job["body"]=json!(body);
-                } else {
-                    return Ok(None);
-                }
-            }
-            Ok(Some(job))
-        })
-        .optional()
-        .map(Option::flatten)
+    let row: Option<(String, String, String, String, i64, i64, String, String, String)> = db
+        .query_row(
+            "SELECT request,operation,uid,note,page,created,task,version,account FROM bridge_jobs
+             WHERE workspace=? AND device=? AND outcome='waiting' AND created>? ORDER BY rowid DESC LIMIT 1",
+            params![ws,device,now()-300],
+            |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?,r.get(8)?)),
+        )
+        .optional()?;
+    let Some((request, operation, uid, note, page, created, task, version, account)) = row else {
+        return Ok(None);
+    };
+    let mut job = json!({"request":request,"operation":operation,"uid":uid,"noteId":note,"page":page,"expires":created+300});
+    if operation == "fill" {
+        let current: Option<(String, String)> = db
+            .query_row(
+                "SELECT title,body FROM publish_tasks WHERE id=? AND content_version=? AND account_id=?
+                 AND status='NEEDS_MANUAL_ACTION' AND is_paused=0",
+                params![task,version,account],
+                |r| Ok((r.get(0)?,r.get(1)?)),
+            )
+            .optional()?;
+        let Some((title, body)) = current else {
+            return Ok(None);
+        };
+        job["title"] = json!(title);
+        job["body"] = json!(body);
+    }
+    Ok(Some(job))
 }
 
 #[derive(Deserialize)]

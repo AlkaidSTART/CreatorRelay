@@ -129,21 +129,31 @@ function setEditorText(element, value) {
   if (element.disabled || element.readOnly) throw Error("发布字段当前不可编辑");
   if (element.isContentEditable) {
     element.textContent = value;
-    element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+    element.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }),
+    );
   } else {
     const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value");
     descriptor?.set ? descriptor.set.call(element, value) : (element.value = value);
-    element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
+    element.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }),
+    );
     element.dispatchEvent(new Event("change", { bubbles: true }));
   }
 }
 function fillDraft(job) {
-  if (typeof job.title !== "string" || !job.title.trim() || typeof job.body !== "string" || !job.body.trim())
+  if (
+    typeof job.title !== "string" ||
+    !job.title.trim() ||
+    typeof job.body !== "string" ||
+    !job.body.trim()
+  )
     throw Error("发布任务标题或正文为空");
   const titles = shown(document, "input[placeholder*='标题'],textarea[placeholder*='标题']");
-  const bodies = shown(document, "[contenteditable=true],textarea:not([placeholder*='标题'])").filter(
-    (element) => !titles.includes(element),
-  );
+  const bodies = shown(
+    document,
+    "[contenteditable=true],textarea:not([placeholder*='标题'])",
+  ).filter((element) => !titles.includes(element));
   if (titles.length !== 1 || bodies.length !== 1)
     throw Error("无法唯一识别标题和正文输入框，未改动页面");
   const title = titles[0];

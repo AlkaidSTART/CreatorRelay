@@ -104,14 +104,18 @@ function renderJob(data, online) {
   document.querySelector("#observation").hidden = !visible;
   if (visible && !busy) {
     observe.dataset.request = job.request;
+    document.querySelector("#job-safety").textContent =
+      job.operation === "fill"
+        ? "确认后会写入此任务的标题和正文，不上传素材、不提交。"
+        : "确认后会复核当前账号并读取可见页面，不提交或发布。";
     const label =
       job.operation === "sync"
         ? "同步笔记管理第 " + job.page + " 页"
         : job.operation === "fill"
           ? "填入任务标题和正文（不会提交）"
-        : job.operation === "draft"
-          ? "检查标题和正文是否已填写"
-          : "核对作品 " + job.noteId;
+          : job.operation === "draft"
+            ? "检查标题和正文是否已填写"
+            : "核对作品 " + job.noteId;
     document.querySelector("#job-label").textContent =
       "小红书 " + job.uid + " · " + label + " · 请求 " + job.request.slice(0, 8);
   }
