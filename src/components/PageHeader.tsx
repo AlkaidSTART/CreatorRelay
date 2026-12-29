@@ -11,7 +11,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ eyebrow, title, description, actions }: PageHeaderProps) {
   return (
-    <header className="shrink-0 bg-canvas px-7 pt-5 pb-2.5">
+    <header className="shrink-0 bg-transparent px-7 pt-5 pb-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           {eyebrow && (

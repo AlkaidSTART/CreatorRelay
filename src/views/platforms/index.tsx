@@ -29,7 +29,7 @@ export function PlatformsPage() {
     deleteAccountModal,
   } = usePlatformAccounts();
   return (
-    <main className="flex h-full min-w-0 flex-col bg-canvas">
+    <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="平台账号"
         actions={

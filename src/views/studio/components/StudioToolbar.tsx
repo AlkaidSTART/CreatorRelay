@@ -1,4 +1,5 @@
 import { Button } from "../../../components/Button";
+import { SegmentedTabs } from "../../../components/MotionPrimitives";
 import {
   AlertTriangle,
   ArrowRight,
@@ -63,30 +64,17 @@ export function StudioToolbar({
 
       <div className="flex shrink-0 items-center gap-2">
         {(editor?.kind === "article" || editor?.kind === "imageArticle") && (
-          <div className="m3-segmented">
-            <button
-              type="button"
-              onClick={() => setViewMode("write")}
-              className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
-                viewMode === "write"
-                  ? "bg-surface text-ink shadow-elevation-1"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              编辑
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("preview")}
-              className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
-                viewMode === "preview"
-                  ? "bg-surface text-ink shadow-elevation-1"
-                  : "text-ink-secondary hover:text-ink"
-              }`}
-            >
-              预览
-            </button>
-          </div>
+          <SegmentedTabs
+            items={[
+              { id: "write" as const, label: "编辑" },
+              { id: "preview" as const, label: "预览" },
+            ]}
+            value={viewMode}
+            onChange={setViewMode}
+            layoutId="studio-view-mode"
+            ariaLabel="编辑视图模式"
+            size="sm"
+          />
         )}
 
         {editor && (

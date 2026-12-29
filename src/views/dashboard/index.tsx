@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
 import { ArrowRight } from "../../components/Icons";
+import { AnimatedCount, StaggerGroup, StaggerItem } from "../../components/MotionPrimitives";
 import { PageHeader } from "../../components/PageHeader";
 import { PlatformLogo } from "../../features/platform/PlatformLogo";
 import { Select } from "../../components/Select";
@@ -114,31 +115,34 @@ export function DashboardPage() {
   const metrics = [
     {
       label: "平台 / 账号",
+      numericValue: null as number | null,
       value: `${dashboard.platformCount} / ${dashboard.accountCount}`,
       sub: "已连接渠道",
       icon: Globe2,
-      cardClass: "bg-surface shadow-elevation-1 border border-line/50",
-      badgeClass: "bg-secondary-container text-on-secondary-container",
+      cardClass: "bg-surface shadow-elevation-1 border border-border",
+      badgeClass: "bg-secondary-container text-accent",
       valueClass: "text-ink",
     },
     {
       label: "近期发布",
+      numericValue: dashboard.recentPublishCount,
       value: String(dashboard.recentPublishCount),
       sub: "当前统计周期",
       icon: TrendingUp,
-      cardClass: "bg-surface shadow-elevation-1 border border-line/50",
+      cardClass: "bg-surface shadow-elevation-1 border border-border",
       badgeClass: "bg-ok-container text-ok",
       valueClass: "text-ink",
     },
     {
       label: "待处理任务",
+      numericValue: dashboard.pendingTaskCount,
       value: String(dashboard.pendingTaskCount),
       sub: dashboard.pendingTaskCount > 0 ? "建议优先关注" : "全部就绪",
       icon: Clock3,
       cardClass:
         dashboard.pendingTaskCount > 0
-          ? "bg-warn-container/55 border border-warn/15"
-          : "bg-surface shadow-elevation-1 border border-line/50",
+          ? "bg-warn-container/60 border border-warn/20"
+          : "bg-surface shadow-elevation-1 border border-border",
       badgeClass:
         dashboard.pendingTaskCount > 0
           ? "bg-warn-container text-warn"
@@ -147,13 +151,14 @@ export function DashboardPage() {
     },
     {
       label: "同步异常",
+      numericValue: dashboard.syncErrorCount,
       value: String(dashboard.syncErrorCount),
       sub: dashboard.syncErrorCount > 0 ? "需要排查原因" : "运行正常",
       icon: AlertCircle,
       cardClass:
         dashboard.syncErrorCount > 0
-          ? "bg-err-container/55 border border-err/15"
-          : "bg-surface shadow-elevation-1 border border-line/50",
+          ? "bg-err-container/60 border border-err/20"
+          : "bg-surface shadow-elevation-1 border border-border",
       badgeClass:
         dashboard.syncErrorCount > 0
           ? "bg-err-container text-err"
@@ -165,7 +170,7 @@ export function DashboardPage() {
   const totalAttention = issueAccounts.length + dashboard.pendingTasks.length;
 
   return (
-    <main className="flex h-full min-w-0 flex-col bg-canvas">
+    <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="运营总览"
         actions={
@@ -229,36 +234,41 @@ export function DashboardPage() {
           </Select>
         </div>
 
-        {/* M3 Expressive KPI Metric Cards */}
-        <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4" aria-label="关键指标">
+        {/* Animated Expressive KPI Metric Cards */}
+        <StaggerGroup className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           {metrics.map((item) => {
             const Icon = item.icon;
             return (
-              <div
-                key={item.label}
-                className={`flex flex-col justify-between gap-2 rounded-panel px-4.5 py-3.5 transition-shadow hover:shadow-elevation-2 ${item.cardClass}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-ink-secondary">{item.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`grid h-8.5 w-8.5 shrink-0 place-items-center rounded-sm ${item.badgeClass}`}
-                  >
-                    <Icon size={16} strokeWidth={1.8} />
-                  </span>
-                </div>
-                <div>
-                  <div
-                    className={`text-[30px] leading-tight font-semibold tracking-[-0.02em] tabular-nums ${item.valueClass}`}
-                  >
-                    {item.value}
+              <StaggerItem key={item.label}>
+                <div
+                  className={`flex h-full flex-col justify-between gap-2 rounded-panel px-4.5 py-3.5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-2 ${item.cardClass}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-ink-secondary">{item.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`grid h-8.5 w-8.5 shrink-0 place-items-center rounded-sm ${item.badgeClass}`}
+                    >
+                      <Icon size={16} strokeWidth={1.8} />
+                    </span>
                   </div>
-                  <div className="mt-0.5 text-xs text-ink-muted">{item.sub}</div>
+                  <div>
+                    <div
+                      className={`text-[30px] leading-tight font-semibold tracking-[-0.025em] tabular-nums ${item.valueClass}`}
+                    >
+                      {item.numericValue !== null ? (
+                        <AnimatedCount value={item.numericValue} />
+                      ) : (
+                        item.value
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-xs text-ink-muted">{item.sub}</div>
+                  </div>
                 </div>
-              </div>
+              </StaggerItem>
             );
           })}
-        </section>
+        </StaggerGroup>
 
         {/* Attention & Risk Queue */}
         <section aria-label="待处理与风险" className="space-y-2.5">

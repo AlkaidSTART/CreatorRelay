@@ -2,6 +2,13 @@ import { Button } from "../../../components/Button";
 import { MoreHorizontal } from "../../../components/Icons";
 import { PlatformLogo } from "../../../features/platform/PlatformLogo";
 import { StatusText } from "../../../components/StatusText";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../../components/ui/dropdown-menu";
 import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "../../../utils/operations";
 import { STATUS_TONE, formatTime, isUncertain } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
@@ -158,78 +165,62 @@ export function PublishTaskList({
                 )}
 
                 {hasMenu && (
-                  <button
-                    type="button"
-                    aria-label={`更多操作 ${task.title}`}
-                    aria-expanded={menuOpen}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setOpenMenuId(menuOpen ? null : task.id);
-                    }}
-                    className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                  <DropdownMenu
+                    open={menuOpen}
+                    onOpenChange={(open) => setOpenMenuId(open ? task.id : null)}
                   >
-                    <MoreHorizontal size={16} />
-                  </button>
-                )}
-
-                {menuOpen && (
-                  <div
-                    onClick={(event) => event.stopPropagation()}
-                    className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-40"
-                  >
-                    {task.status === "CREATED" && (
+                    <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          setScheduleTask(task);
-                          setScheduleValue("");
-                        }}
-                        className="m3-menu-item"
+                        aria-label={`更多操作 ${task.title}`}
+                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink"
                       >
-                        定时发布
+                        <MoreHorizontal size={16} />
                       </button>
-                    )}
-                    {isManualPending && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            void handleOpenPlatform(task);
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      {task.status === "CREATED" && (
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setScheduleTask(task);
+                            setScheduleValue("");
                           }}
-                          className="m3-menu-item"
                         >
-                          仅打开平台
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            setManualTask(task);
-                            setExternalId("");
-                            setExternalUrl("");
+                          定时发布
+                        </DropdownMenuItem>
+                      )}
+                      {isManualPending && (
+                        <>
+                          <DropdownMenuItem onSelect={() => void handleOpenPlatform(task)}>
+                            仅打开平台
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setManualTask(task);
+                              setExternalId("");
+                              setExternalUrl("");
+                            }}
+                          >
+                            手动记录结果
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                      {canCancel && (task.status === "CREATED" || isManualPending) && (
+                        <DropdownMenuSeparator />
+                      )}
+                      {canCancel && (
+                        <DropdownMenuItem
+                          onSelect={async () => {
+                            const updated = await cancelTask(task.id, "用户从发布中心取消");
+                            if (updated) showToast("发布任务已取消");
                           }}
-                          className="m3-menu-item"
+                          className="text-err data-[highlighted]:bg-err-container/70 data-[highlighted]:text-err"
                         >
-                          手动记录结果
-                        </button>
-                      </>
-                    )}
-                    {canCancel && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setOpenMenuId(null);
-                          const updated = await cancelTask(task.id, "用户从发布中心取消");
-                          if (updated) showToast("发布任务已取消");
-                        }}
-                        className="m3-menu-item text-err hover:bg-err-container/60 hover:text-err"
-                      >
-                        取消任务
-                      </button>
-                    )}
-                  </div>
+                          取消任务
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             </div>

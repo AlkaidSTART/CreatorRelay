@@ -3,6 +3,13 @@ import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
 import { MoreHorizontal, Search } from "../../components/Icons";
 import { StatusText } from "../../components/StatusText";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
 import { AssistantComposer, type ComposerMode } from "./components/AssistantComposer";
 import { AssistantInspectorDrawer, type InspectorTab } from "./components/AssistantInspectorDrawer";
 import { AssistantMessageStream } from "./components/AssistantMessageStream";
@@ -107,7 +114,7 @@ export function AssistantPage() {
   }
 
   return (
-    <main className="flex h-full min-w-0 flex-col bg-canvas">
+    <main className="flex h-full min-w-0 flex-col bg-transparent">
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {threadRailOpen && (
           <AssistantThreadRail
@@ -134,9 +141,9 @@ export function AssistantPage() {
           />
         )}
 
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent">
           {/* Single-row Toolbar with Consolidated Menu */}
-          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/50 bg-canvas px-6">
+          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-transparent px-6">
             <div className="flex min-w-0 items-center gap-3">
               <Button
                 variant="secondary"
@@ -161,64 +168,43 @@ export function AssistantPage() {
                 MCP {isHealthy ? `${mcp.tools.length}` : "未就绪"}
               </StatusText>
 
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label="工具与配置菜单"
-                aria-expanded={menuOpen}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setMenuOpen((open) => !open);
-                }}
-              >
-                <MoreHorizontal size={14} />
-                <span>检查与配置</span>
-              </Button>
-
-              {menuOpen && (
-                <div
-                  onClick={(event) => event.stopPropagation()}
-                  className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-52"
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleInspector("mcp")}
-                    className="m3-menu-item justify-between"
+              <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="secondary" size="sm" aria-label="工具与配置菜单">
+                    <MoreHorizontal size={14} />
+                    <span>检查与配置</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem
+                    onSelect={() => toggleInspector("mcp")}
+                    className="justify-between"
                   >
                     <span>MCP Host</span>
                     <span className="text-xs text-ink-muted">{mcp.tools.length}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleInspector("privacy")}
-                    className="m3-menu-item justify-between"
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => toggleInspector("privacy")}
+                    className="justify-between"
                   >
                     <span>发送披露</span>
                     {inspectorTab === "privacy" && (
                       <span className="text-xs font-medium text-accent">已打开</span>
                     )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleInspector("audit")}
-                    className="m3-menu-item justify-between"
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => toggleInspector("audit")}
+                    className="justify-between"
                   >
                     <span>调用审计</span>
                     <span className="text-xs text-ink-muted">{mcp.audit.length}</span>
-                  </button>
-                  <div className="my-1 border-t border-line/70" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      navigate("/settings/ai");
-                    }}
-                    className="m3-menu-item"
-                  >
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => navigate("/settings/ai")}>
                     模型配置
-                  </button>
-                </div>
-              )}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </header>
 

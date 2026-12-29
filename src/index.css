@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  /* M3-inspired desktop typography scale */
+  /* Refined Desktop Typography Scale */
   --text-*: initial;
   --text-xs: 12px;
   --text-xs--line-height: 1.45;
   --text-xs--letter-spacing: 0.01em;
   --text-sm: 13.5px;
   --text-sm--line-height: 1.5;
-  --text-md: 16px;
+  --text-md: 15.5px;
   --text-md--line-height: 1.45;
-  --text-md--letter-spacing: -0.005em;
+  --text-md--letter-spacing: -0.01em;
   --text-lg: 22px;
   --text-lg--line-height: 1.3;
-  --text-lg--letter-spacing: -0.015em;
+  --text-lg--letter-spacing: -0.02em;
   --text-display: 28px;
   --text-display--line-height: 1.2;
-  --text-display--letter-spacing: -0.02em;
+  --text-display--letter-spacing: -0.025em;
   --text-editor: 16px;
   --text-editor--line-height: 1.75;
 
@@ -33,32 +33,37 @@
   --leading-normal: 1.5;
   --leading-relaxed: 1.75;
 
-  /* M3 Shape Scale */
+  /* Unified M3 × shadcn Shape Scale */
   --radius-*: initial;
   --radius-none: 0px;
   --radius-xs: 6px;
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-panel: 20px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-panel: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 26px;
   --radius-full: 9999px;
 
-  /* M3 Elevation Levels */
+  /* Refined Layered Shadows */
   --shadow-*: initial;
   --shadow-none: none;
   --shadow-elevation-1:
-    0 1px 2px rgb(var(--shadow-rgb) / 0.06), 0 1px 3px 1px rgb(var(--shadow-rgb) / 0.04);
+    0 1px 2px rgb(var(--shadow-rgb) / 0.05), 0 0 0 1px rgb(var(--ring-rgb) / 0.03);
   --shadow-elevation-2:
-    0 2px 6px 2px rgb(var(--shadow-rgb) / 0.06), 0 1px 2px rgb(var(--shadow-rgb) / 0.08);
+    0 4px 12px -2px rgb(var(--shadow-rgb) / 0.08), 0 1px 3px rgb(var(--shadow-rgb) / 0.06);
   --shadow-overlay:
-    0 8px 24px rgb(var(--shadow-rgb) / 0.14), 0 2px 6px rgb(var(--shadow-rgb) / 0.08);
+    0 16px 40px -8px rgb(var(--shadow-rgb) / 0.18), 0 4px 12px -2px rgb(var(--shadow-rgb) / 0.08);
   --shadow-fab:
-    0 4px 14px rgb(var(--shadow-rgb) / 0.14), 0 1px 3px rgb(var(--shadow-rgb) / 0.1);
+    0 6px 18px -4px color-mix(in srgb, var(--accent-primary) 42%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --shadow-primary-btn:
+    0 1px 2px color-mix(in srgb, var(--accent-primary) 30%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 
 @theme inline {
-  /* Core surfaces (M3 Tonal Surface Hierarchy) */
+  /* CreatorRelay semantic surface aliases */
   --color-canvas: var(--bg-canvas);
   --color-sidebar: var(--bg-sidebar);
   --color-surface: var(--bg-surface);
@@ -68,17 +73,14 @@
   --color-subtle: var(--bg-subtle);
   --color-hover: var(--bg-hover);
 
-  /* Outlines */
   --color-line: var(--border-hairline);
   --color-line-strong: var(--border-strong);
 
-  /* Content ink roles */
   --color-ink: var(--ink-primary);
   --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
 
-  /* Primary / Accent roles */
   --color-accent: var(--accent-primary);
   --color-accent-hover: var(--accent-primary-hover);
   --color-accent-soft: var(--accent-soft);
@@ -86,13 +88,11 @@
   --color-accent-deep: var(--accent-deep);
   --color-accent-on: var(--accent-on);
 
-  /* Secondary / Tertiary M3 expressive tonal roles */
   --color-secondary-container: var(--secondary-container);
   --color-on-secondary-container: var(--on-secondary-container);
   --color-tertiary-container: var(--tertiary-container);
   --color-on-tertiary-container: var(--on-tertiary-container);
 
-  /* Status semantic roles + tonal containers */
   --color-ok: var(--status-ok);
   --color-ok-container: var(--status-ok-container);
   --color-warn: var(--status-warn);
@@ -100,270 +100,312 @@
   --color-err: var(--status-err);
   --color-err-container: var(--status-err-container);
 
-  /* Inverse surface (Snackbar / Tooltip) */
   --color-toast-bg: var(--toast-bg);
   --color-toast-ink: var(--toast-ink);
+
+  /* shadcn/ui standard semantic token aliases */
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-primary);
+  --color-card: var(--bg-surface);
+  --color-card-foreground: var(--ink-primary);
+  --color-popover: var(--bg-surface);
+  --color-popover-foreground: var(--ink-primary);
+  --color-primary: var(--accent-primary);
+  --color-primary-foreground: var(--accent-on);
+  --color-secondary: var(--secondary-container);
+  --color-secondary-foreground: var(--on-secondary-container);
+  --color-muted: var(--bg-surface-high);
+  --color-muted-foreground: var(--ink-muted);
+  --color-destructive: var(--status-err);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--border-hairline);
+  --color-input: var(--border-strong);
+  --color-ring: var(--accent-primary);
 }
 
 /* =========================================================
-   Theme 1 (Default): 暖陶素纸 — M3 Warm Terracotta
+   Theme 1 (Default): 晨曦珊瑚 — Porcelain Coral
+   Clean neutral alabaster shell + crisp vermilion-coral energy
    ========================================================= */
 :root,
 [data-theme="peach"] {
-  --shadow-rgb: 54 32 20;
+  --shadow-rgb: 17 17 24;
+  --ring-rgb: 17 17 24;
 
-  --bg-sidebar: #f4eee7;
-  --bg-canvas: #faf6f1;
+  --bg-sidebar: #f4f4f6;
+  --bg-canvas: #fbfbfc;
   --bg-surface: #ffffff;
-  --bg-surface-soft: #f7f2ec;
-  --bg-surface-high: #efe7de;
-  --bg-surface-highest: #e8ded3;
-  --bg-subtle: #f2ebe2;
-  --bg-hover: #eae0d5;
+  --bg-surface-soft: #f6f6f8;
+  --bg-surface-high: #ededf0;
+  --bg-surface-highest: #e4e4e9;
+  --bg-subtle: #f1f1f4;
+  --bg-hover: #eaeaeF;
 
-  --border-hairline: #e4d9ce;
-  --border-strong: #c9b9a9;
+  --border-hairline: #e6e6eb;
+  --border-strong: #d1d1da;
 
-  --ink-primary: #211a16;
-  --ink-secondary: #53463d;
-  --ink-muted: #76675c;
-  --ink-faint: #a7998d;
+  --ink-primary: #111114;
+  --ink-secondary: #4a4a55;
+  --ink-muted: #71717d;
+  --ink-faint: #a1a1ad;
 
-  --accent-primary: #b5452e;
-  --accent-primary-hover: #9a3723;
-  --accent-soft: #fde7e1;
-  --accent-border: #f3c4b7;
-  --accent-deep: #6b2213;
+  --accent-primary: #e04a2b;
+  --accent-primary-hover: #c93d20;
+  --accent-soft: #fff1ed;
+  --accent-border: #f8c6ba;
+  --accent-deep: #9c2b14;
   --accent-on: #ffffff;
 
-  --secondary-container: #f8dfd7;
-  --on-secondary-container: #4a271c;
-  --tertiary-container: #f2e5bf;
-  --on-tertiary-container: #473912;
+  --secondary-container: #ffece7;
+  --on-secondary-container: #7c2412;
+  --tertiary-container: #f0f0f5;
+  --on-tertiary-container: #383844;
 
-  --selection-bg: #f8d4ca;
-  --scrollbar-thumb: #cfc2b5;
-  --scrollbar-thumb-hover: #b2a191;
-  --toast-bg: #322a25;
-  --toast-ink: #faf3ed;
+  --ambient-glow: color-mix(in srgb, #ff6b4a 8%, transparent);
+  --ambient-glow-2: color-mix(in srgb, #f59e0b 5%, transparent);
 
-  --status-ok: #1b6d3c;
-  --status-ok-container: #dff3e6;
-  --status-warn: #8c5200;
-  --status-warn-container: #fcecd2;
-  --status-err: #b3261e;
-  --status-err-container: #fbe2df;
+  --selection-bg: #fde0d8;
+  --scrollbar-thumb: #d1d1da;
+  --scrollbar-thumb-hover: #b2b2be;
+  --toast-bg: #18181c;
+  --toast-ink: #fafafa;
+
+  --status-ok: #0d7a4a;
+  --status-ok-container: #e6f7ee;
+  --status-warn: #a65500;
+  --status-warn-container: #fff3e0;
+  --status-err: #c62828;
+  --status-err-container: #fdeaea;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 2: 琉璃靛紫 — M3 Material Violet (m3.material.io vibe)
+   Theme 2: 靛紫曜光 — Studio Violet
+   Airy pearl shell + electric iris-violet accent
    ========================================================= */
 [data-theme="taro"] {
-  --shadow-rgb: 36 28 66;
+  --shadow-rgb: 26 19 64;
+  --ring-rgb: 26 19 64;
 
-  --bg-sidebar: #f0ecf7;
-  --bg-canvas: #f8f6fc;
+  --bg-sidebar: #f4f3f9;
+  --bg-canvas: #fafafe;
   --bg-surface: #ffffff;
-  --bg-surface-soft: #f4f0fa;
-  --bg-surface-high: #ebe4f5;
-  --bg-surface-highest: #e2daef;
-  --bg-subtle: #eee9f6;
-  --bg-hover: #e5ddf2;
+  --bg-surface-soft: #f5f4fa;
+  --bg-surface-high: #ebe9f5;
+  --bg-surface-highest: #e1deef;
+  --bg-subtle: #efedf7;
+  --bg-hover: #e7e4f3;
 
-  --border-hairline: #ddd6e8;
-  --border-strong: #c2b8d4;
+  --border-hairline: #e4e1f0;
+  --border-strong: #cdc8e2;
 
-  --ink-primary: #1c1926;
-  --ink-secondary: #4a4559;
-  --ink-muted: #6e6780;
-  --ink-faint: #a199b2;
+  --ink-primary: #141221;
+  --ink-secondary: #4a4562;
+  --ink-muted: #706a8a;
+  --ink-faint: #a19bb8;
 
-  --accent-primary: #5e43b8;
-  --accent-primary-hover: #4d349e;
-  --accent-soft: #ece6ff;
-  --accent-border: #cfc1fa;
-  --accent-deep: #2c186e;
+  --accent-primary: #6347f5;
+  --accent-primary-hover: #5236e0;
+  --accent-soft: #f0edff;
+  --accent-border: #cfc5fc;
+  --accent-deep: #371fb0;
   --accent-on: #ffffff;
 
-  --secondary-container: #e6def7;
-  --on-secondary-container: #2e2447;
-  --tertiary-container: #f9ddec;
-  --on-tertiary-container: #4a1e38;
+  --secondary-container: #ece8ff;
+  --on-secondary-container: #312080;
+  --tertiary-container: #fceaf5;
+  --on-tertiary-container: #6b1d4c;
 
-  --selection-bg: #dfd6ff;
-  --scrollbar-thumb: #c9c0d9;
-  --scrollbar-thumb-hover: #a79cbe;
-  --toast-bg: #2f2a3b;
-  --toast-ink: #f6f2fc;
+  --ambient-glow: color-mix(in srgb, #6347f5 8%, transparent);
+  --ambient-glow-2: color-mix(in srgb, #ec4899 5%, transparent);
 
-  --status-ok: #1b6d3c;
-  --status-ok-container: #dff3e6;
-  --status-warn: #8c5200;
-  --status-warn-container: #fcecd2;
-  --status-err: #b3261e;
-  --status-err-container: #fbe2df;
+  --selection-bg: #e2dcff;
+  --scrollbar-thumb: #ccc7df;
+  --scrollbar-thumb-hover: #aba4c7;
+  --toast-bg: #1e1a33;
+  --toast-ink: #f7f6fc;
+
+  --status-ok: #0d7a4a;
+  --status-ok-container: #e6f7ee;
+  --status-warn: #a65500;
+  --status-warn-container: #fff3e0;
+  --status-err: #c62828;
+  --status-err-container: #fdeaea;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 3: 松烟青岚 — M3 Botanical Sage
+   Theme 3: 苔原翡翠 — Alpine Emerald
+   Crisp mint-porcelain + deep luminous jade
    ========================================================= */
 [data-theme="matcha"] {
-  --shadow-rgb: 18 46 34;
+  --shadow-rgb: 10 38 26;
+  --ring-rgb: 10 38 26;
 
-  --bg-sidebar: #eaf1ec;
-  --bg-canvas: #f4f9f6;
+  --bg-sidebar: #f1f6f4;
+  --bg-canvas: #f9fcfa;
   --bg-surface: #ffffff;
-  --bg-surface-soft: #eef5f0;
-  --bg-surface-high: #e2ede6;
-  --bg-surface-highest: #d7e5dc;
-  --bg-subtle: #e7f0ea;
-  --bg-hover: #dce7e0;
+  --bg-surface-soft: #f2f7f5;
+  --bg-surface-high: #e6efeB;
+  --bg-surface-highest: #dae6e0;
+  --bg-subtle: #ecf3f0;
+  --bg-hover: #e2ece7;
 
-  --border-hairline: #d3e0d7;
-  --border-strong: #b4c7ba;
+  --border-hairline: #dce7e2;
+  --border-strong: #c2d4cb;
 
-  --ink-primary: #14211a;
-  --ink-secondary: #3f5247;
-  --ink-muted: #5f7568;
-  --ink-faint: #95a99d;
+  --ink-primary: #0f1d17;
+  --ink-secondary: #3e5249;
+  --ink-muted: #61786e;
+  --ink-faint: #95aaa1;
 
-  --accent-primary: #186b4a;
-  --accent-primary-hover: #12563b;
-  --accent-soft: #d5f2e4;
-  --accent-border: #a5dbc2;
-  --accent-deep: #0b3d28;
+  --accent-primary: #0b7a53;
+  --accent-primary-hover: #086343;
+  --accent-soft: #e3f7ee;
+  --accent-border: #a9dfc7;
+  --accent-deep: #064a32;
   --accent-on: #ffffff;
 
-  --secondary-container: #d8e9df;
-  --on-secondary-container: #1b3828;
-  --tertiary-container: #d7eef6;
-  --on-tertiary-container: #133945;
+  --secondary-container: #e0f3ea;
+  --on-secondary-container: #0c4d35;
+  --tertiary-container: #e2f2f8;
+  --on-tertiary-container: #124557;
 
-  --selection-bg: #c6e9d8;
-  --scrollbar-thumb: #b9cabf;
-  --scrollbar-thumb-hover: #93aa9b;
-  --toast-bg: #223028;
-  --toast-ink: #eef7f1;
+  --ambient-glow: color-mix(in srgb, #10b981 8%, transparent);
+  --ambient-glow-2: color-mix(in srgb, #0ea5e9 5%, transparent);
 
-  --status-ok: #14693a;
-  --status-ok-container: #d7f2e2;
-  --status-warn: #8c5200;
-  --status-warn-container: #fcecd2;
-  --status-err: #b3261e;
-  --status-err-container: #fbe2df;
+  --selection-bg: #ccf0df;
+  --scrollbar-thumb: #bdd0c7;
+  --scrollbar-thumb-hover: #9ab3a7;
+  --toast-bg: #13261d;
+  --toast-ink: #f0f9f5;
+
+  --status-ok: #0d7a4a;
+  --status-ok-container: #e6f7ee;
+  --status-warn: #a65500;
+  --status-warn-container: #fff3e0;
+  --status-err: #c62828;
+  --status-err-container: #fdeaea;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 4: 晴海钴蓝 — M3 Sky Cobalt
+   Theme 4: 极光蔚蓝 — Nordic Cobalt
+   Crisp arctic porcelain + radiant sapphire cobalt
    ========================================================= */
 [data-theme="seasalt"] {
-  --shadow-rgb: 16 38 72;
+  --shadow-rgb: 12 30 68;
+  --ring-rgb: 12 30 68;
 
-  --bg-sidebar: #eaf0f8;
-  --bg-canvas: #f4f8fd;
+  --bg-sidebar: #f1f5fb;
+  --bg-canvas: #f9fbff;
   --bg-surface: #ffffff;
-  --bg-surface-soft: #eef4fc;
-  --bg-surface-high: #e1ebf7;
-  --bg-surface-highest: #d6e3f2;
-  --bg-subtle: #e7effa;
-  --bg-hover: #dbe6f4;
+  --bg-surface-soft: #f2f6fc;
+  --bg-surface-high: #e5edf8;
+  --bg-surface-highest: #dae4f3;
+  --bg-subtle: #ecf2fa;
+  --bg-hover: #e1eaf6;
 
-  --border-hairline: #d2deed;
-  --border-strong: #b3c5db;
+  --border-hairline: #dce5f2;
+  --border-strong: #c0cfe4;
 
-  --ink-primary: #131c28;
-  --ink-secondary: #3f4f63;
-  --ink-muted: #5d7087;
-  --ink-faint: #93a4ba;
+  --ink-primary: #0f172a;
+  --ink-secondary: #3f4e66;
+  --ink-muted: #62748e;
+  --ink-faint: #94a3b8;
 
-  --accent-primary: #1a5fd6;
-  --accent-primary-hover: #144fb5;
-  --accent-soft: #dce8ff;
-  --accent-border: #adc8fb;
-  --accent-deep: #0b2f73;
+  --accent-primary: #1b64f2;
+  --accent-primary-hover: #1452cc;
+  --accent-soft: #e8f0ff;
+  --accent-border: #b6cffe;
+  --accent-deep: #0f3a96;
   --accent-on: #ffffff;
 
-  --secondary-container: #d7e5f8;
-  --on-secondary-container: #1b314e;
-  --tertiary-container: #e9dcf9;
-  --on-tertiary-container: #381e52;
+  --secondary-container: #e2ecff;
+  --on-secondary-container: #123b8c;
+  --tertiary-container: #eee8fd;
+  --on-tertiary-container: #3d2275;
 
-  --selection-bg: #cde0ff;
-  --scrollbar-thumb: #b9c7da;
-  --scrollbar-thumb-hover: #91a5bf;
-  --toast-bg: #202c3d;
-  --toast-ink: #eef4fb;
+  --ambient-glow: color-mix(in srgb, #2563eb 8%, transparent);
+  --ambient-glow-2: color-mix(in srgb, #06b6d4 5%, transparent);
 
-  --status-ok: #1b6d3c;
-  --status-ok-container: #dff3e6;
-  --status-warn: #8c5200;
-  --status-warn-container: #fcecd2;
-  --status-err: #b3261e;
-  --status-err-container: #fbe2df;
+  --selection-bg: #d4e4ff;
+  --scrollbar-thumb: #c0cde0;
+  --scrollbar-thumb-hover: #9bb0cb;
+  --toast-bg: #111c33;
+  --toast-ink: #f1f5fc;
+
+  --status-ok: #0d7a4a;
+  --status-ok-container: #e6f7ee;
+  --status-warn: #a65500;
+  --status-warn-container: #fff3e0;
+  --status-err: #c62828;
+  --status-err-container: #fdeaea;
 
   color-scheme: light;
 }
 
 /* =========================================================
-   Theme 5: 星夜石墨 — M3 Dark Tonal Surface
+   Theme 5: 曜石深空 — Obsidian Zinc (Pro Dark Mode)
+   Deep zinc-obsidian + translucent hairlines + luminous indigo
    ========================================================= */
 [data-theme="espresso"] {
   --shadow-rgb: 0 0 0;
+  --ring-rgb: 255 255 255;
 
-  --bg-sidebar: #111318;
-  --bg-canvas: #161920;
-  --bg-surface: #1d212a;
-  --bg-surface-soft: #222731;
-  --bg-surface-high: #272d38;
-  --bg-surface-highest: #303744;
-  --bg-subtle: #242934;
-  --bg-hover: #2d3340;
+  --bg-sidebar: #090a0d;
+  --bg-canvas: #0f1117;
+  --bg-surface: #151821;
+  --bg-surface-soft: #1a1e29;
+  --bg-surface-high: #212633;
+  --bg-surface-highest: #2a3040;
+  --bg-subtle: #1c202b;
+  --bg-hover: #252b3a;
 
-  --border-hairline: #2d3340;
-  --border-strong: #434b5d;
+  --border-hairline: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.14);
 
-  --ink-primary: #e8ecf4;
-  --ink-secondary: #b4bdce;
-  --ink-muted: #8892a7;
-  --ink-faint: #5c6578;
+  --ink-primary: #f2f4f8;
+  --ink-secondary: #b1b9cb;
+  --ink-muted: #7f889f;
+  --ink-faint: #535b70;
 
-  --accent-primary: #b8c2ff;
-  --accent-primary-hover: #cbd2ff;
-  --accent-soft: #2b325c;
-  --accent-border: #434d8c;
-  --accent-deep: #dde2ff;
-  --accent-on: #192154;
+  --accent-primary: #7c7aff;
+  --accent-primary-hover: #9290ff;
+  --accent-soft: rgb(124 122 255 / 0.16);
+  --accent-border: rgb(124 122 255 / 0.36);
+  --accent-deep: #c9c8ff;
+  --accent-on: #0c0d18;
 
-  --secondary-container: #2c3142;
-  --on-secondary-container: #dce2f4;
-  --tertiary-container: #3e2e4a;
-  --on-tertiary-container: #f0d7ff;
+  --secondary-container: rgb(124 122 255 / 0.16);
+  --on-secondary-container: #d8d7ff;
+  --tertiary-container: rgb(236 72 153 / 0.15);
+  --on-tertiary-container: #f9b8db;
 
-  --selection-bg: #364073;
-  --scrollbar-thumb: #394050;
-  --scrollbar-thumb-hover: #4f586c;
-  --toast-bg: #e4e8f2;
-  --toast-ink: #171a21;
+  --ambient-glow: color-mix(in srgb, #6366f1 14%, transparent);
+  --ambient-glow-2: color-mix(in srgb, #8b5cf6 9%, transparent);
 
-  --status-ok: #7be2a5;
-  --status-ok-container: #1b3828;
-  --status-warn: #f8c76a;
-  --status-warn-container: #3d2e14;
-  --status-err: #f7a49c;
-  --status-err-container: #47211f;
+  --selection-bg: rgb(124 122 255 / 0.32);
+  --scrollbar-thumb: rgb(255 255 255 / 0.16);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 0.28);
+  --toast-bg: #f4f4f8;
+  --toast-ink: #0f1117;
+
+  --status-ok: #5be49b;
+  --status-ok-container: rgb(52 211 153 / 0.14);
+  --status-warn: #fbbf24;
+  --status-warn-container: rgb(251 191 36 / 0.15);
+  --status-err: #f87171;
+  --status-err-container: rgb(248 113 113 / 0.15);
 
   color-scheme: dark;
 }
 
 :root {
   font-family:
-    "Google Sans",
     "Inter",
     -apple-system,
     BlinkMacSystemFont,
@@ -441,11 +483,104 @@ select {
   display: none;
 }
 
+/* Radix UI spring/deceleration keyframes */
+@keyframes cr-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cr-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cr-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes cr-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes cr-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes cr-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+.cr-overlay[data-state="open"] {
+  animation: cr-overlay-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cr-overlay[data-state="closed"] {
+  animation: cr-overlay-out 130ms cubic-bezier(0.4, 0, 1, 1);
+}
+.cr-dialog[data-state="open"] {
+  animation: cr-dialog-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cr-dialog[data-state="closed"] {
+  animation: cr-dialog-out 140ms cubic-bezier(0.4, 0, 1, 1);
+}
+.cr-popover[data-state="open"] {
+  animation: cr-popover-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cr-popover[data-state="closed"] {
+  animation: cr-popover-out 110ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-overlay,
+  .cr-dialog,
+  .cr-popover {
+    animation: none !important;
+  }
+}
+
 @layer components {
-  /* M3 Elevated/Tonal Card — soft surface lift instead of boxy wireframes */
+  /* Subtle ambient stage atmosphere */
+  .cr-stage {
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(900px 320px at 8% -12%, var(--ambient-glow), transparent 70%),
+      radial-gradient(700px 280px at 92% -18%, var(--ambient-glow-2), transparent 65%);
+  }
+
+  /* Crisp shadcn × M3 Card */
   .panel {
     background: var(--bg-surface);
-    border: 1px solid color-mix(in srgb, var(--border-hairline) 55%, transparent);
+    border: 1px solid var(--border-hairline);
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow-elevation-1);
     overflow: hidden;
@@ -459,31 +594,32 @@ select {
     border-end-end-radius: inherit;
   }
 
-  /* M3 Menu Surface */
+  /* Popover / Dropdown Menu Surface */
   .m3-menu {
     background: var(--bg-surface);
-    border: 1px solid color-mix(in srgb, var(--border-hairline) 65%, transparent);
+    border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-overlay);
-    padding: 6px;
+    padding: 5px;
+    animation: cr-popover-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* M3 Menu Item */
   .m3-menu-item {
     display: flex;
     width: 100%;
-    height: 36px;
+    height: 34px;
     cursor: pointer;
     align-items: center;
     gap: 8px;
-    border-radius: 10px;
-    padding: 0 12px;
+    border-radius: 9px;
+    padding: 0 11px;
     text-align: left;
     font-size: 13px;
+    font-weight: 450;
     color: var(--ink-secondary);
     transition:
-      background-color 140ms ease,
-      color 140ms ease;
+      background-color 120ms ease,
+      color 120ms ease;
   }
   .m3-menu-item:hover:not(:disabled) {
     background: var(--bg-hover);
@@ -494,35 +630,54 @@ select {
     cursor: not-allowed;
   }
 
-  /* M3 Dialog Surface */
+  /* Dialog Surface */
   .m3-dialog {
     background: var(--bg-surface);
-    border: 1px solid color-mix(in srgb, var(--border-hairline) 50%, transparent);
+    border: 1px solid var(--border-hairline);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-overlay);
   }
 
-  /* M3 Tonal Warning Row */
+  /* Tonal Warning Row */
   .account-warning {
-    background: color-mix(in srgb, var(--status-warn-container) 55%, var(--bg-surface));
+    background: color-mix(in srgb, var(--status-warn-container) 62%, var(--bg-surface));
   }
 
-  /* M3 Segmented Control Container */
+  /* Segmented Control Track */
   .m3-segmented {
     display: inline-flex;
     align-items: center;
     gap: 2px;
     border-radius: 9999px;
     background: var(--bg-surface-high);
+    border: 1px solid color-mix(in srgb, var(--border-hairline) 70%, transparent);
     padding: 3px;
   }
 
-  /* M3 Tonal Icon Badge */
+  /* Tonal Icon Badge */
   .m3-icon-badge {
     display: grid;
     place-items: center;
     border-radius: 12px;
     background: var(--secondary-container);
     color: var(--on-secondary-container);
+  }
+
+  /* Crisp primary button surface with subtle inner sheen */
+  .cr-btn-primary {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent-primary) 92%, white),
+      var(--accent-primary)
+    );
+    color: var(--accent-on);
+    box-shadow: var(--shadow-primary-btn);
+  }
+  .cr-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(
+      180deg,
+      var(--accent-primary),
+      var(--accent-primary-hover)
+    );
   }
 }

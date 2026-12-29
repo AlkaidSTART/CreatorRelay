@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SegmentedTabs } from "../../components/MotionPrimitives";
 import { OverviewTrendChart } from "./components/OverviewTrendChart";
 import { PageHeader } from "../../components/PageHeader";
 import { PlatformLogo } from "../../features/platform/PlatformLogo";
@@ -87,53 +88,25 @@ export function AnalyticsPage() {
   );
 
   return (
-    <main className="flex h-full min-w-0 flex-col bg-canvas">
+    <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="数据分析"
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="m3-segmented" role="tablist" aria-label="统计粒度">
-              {granularityOptions.map((item) => {
-                const active = granularity === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setGranularity(item.id)}
-                    className={`h-7.5 cursor-pointer rounded-full px-3 text-[13px] font-medium transition-all ${
-                      active
-                        ? "bg-surface text-ink shadow-elevation-1"
-                        : "text-ink-secondary hover:text-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="m3-segmented" role="tablist" aria-label="时间范围">
-              {rangeOptions.map((item) => {
-                const active = range === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setRange(item.id)}
-                    className={`h-7.5 cursor-pointer rounded-full px-3 text-[13px] font-medium transition-all ${
-                      active
-                        ? "bg-surface text-ink shadow-elevation-1"
-                        : "text-ink-secondary hover:text-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedTabs
+              items={granularityOptions}
+              value={granularity}
+              onChange={setGranularity}
+              layoutId="analytics-granularity"
+              ariaLabel="统计粒度"
+            />
+            <SegmentedTabs
+              items={rangeOptions}
+              value={range}
+              onChange={setRange}
+              layoutId="analytics-range"
+              ariaLabel="时间范围"
+            />
           </div>
         }
       />
@@ -190,32 +163,17 @@ export function AnalyticsPage() {
               <span className="text-xs text-ink-muted">{dataset.series.length} 条序列</span>
             </div>
             {hasNonTrafficMetrics && (
-              <div className="m3-segmented" role="tablist" aria-label="指标范围">
-                {(
-                  [
-                    { id: "traffic", label: "流量指标" },
-                    { id: "all", label: "全部指标" },
-                  ] as const
-                ).map((item) => {
-                  const active = metricScope === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setMetricScope(item.id)}
-                      className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
-                        active
-                          ? "bg-surface text-ink shadow-elevation-1"
-                          : "text-ink-secondary hover:text-ink"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedTabs
+                items={[
+                  { id: "traffic" as const, label: "流量指标" },
+                  { id: "all" as const, label: "全部指标" },
+                ]}
+                value={metricScope}
+                onChange={setMetricScope}
+                layoutId="analytics-metric-scope"
+                ariaLabel="指标范围"
+                size="sm"
+              />
             )}
           </div>
 

@@ -22,7 +22,7 @@ export function PublishingPage() {
     scheduleModal,
   } = usePublishing();
   return (
-    <main className="flex h-full min-w-0 flex-col bg-canvas">
+    <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="发布中心"
         actions={

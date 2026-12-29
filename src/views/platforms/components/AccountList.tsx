@@ -3,6 +3,13 @@ import { MoreHorizontal } from "../../../components/Icons";
 import { PlatformLogo } from "../../../features/platform/PlatformLogo";
 import { StatusText } from "../../../components/StatusText";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../../components/ui/dropdown-menu";
+import {
   ACCOUNT_STATUS_META,
   AUTH_METHOD_LABEL,
   formatCheckedAt,
@@ -129,58 +136,39 @@ export function AccountList({
                       </Button>
                     )}
 
-                    <button
-                      type="button"
-                      aria-label={`更多操作 ${account.platformName} ${account.alias}`}
-                      aria-expanded={menuOpen}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setOpenMenuId(menuOpen ? null : account.id);
-                      }}
-                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                    <DropdownMenu
+                      open={menuOpen}
+                      onOpenChange={(open) => setOpenMenuId(open ? account.id : null)}
                     >
-                      <MoreHorizontal size={16} />
-                    </button>
-
-                    {menuOpen && (
-                      <div
-                        onClick={(event) => event.stopPropagation()}
-                        className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-40"
-                      >
+                      <DropdownMenuTrigger asChild>
                         <button
                           type="button"
+                          aria-label={`更多操作 ${account.platformName} ${account.alias}`}
+                          className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink"
+                        >
+                          <MoreHorizontal size={16} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem
                           disabled={busy || disabled}
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            void handleCheck(account);
-                          }}
-                          className="m3-menu-item"
+                          onSelect={() => void handleCheck(account)}
                         >
                           检测状态
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            openEdit(account);
-                          }}
-                          className="m3-menu-item"
-                        >
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openEdit(account)}>
                           编辑设置
-                        </button>
-                        <button
-                          type="button"
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
                           disabled={busy}
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            void handlePreviewDelete(account);
-                          }}
-                          className="m3-menu-item text-err hover:bg-err-container/60 hover:text-err"
+                          onSelect={() => void handlePreviewDelete(account)}
+                          className="text-err data-[highlighted]:bg-err-container/70 data-[highlighted]:text-err"
                         >
                           删除账号
-                        </button>
-                      </div>
-                    )}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               );

@@ -4,6 +4,7 @@ import type { ContentPackageSummary } from "../../../types/content";
 import type { AssistantContextPreview, McpSettings, ModelContextScope } from "../../../types/mcp";
 import { Button } from "../../../components/Button";
 import { ArrowUp, Check, Settings2, X } from "../../../components/Icons";
+import { SegmentedTabs } from "../../../components/MotionPrimitives";
 import { Select } from "../../../components/Select";
 
 export type ComposerMode = "mcp" | "model";
@@ -109,7 +110,7 @@ export function AssistantComposer({
   }
 
   return (
-    <div className="shrink-0 bg-canvas px-6 pt-2 pb-5">
+    <div className="shrink-0 bg-transparent px-6 pt-2 pb-5">
       <div ref={containerRef} className="relative mx-auto w-full max-w-[760px]">
         {/* Consolidated Composer Settings Popover */}
         {menuOpen && (
@@ -347,34 +348,17 @@ export function AssistantComposer({
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/50 px-3.5 py-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="m3-segmented" role="tablist" aria-label="执行模式">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "mcp"}
-                  onClick={() => onModeChange("mcp")}
-                  className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
-                    mode === "mcp"
-                      ? "bg-surface text-ink shadow-elevation-1"
-                      : "text-ink-secondary hover:text-ink"
-                  }`}
-                >
-                  MCP
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "model"}
-                  onClick={() => onModeChange("model")}
-                  className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
-                    mode === "model"
-                      ? "bg-surface text-ink shadow-elevation-1"
-                      : "text-ink-secondary hover:text-ink"
-                  }`}
-                >
-                  模型
-                </button>
-              </div>
+              <SegmentedTabs
+                items={[
+                  { id: "mcp" as const, label: "MCP" },
+                  { id: "model" as const, label: "模型" },
+                ]}
+                value={mode}
+                onChange={onModeChange}
+                layoutId="assistant-composer-mode"
+                ariaLabel="执行模式"
+                size="sm"
+              />
 
               <Button
                 variant="secondary"

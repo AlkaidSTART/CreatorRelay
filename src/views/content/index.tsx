@@ -136,7 +136,7 @@ export function ContentPage() {
   }
 
   return (
-    <main className="flex h-full min-w-0 flex-col bg-canvas">
+    <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="内容中心"
         actions={

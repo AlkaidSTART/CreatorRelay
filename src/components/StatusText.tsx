@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Badge } from "./ui/badge";
 
 export type StatusTone = "ok" | "warn" | "err" | "muted";
 
@@ -17,13 +18,6 @@ const TONE_TEXT: Record<StatusTone, string> = {
   muted: "text-ink-secondary",
 };
 
-const TONE_PILL: Record<StatusTone, string> = {
-  ok: "bg-ok-container/85 text-ok",
-  warn: "bg-warn-container/90 text-warn",
-  err: "bg-err-container/90 text-err",
-  muted: "bg-surface-high/85 text-ink-secondary",
-};
-
 const TONE_DOT: Record<StatusTone, string> = {
   ok: "bg-ok",
   warn: "bg-warn",
@@ -38,14 +32,17 @@ export function StatusText({
   variant = "pill",
   className = "",
 }: StatusTextProps) {
-  const isPill = variant === "pill" && showDot;
+  if (variant === "pill" && showDot) {
+    return (
+      <Badge variant={tone} className={className}>
+        <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${TONE_DOT[tone]}`} />
+        <span>{children}</span>
+      </Badge>
+    );
+  }
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${
-        isPill
-          ? `rounded-full px-2.5 py-0.5 ${TONE_PILL[tone]}`
-          : TONE_TEXT[tone]
-      } ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${TONE_TEXT[tone]} ${className}`.trim()}
     >
       {showDot && (
         <span
