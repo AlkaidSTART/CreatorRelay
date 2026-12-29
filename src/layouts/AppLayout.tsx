@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ChevronsUpDown,
@@ -26,7 +26,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../components/ui/tooltip";
-import { EMPHASIZED_EASE, PAGE_TRANSITION, SNAPPY_SPRING } from "../lib/motion";
+import { EMPHASIZED_EASE, SNAPPY_SPRING } from "../lib/motion";
 import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "../routes/navigation";
 import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "../stores";
 import { CONTENT_KIND_META } from "../types/content";
@@ -71,6 +71,35 @@ export function AppLayout() {
   const activeRoute = findRouteByPathname(location.pathname);
   const isStudioRoute = location.pathname.startsWith("/studio");
   const activeTheme = THEMES.find((item) => item.id === theme) ?? THEMES[0];
+
+  const navScrollRef = useRef<HTMLDivElement>(null);
+  const prevSidebarOpenRef = useRef<boolean | null>(null);
+  const [pillTop, setPillTop] = useState<number | null>(null);
+  const [pillAnimate, setPillAnimate] = useState(false);
+
+  useLayoutEffect(() => {
+    if (loading) {
+      prevSidebarOpenRef.current = null;
+      return;
+    }
+    const container = navScrollRef.current;
+    if (!container) return;
+    const activeEl = container.querySelector<HTMLElement>(
+      `[data-route-id="${activeRoute.id}"]`,
+    );
+    if (!activeEl) {
+      setPillTop(null);
+      prevSidebarOpenRef.current = sidebarOpen;
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+    const nextTop = activeRect.top - containerRect.top + container.scrollTop;
+    const sameMode = prevSidebarOpenRef.current === sidebarOpen;
+    setPillAnimate(sameMode && prevSidebarOpenRef.current !== null);
+    setPillTop(nextTop);
+    prevSidebarOpenRef.current = sidebarOpen;
+  }, [activeRoute.id, sidebarOpen, loading]);
 
   function cycleTheme() {
     const index = THEMES.findIndex((item) => item.id === theme);
@@ -220,9 +249,23 @@ export function AppLayout() {
               style={{ width: sidebarOpen ? 236 : 72 }}
               aria-label="应用侧边栏"
             >
-              <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
+              <div
+                ref={navScrollRef}
+                className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3"
+              >
+                {pillTop !== null && (
+                  <span
+                    aria-hidden="true"
+                    className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full bg-secondary-container ${
+                      sidebarOpen
+                        ? "left-3 right-3 h-9.5 border border-line/60"
+                        : "left-1/2 -ml-6 h-8.5 w-12"
+                    } ${pillAnimate ? "cr-nav-pill-animate" : ""}`}
+                    style={{ transform: `translate3d(0, ${pillTop}px, 0)` }}
+                  />
+                )}
                 {sidebarOpen ? (
-                  <div className="space-y-4">
+                  <div className="relative space-y-4">
                     {NAV_GROUPS.map((group) => (
                       <section key={group.id}>
                         <div className="mb-1 px-3.5 text-[11px] font-semibold tracking-[0.04em] text-ink-muted/90">
@@ -234,6 +277,7 @@ export function AppLayout() {
                             return (
                               <NavLink
                                 key={item.id}
+                                data-route-id={item.id}
                                 to={item.path}
                                 end={item.exact}
                                 className={({ isActive }) =>
@@ -246,14 +290,6 @@ export function AppLayout() {
                               >
                                 {({ isActive }) => (
                                   <>
-                                    {isActive && (
-                                      <motion.span
-                                        layoutId="cr-nav-pill-open"
-                                        transition={SNAPPY_SPRING}
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute inset-0 rounded-full bg-secondary-container shadow-elevation-1"
-                                      />
-                                    )}
                                     <Icon
                                       size={16}
                                       strokeWidth={isActive ? 2.1 : 1.65}
@@ -285,7 +321,7 @@ export function AppLayout() {
                     ))}
                   </div>
                 ) : (
-                  <nav className="flex flex-col items-center gap-1" aria-label="快捷导航">
+                  <nav className="relative flex flex-col items-center gap-1" aria-label="快捷导航">
                     {NAV_GROUPS.map((group, groupIndex) => (
                       <div
                         key={group.id}
@@ -299,6 +335,7 @@ export function AppLayout() {
                             <Tooltip key={item.id}>
                               <TooltipTrigger asChild>
                                 <NavLink
+                                  data-route-id={item.id}
                                   to={item.path}
                                   end={item.exact}
                                   aria-label={item.label}
@@ -311,21 +348,11 @@ export function AppLayout() {
                                   }
                                 >
                                   {({ isActive }) => (
-                                    <>
-                                      {isActive && (
-                                        <motion.span
-                                          layoutId="cr-nav-pill-rail"
-                                          transition={SNAPPY_SPRING}
-                                          aria-hidden="true"
-                                          className="pointer-events-none absolute inset-0 rounded-full bg-secondary-container"
-                                        />
-                                      )}
-                                      <Icon
-                                        size={18}
-                                        strokeWidth={isActive ? 2.1 : 1.65}
-                                        className="relative z-10"
-                                      />
-                                    </>
+                                    <Icon
+                                      size={18}
+                                      strokeWidth={isActive ? 2.1 : 1.65}
+                                      className="relative z-10"
+                                    />
                                   )}
                                 </NavLink>
                               </TooltipTrigger>
@@ -357,11 +384,11 @@ export function AppLayout() {
                           <span className="truncate text-xs font-medium">{activeTheme.name}</span>
                           <span className="ml-auto flex items-center gap-1" aria-hidden="true">
                             <span
-                              className="h-3 w-3 rounded-full ring-1 ring-black/15"
+                              className="h-3 w-3 rounded-full ring-1 ring-line-strong"
                               style={{ backgroundColor: activeTheme.swatches[1] }}
                             />
                             <span
-                              className="h-3 w-3 rounded-full ring-1 ring-black/15"
+                              className="h-3 w-3 rounded-full ring-1 ring-line-strong"
                               style={{ backgroundColor: activeTheme.swatches[2] }}
                             />
                           </span>
@@ -429,18 +456,9 @@ export function AppLayout() {
               </AnimatePresence>
 
               <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={location.pathname}
-                    variants={PAGE_TRANSITION}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="h-full w-full min-w-0"
-                  >
-                    {currentOutlet}
-                  </motion.div>
-                </AnimatePresence>
+                <div key={location.pathname} className="cr-page-enter h-full w-full min-w-0">
+                  {currentOutlet}
+                </div>
               </div>
             </div>
           </div>

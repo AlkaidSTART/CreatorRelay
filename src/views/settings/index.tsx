@@ -61,103 +61,117 @@ export function SettingsPage() {
           <section className="space-y-3">
             <h2 className="text-md font-semibold text-ink">外观主题</h2>
             <div role="radiogroup" aria-label="选择应用主题">
-              <StaggerGroup className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              {THEMES.map((item) => {
-                const isActive = item.id === theme;
-                return (
-                  <StaggerItem key={item.id}>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={isActive}
-                      onClick={() => {
-                        setTheme(item.id);
-                        showToast(`已切换为「${item.name}」主题`);
-                      }}
-                      className="group relative flex h-full w-full cursor-pointer flex-col gap-3 rounded-panel border border-border bg-card p-3.5 text-left shadow-elevation-1 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-2 active:scale-[0.985]"
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId={reducedMotion ? undefined : "cr-theme-active-ring"}
-                          transition={SNAPPY_SPRING}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-panel ring-2 ring-accent"
-                        />
-                      )}
-                      {/* Live Mini Preview */}
-                      <div
-                        aria-hidden="true"
-                        className="relative flex h-20 w-full overflow-hidden rounded-md p-2.5"
-                        style={{ backgroundColor: item.swatches[0] }}
+              <StaggerGroup className="grid gap-4 sm:grid-cols-3">
+                {THEMES.map((item) => {
+                  const isActive = item.id === theme;
+                  return (
+                    <StaggerItem key={item.id}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={isActive}
+                        onClick={() => {
+                          setTheme(item.id);
+                          showToast(`已切换为「${item.name}」主题`);
+                        }}
+                        className="group relative flex h-full w-full cursor-pointer flex-col gap-3.5 rounded-panel border border-border bg-card p-3.5 text-left shadow-elevation-1 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-elevation-2 active:scale-[0.985]"
                       >
-                        <div className="flex w-10 shrink-0 flex-col gap-1.5 pr-2">
-                          <span
-                            className="h-2.5 w-full rounded-full"
-                            style={{ backgroundColor: item.swatches[1] }}
+                        {isActive && (
+                          <motion.span
+                            layoutId={reducedMotion ? undefined : "cr-theme-active-ring"}
+                            transition={SNAPPY_SPRING}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-panel ring-1.5 ring-accent"
                           />
-                          <span
-                            className="h-2 w-3/4 rounded-full opacity-55"
-                            style={{ backgroundColor: item.swatches[2] }}
-                          />
-                          <span
-                            className="h-2 w-4/5 rounded-full opacity-35"
-                            style={{ backgroundColor: item.swatches[2] }}
-                          />
-                        </div>
+                        )}
+                        {/* Live Mini Preview */}
                         <div
-                          className="flex flex-1 flex-col justify-between rounded-sm p-2 shadow-sm"
-                          style={{
-                            backgroundColor: item.isDark ? "#151821" : "#ffffff",
-                          }}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="h-2 w-10 rounded-full opacity-25"
-                              style={{ backgroundColor: item.isDark ? "#f2f4f8" : "#111114" }}
-                            />
-                            <span
-                              className="ml-auto h-3.5 w-7 rounded-full"
-                              style={{ backgroundColor: item.swatches[2] }}
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <span
-                              className="h-6 rounded-xs"
-                              style={{ backgroundColor: item.swatches[1] }}
-                            />
-                            <span
-                              className="h-6 rounded-xs opacity-65"
-                              style={{ backgroundColor: item.swatches[1] }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 px-0.5">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-ink">{item.name}</span>
-                            {item.isDark && (
-                              <span className="rounded-full bg-surface-high px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-                                深色
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-xs text-ink-muted">{item.description}</p>
-                        </div>
-                        <span
                           aria-hidden="true"
-                          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${
-                            isActive ? "bg-accent text-accent-on" : "border border-input"
-                          }`}
+                          className="relative flex h-22 w-full overflow-hidden rounded-md p-2.5"
+                          style={{ backgroundColor: item.swatches[0] }}
                         >
-                          {isActive && <Check size={13} strokeWidth={2.5} />}
-                        </span>
-                      </div>
-                    </button>
-                  </StaggerItem>
-                );
-              })}
+                          <div className="flex w-10 shrink-0 flex-col gap-1.5 pr-2">
+                            <span
+                              className="h-2.5 w-full rounded-full"
+                              style={{ backgroundColor: item.swatches[1] }}
+                            />
+                            <span
+                              className="h-1.5 w-3/4 rounded-full opacity-45"
+                              style={{ backgroundColor: item.inkColor }}
+                            />
+                            <span
+                              className="h-1.5 w-4/5 rounded-full opacity-25"
+                              style={{ backgroundColor: item.inkColor }}
+                            />
+                          </div>
+                          <div
+                            className={`flex flex-1 flex-col justify-between rounded-sm p-2 shadow-sm ${
+                              item.isDark ? "ring-1 ring-white/10" : "ring-1 ring-black/4"
+                            }`}
+                            style={{ backgroundColor: item.surfaceColor }}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="h-1.5 w-10 rounded-full opacity-22"
+                                style={{ backgroundColor: item.inkColor }}
+                              />
+                              <span
+                                className="ml-auto h-3 w-7 rounded-full"
+                                style={{ backgroundColor: item.buttonColor }}
+                              />
+                            </div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <span
+                                className="h-6 rounded-xs"
+                                style={{ backgroundColor: item.swatches[1] }}
+                              />
+                              <span
+                                className="h-6 rounded-xs opacity-60"
+                                style={{ backgroundColor: item.swatches[1] }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-2 px-0.5">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold text-ink">{item.name}</span>
+                              {item.isDark && (
+                                <span className="rounded-full bg-surface-high px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                                  深色
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-[11px] font-medium tracking-[0.02em] text-ink-faint">
+                              {item.subtitle}
+                            </p>
+                            <p className="mt-1 text-xs text-ink-muted">{item.description}</p>
+                            <div className="mt-2.5 flex items-center gap-1.5" aria-hidden="true">
+                              {[item.swatches[0], item.swatches[1], item.swatches[2], item.buttonColor].map(
+                                (color, idx) => (
+                                  <span
+                                    key={`${item.id}-${idx}`}
+                                    className="h-3 w-3 rounded-full ring-1 ring-line-strong/80"
+                                    style={{ backgroundColor: color }}
+                                  />
+                                ),
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={`mt-0.5 grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full transition-colors ${
+                              isActive ? "bg-accent text-accent-on" : "border border-input"
+                            }`}
+                          >
+                            {isActive && <Check size={12} strokeWidth={2.5} />}
+                          </span>
+                        </div>
+                      </button>
+                    </StaggerItem>
+                  );
+                })}
               </StaggerGroup>
             </div>
           </section>

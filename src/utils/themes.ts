@@ -1,11 +1,19 @@
-export type ThemeId = "peach" | "taro" | "matcha" | "seasalt" | "espresso";
+export type ThemeId = "peach" | "matcha" | "espresso";
 
 export interface ThemeDefinition {
   id: ThemeId;
   name: string;
+  subtitle: string;
   description: string;
   isDark: boolean;
+  /** [sidebar, secondary container, accent gold/pine/brass] */
   swatches: [string, string, string];
+  /** Card surface color used in theme preview */
+  surfaceColor: string;
+  /** Primary button color used in theme preview */
+  buttonColor: string;
+  /** Primary ink color used in theme preview */
+  inkColor: string;
   themeColor: string;
 }
 
@@ -14,43 +22,39 @@ export const THEME_STORAGE_KEY = "creatorrelay:theme";
 export const THEMES: ThemeDefinition[] = [
   {
     id: "peach",
-    name: "晨曦珊瑚",
-    description: "纯净瓷白基底与鲜活珊瑚橙",
+    name: "素瓷香槟",
+    subtitle: "Porcelain Champagne",
+    description: "暖瓷素白与曜黑墨色，点缀哑光香槟金",
     isDark: false,
-    swatches: ["#F4F4F6", "#FFECE7", "#E04A2B"],
-    themeColor: "#f4f4f6",
-  },
-  {
-    id: "taro",
-    name: "靛紫曜光",
-    description: "通透珍珠灰与电光鸢尾紫",
-    isDark: false,
-    swatches: ["#F4F3F9", "#ECE8FF", "#6347F5"],
-    themeColor: "#f4f3f9",
+    swatches: ["#F2EFE9", "#EEE7DB", "#8F6F3E"],
+    surfaceColor: "#FDFCFA",
+    buttonColor: "#211E1A",
+    inkColor: "#1C1916",
+    themeColor: "#f2efe9",
   },
   {
     id: "matcha",
-    name: "苔原翡翠",
-    description: "清冽冷感白与深邃森系翠",
+    name: "青釉墨松",
+    subtitle: "Celadon Pine",
+    description: "宣纸青灰基底与松烟墨绿，宁静雅致",
     isDark: false,
-    swatches: ["#F1F6F4", "#E0F3EA", "#0B7A53"],
-    themeColor: "#f1f6f4",
-  },
-  {
-    id: "seasalt",
-    name: "极光蔚蓝",
-    description: "极简冰川白与宝石钴蓝",
-    isDark: false,
-    swatches: ["#F1F5FB", "#E2ECFF", "#1B64F2"],
-    themeColor: "#f1f5fb",
+    swatches: ["#EEF0EC", "#E4E9DF", "#4C5D43"],
+    surfaceColor: "#FCFDFB",
+    buttonColor: "#273024",
+    inkColor: "#181D17",
+    themeColor: "#eef0ec",
   },
   {
     id: "espresso",
-    name: "曜石深空",
-    description: "高对比深锌层次与柔光靛蓝",
+    name: "曜石古金",
+    subtitle: "Obsidian Brass",
+    description: "丝绒暖黑炭灰与拉丝古铜金，沉稳内敛",
     isDark: true,
-    swatches: ["#090A0D", "#25264A", "#7C7AFF"],
-    themeColor: "#090a0d",
+    swatches: ["#11100E", "#2A2621", "#C9A86C"],
+    surfaceColor: "#1D1A17",
+    buttonColor: "#C9A86C",
+    inkColor: "#F2EDE4",
+    themeColor: "#11100e",
   },
 ];
 

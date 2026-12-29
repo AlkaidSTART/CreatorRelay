@@ -39,25 +39,25 @@ interface ChartThemeColors {
 function readChartThemeColors(): ChartThemeColors {
   if (typeof document === "undefined" || typeof getComputedStyle === "undefined") {
     return {
-      surface: "#ffffff",
-      line: "#e4e4e7",
-      lineStrong: "#d1d1d6",
-      splitLine: "#f3f3f5",
-      ink: "#18181b",
-      inkSecondary: "#52525b",
-      inkMuted: "#71717a",
+      surface: "#fdfcfa",
+      line: "#e5e0d6",
+      lineStrong: "#cfc8bb",
+      splitLine: "#f0ece5",
+      ink: "#1c1916",
+      inkSecondary: "#514b43",
+      inkMuted: "#6f685d",
     };
   }
   const styles = getComputedStyle(document.documentElement);
   const pick = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
   return {
-    surface: pick("--bg-surface", "#ffffff"),
-    line: pick("--border-hairline", "#e4e4e7"),
-    lineStrong: pick("--border-strong", "#d1d1d6"),
-    splitLine: pick("--bg-subtle", "#f3f3f5"),
-    ink: pick("--ink-primary", "#18181b"),
-    inkSecondary: pick("--ink-secondary", "#52525b"),
-    inkMuted: pick("--ink-muted", "#71717a"),
+    surface: pick("--bg-surface", "#fdfcfa"),
+    line: pick("--border-hairline", "#e5e0d6"),
+    lineStrong: pick("--border-strong", "#cfc8bb"),
+    splitLine: pick("--bg-subtle", "#f0ece5"),
+    ink: pick("--ink-primary", "#1c1916"),
+    inkSecondary: pick("--ink-secondary", "#514b43"),
+    inkMuted: pick("--ink-muted", "#6f685d"),
   };
 }
 
@@ -213,34 +213,44 @@ export function OverviewTrendChart({
 }: OverviewTrendChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const latestDatasetRef = useRef(dataset);
   const theme = useUiStore((state) => state.theme);
+
+  latestDatasetRef.current = dataset;
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const chart = echarts.init(el);
-    chartRef.current = chart;
-
+    let disposed = false;
+    let observer: ResizeObserver | null = null;
     const handleResize = () => {
-      chart.resize();
+      chartRef.current?.resize();
     };
 
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(handleResize);
-      observer.observe(el);
-    } else {
-      window.addEventListener("resize", handleResize);
-    }
+    const frameId = requestAnimationFrame(() => {
+      if (disposed || !containerRef.current) return;
+      const chart = echarts.init(containerRef.current);
+      chartRef.current = chart;
+      chart.setOption(buildOverviewTrendOption(latestDatasetRef.current), true);
+
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(handleResize);
+        observer.observe(containerRef.current);
+      } else {
+        window.addEventListener("resize", handleResize);
+      }
+    });
 
     return () => {
+      disposed = true;
+      cancelAnimationFrame(frameId);
       if (observer) {
         observer.disconnect();
       } else {
         window.removeEventListener("resize", handleResize);
       }
-      chart.dispose();
+      chartRef.current?.dispose();
       chartRef.current = null;
     };
   }, []);

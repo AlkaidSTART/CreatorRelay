@@ -53,13 +53,6 @@ export function AssistantPage() {
   }, [mcp.settings]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const close = () => setMenuOpen(false);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [menuOpen]);
-
-  useEffect(() => {
     if (!providerId && providers.length > 0) {
       setProviderId(providers.find((provider) => provider.isDefault)?.id ?? providers[0].id);
     }

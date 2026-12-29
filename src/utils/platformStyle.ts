@@ -9,76 +9,77 @@ export interface PlatformVisual {
 const NEUTRAL_BADGE = "border-line bg-subtle text-ink-secondary";
 const NEUTRAL_AVATAR = "bg-subtle text-ink-secondary";
 
+/* Refined editorial mineral palette for charts and platform accents */
 const PLATFORM_VISUALS: Record<string, PlatformVisual> = {
   掘金: {
     mark: "稀",
-    color: "#6B9ED4",
+    color: "#6C849A",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#6B9ED4",
+    barColor: "#6C849A",
   },
   Bilibili: {
     mark: "B",
-    color: "#E38AA6",
+    color: "#B4838D",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#E38AA6",
+    barColor: "#B4838D",
   },
   知乎: {
     mark: "知",
-    color: "#8793D6",
+    color: "#7E839F",
     badgeClass: "border-accent-border bg-accent-soft text-accent-deep",
     avatarClass: "bg-accent-soft text-accent-deep",
-    barColor: "#8793D6",
+    barColor: "#7E839F",
   },
   CSDN: {
     mark: "C",
-    color: "#E39472",
+    color: "#B08268",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#E39472",
+    barColor: "#B08268",
   },
   微信公众号: {
     mark: "微",
-    color: "#68B692",
+    color: "#638470",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#68B692",
+    barColor: "#638470",
   },
   YouTube: {
     mark: "Y",
-    color: "#DC7A82",
+    color: "#A86C6A",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#DC7A82",
+    barColor: "#A86C6A",
   },
   小红书: {
     mark: "红",
-    color: "#E57A8E",
+    color: "#B87A7C",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#E57A8E",
+    barColor: "#B87A7C",
   },
   抖音: {
     mark: "抖",
-    color: "#8A7DA3",
+    color: "#807A85",
     badgeClass: "border-accent-border bg-accent-soft text-accent-deep",
     avatarClass: "bg-accent-soft text-accent-deep",
-    barColor: "#8A7DA3",
+    barColor: "#807A85",
   },
   快手: {
     mark: "快",
-    color: "#E6A06B",
+    color: "#B8936A",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#E6A06B",
+    barColor: "#B8936A",
   },
   微博: {
     mark: "博",
-    color: "#DFB158",
+    color: "#B59A62",
     badgeClass: NEUTRAL_BADGE,
     avatarClass: NEUTRAL_AVATAR,
-    barColor: "#DFB158",
+    barColor: "#B59A62",
   },
 };
 
@@ -86,10 +87,10 @@ export function getPlatformVisual(platformName: string): PlatformVisual {
   return (
     PLATFORM_VISUALS[platformName] ?? {
       mark: platformName.slice(0, 1).toUpperCase() || "P",
-      color: "#7B68A8",
+      color: "#8B8175",
       badgeClass: "border-accent-border bg-accent-soft text-accent-deep",
       avatarClass: "bg-accent-soft text-accent-deep",
-      barColor: "#7B68A8",
+      barColor: "#8B8175",
     }
   );
 }

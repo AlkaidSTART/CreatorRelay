@@ -222,7 +222,7 @@ export function DocumentDrawer({
                             className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] ${
                               asset.available
                                 ? "border-line bg-surface text-ink-secondary hover:border-accent"
-                                : "border-amber-300 bg-amber-50 text-amber-900"
+                                : "border-warn/30 bg-warn-container text-warn"
                             }`}
                           >
                             <Image size={13} className="shrink-0 text-accent" />

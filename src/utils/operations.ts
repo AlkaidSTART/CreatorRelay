@@ -259,7 +259,7 @@ export function computeDashboardView(input: {
   };
 }
 
-const ANALYTICS_COLORS = ["#6B9ED4", "#E38AA6", "#68B692", "#E39472", "#9D89C8", "#5DAAA8"];
+const ANALYTICS_COLORS = ["#9A7B4F", "#6C849A", "#638470", "#B08268", "#807A85", "#B4838D"];
 
 const DEMO_90D_DATES = [
   "09-01",

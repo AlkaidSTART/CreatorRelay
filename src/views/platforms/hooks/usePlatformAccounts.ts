@@ -46,13 +46,6 @@ export function usePlatformAccounts() {
     void initialize();
   }, [initialize]);
 
-  useEffect(() => {
-    if (!openMenuId) return;
-    const close = () => setOpenMenuId(null);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [openMenuId]);
-
   const visibleGroups = useMemo(
     () =>
       PLATFORM_CATEGORIES.filter(

@@ -43,13 +43,6 @@ export function usePublishing() {
     void loadTasks();
   }, [initialize, loadTasks]);
 
-  useEffect(() => {
-    if (!openMenuId) return;
-    const close = () => setOpenMenuId(null);
-    window.addEventListener("click", close);
-    return () => window.removeEventListener("click", close);
-  }, [openMenuId]);
-
   const visibleTasks = useMemo(
     () => (filter === "ALL" ? tasks : tasks.filter((task) => task.status === filter)),
     [filter, tasks],

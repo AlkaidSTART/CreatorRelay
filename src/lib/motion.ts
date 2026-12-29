@@ -23,17 +23,15 @@ export const SMOOTH_SPRING: Transition = {
 };
 
 export const PAGE_TRANSITION: Variants = {
-  initial: { opacity: 0, y: 8, scale: 0.996 },
+  initial: { opacity: 0, y: 6 },
   animate: {
     opacity: 1,
     y: 0,
-    scale: 1,
-    transition: { duration: 0.22, ease: EMPHASIZED_EASE },
+    transition: { duration: 0.18, ease: EMPHASIZED_EASE },
   },
   exit: {
     opacity: 0,
-    y: -4,
-    transition: { duration: 0.11, ease: EXIT_EASE },
+    transition: { duration: 0.08, ease: EXIT_EASE },
   },
 };
 
@@ -42,17 +40,17 @@ export const STAGGER_CONTAINER: Variants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.045,
-      delayChildren: 0.02,
+      staggerChildren: 0.025,
+      delayChildren: 0,
     },
   },
 };
 
 export const STAGGER_ITEM: Variants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 0, y: 6 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.28, ease: EMPHASIZED_EASE },
+    transition: { duration: 0.2, ease: EMPHASIZED_EASE },
   },
 };

@@ -120,7 +120,7 @@ export function DashboardPage() {
       sub: "已连接渠道",
       icon: Globe2,
       cardClass: "bg-surface shadow-elevation-1 border border-border",
-      badgeClass: "bg-secondary-container text-accent",
+      badgeClass: "bg-secondary-container text-accent-deep",
       valueClass: "text-ink",
     },
     {
@@ -130,7 +130,7 @@ export function DashboardPage() {
       sub: "当前统计周期",
       icon: TrendingUp,
       cardClass: "bg-surface shadow-elevation-1 border border-border",
-      badgeClass: "bg-ok-container text-ok",
+      badgeClass: "bg-tertiary-container text-on-tertiary-container",
       valueClass: "text-ink",
     },
     {
@@ -141,12 +141,12 @@ export function DashboardPage() {
       icon: Clock3,
       cardClass:
         dashboard.pendingTaskCount > 0
-          ? "bg-warn-container/60 border border-warn/20"
+          ? "bg-surface shadow-elevation-1 border border-warn/25"
           : "bg-surface shadow-elevation-1 border border-border",
       badgeClass:
         dashboard.pendingTaskCount > 0
           ? "bg-warn-container text-warn"
-          : "bg-surface-high text-ink-secondary",
+          : "bg-tertiary-container text-on-tertiary-container",
       valueClass: dashboard.pendingTaskCount > 0 ? "text-warn" : "text-ink",
     },
     {
@@ -157,7 +157,7 @@ export function DashboardPage() {
       icon: AlertCircle,
       cardClass:
         dashboard.syncErrorCount > 0
-          ? "bg-err-container/60 border border-err/20"
+          ? "bg-surface shadow-elevation-1 border border-err/25"
           : "bg-surface shadow-elevation-1 border border-border",
       badgeClass:
         dashboard.syncErrorCount > 0
@@ -429,14 +429,14 @@ export function DashboardPage() {
                   desc: "撰写主稿与多平台派生",
                   path: "/studio",
                   icon: BookOpen,
-                  tint: "bg-secondary-container text-on-secondary-container",
+                  tint: "bg-secondary-container text-accent-deep",
                 },
                 {
                   label: "发布中心",
                   desc: "查看定时与人工发布任务",
                   path: "/publishing",
                   icon: Send,
-                  tint: "bg-accent-soft text-accent-deep",
+                  tint: "bg-tertiary-container text-on-tertiary-container",
                 },
                 {
                   label: "平台账号",
