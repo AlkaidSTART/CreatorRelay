@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Image as ImageIcon, Video } from "../../../components/Icons";
-import type { ContentAsset } from "../../../types/content";
+import { Image as ImageIcon, Video } from "@/components/Icons";
+import type { ContentAsset } from "@/types/content";
 
 export type AssetSource =
-  | { kind: "content"; packageId: string }
-  | { kind: "draft"; draftId: string };
+  { kind: "content"; packageId: string } | { kind: "draft"; draftId: string };
 
 const MAX_CACHE_ENTRIES = 100;
 const assetUrlCache = new Map<string, string>();
@@ -35,9 +34,7 @@ export function fetchAssetObjectUrl(
 
   const command = sourceKind === "content" ? "read_content_asset" : "read_platform_draft_asset";
   const args =
-    sourceKind === "content"
-      ? { packageId: sourceId, assetId }
-      : { draftId: sourceId, assetId };
+    sourceKind === "content" ? { packageId: sourceId, assetId } : { draftId: sourceId, assetId };
 
   const promise = invoke<ArrayBuffer>(command, args)
     .then((buffer) => {

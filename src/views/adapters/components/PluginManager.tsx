@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "../../../components/Button";
-import { MoreHorizontal, X } from "../../../components/Icons";
-import { Select } from "../../../components/Select";
-import { StatusText, type StatusTone } from "../../../components/StatusText";
-import { usePluginStore, useUiStore } from "../../../stores";
+import { Button } from "@/components/Button";
+import { MoreHorizontal, X } from "@/components/Icons";
+import { Select } from "@/components/Select";
+import { StatusText, type StatusTone } from "@/components/StatusText";
+import { usePluginStore, useUiStore } from "@/stores";
 import type {
   AdapterCatalogEntry,
   CapabilityLevel,
@@ -16,7 +16,7 @@ import type {
   PublishInput,
   PublishPayloadCheckResult,
   SecuritySelfTestResult,
-} from "../../../types/plugin";
+} from "@/types/plugin";
 
 const STATUS_META: Record<PluginStatus, { label: string; tone: StatusTone }> = {
   REVIEW_REQUIRED: { label: "待审查", tone: "warn" },

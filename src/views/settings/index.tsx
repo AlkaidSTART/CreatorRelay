@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Button } from "../../components/Button";
-import { Check, FolderOpen, Moon, Palette, RefreshCw, Sun } from "../../components/Icons";
-import { PageHeader } from "../../components/PageHeader";
-import { useUiStore, useWorkspaceStore } from "../../stores";
-import { ACCENT_THEMES, BACKGROUND_THEMES, getAccentTheme, splitThemeId } from "../../utils/themes";
+import { Button } from "@/components/Button";
+import { Check, FolderOpen, Moon, Palette, RefreshCw, Sun } from "@/components/Icons";
+import { PageHeader } from "@/components/PageHeader";
+import { useUiStore, useWorkspaceStore } from "@/stores";
+import { ACCENT_THEMES, BACKGROUND_THEMES, getAccentTheme, splitThemeId } from "@/utils/themes";
 
 type RuntimeDiagnosticsSummary = {
   databasePath: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoOverviewTrends } from "../../../data/demoData";
+import { demoOverviewTrends } from "@/data/demoData";
 import { buildOverviewTrendOption } from "./OverviewTrendChart";
 
 describe("buildOverviewTrendOption", () => {

@@ -1,15 +1,15 @@
 import { BookOpen, Images, Send, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "../../components/Button";
-import { ArrowRight } from "../../components/Icons";
-import { PageHeader } from "../../components/PageHeader";
-import { Select } from "../../components/Select";
-import { StatusText, type StatusTone } from "../../components/StatusText";
-import { PlatformLogo } from "../../features/platform/PlatformLogo";
-import { useOperationsStore, usePlatformStore } from "../../stores";
-import type { ContentKind } from "../../types/content";
-import type { AnalyticsRange, PublishTaskStatus } from "../../types/operations";
+import { Button } from "@/components/Button";
+import { ArrowRight } from "@/components/Icons";
+import { PageHeader } from "@/components/PageHeader";
+import { Select } from "@/components/Select";
+import { StatusText, type StatusTone } from "@/components/StatusText";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { useOperationsStore, usePlatformStore } from "@/stores";
+import type { ContentKind } from "@/types/content";
+import type { AnalyticsRange, PublishTaskStatus } from "@/types/operations";
 import {
   computeDashboardView,
   contentKindText,
@@ -17,7 +17,7 @@ import {
   primaryMetric,
   PUBLISH_STATUS_META,
   workStatusLabel,
-} from "../../utils/operations";
+} from "@/utils/operations";
 import { buildDashboardTrendDataset, DashboardTrendChart } from "./components/DashboardTrendChart";
 
 const kindOptions: Array<{ value: "ALL" | ContentKind; label: string }> = [

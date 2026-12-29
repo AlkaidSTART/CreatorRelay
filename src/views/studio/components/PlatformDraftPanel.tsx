@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { useOperationsStore } from "../../../stores/operationsStore";
-import { usePlatformStore } from "../../../stores/platformStore";
-import { usePluginStore } from "../../../stores/pluginStore";
-import { useStudioStore } from "../../../stores/studioStore";
-import { useUiStore } from "../../../stores/uiStore";
-import { evaluateContentChecks } from "../../../utils/contentChecks";
-import { buildDraftTargets } from "../../../utils/contentTargets";
-import { formatRelativeTime } from "../../../utils/format";
-import { Button } from "../../../components/Button";
-import { ConfirmDialog } from "../../../components/ConfirmDialog";
-import { AlertTriangle, ChevronRight } from "../../../components/Icons";
-import { StatusText } from "../../../components/StatusText";
-import { TextInput } from "../../../components/TextInput";
+import { useOperationsStore } from "@/stores/operationsStore";
+import { usePlatformStore } from "@/stores/platformStore";
+import { usePluginStore } from "@/stores/pluginStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { useUiStore } from "@/stores/uiStore";
+import { evaluateContentChecks } from "@/utils/contentChecks";
+import { buildDraftTargets } from "@/utils/contentTargets";
+import { formatRelativeTime } from "@/utils/format";
+import { Button } from "@/components/Button";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { AlertTriangle, ChevronRight } from "@/components/Icons";
+import { StatusText } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
 import { MediaThumb } from "./MediaAsset";
 
 export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void }) {

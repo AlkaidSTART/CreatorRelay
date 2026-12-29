@@ -1,7 +1,7 @@
-import { Button } from "../../../components/Button";
-import { Select } from "../../../components/Select";
-import { TextInput } from "../../../components/TextInput";
-import { ModalShell, CloseButton } from "../../../components/ModalShell";
+import { Button } from "@/components/Button";
+import { Select } from "@/components/Select";
+import { TextInput } from "@/components/TextInput";
+import { ModalShell, CloseButton } from "@/components/ModalShell";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
 
 type Props = ReturnType<typeof usePlatformAccounts>["addAccountModal"];

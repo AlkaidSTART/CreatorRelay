@@ -1,20 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { ContentAsset } from "../../../types/content";
-import { useStudioStore } from "../../../stores/studioStore";
-import { useUiStore } from "../../../stores/uiStore";
-import { Button } from "../../../components/Button";
-import {
-  ArrowDown,
-  ArrowUp,
-  Image,
-  Plus,
-  Star,
-  Tags,
-  Trash2,
-  Video,
-  X,
-} from "../../../components/Icons";
+import type { ContentAsset } from "@/types/content";
+import { useStudioStore } from "@/stores/studioStore";
+import { useUiStore } from "@/stores/uiStore";
+import { Button } from "@/components/Button";
+import { ArrowDown, ArrowUp, Image, Plus, Star, Tags, Trash2, Video, X } from "@/components/Icons";
 import { MarkdownPreview } from "./MarkdownPreview";
 import { MediaThumb } from "./MediaAsset";
 

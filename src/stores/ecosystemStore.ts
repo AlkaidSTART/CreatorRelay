@@ -2,7 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import { createStore } from "zustand/vanilla";
 import type { StateCreator } from "zustand";
-import type { CapabilityLevel } from "../types/plugin";
+import type { CapabilityLevel } from "@/types/plugin";
 import type {
   AccountCapabilitySnapshot,
   AdmissionRegistry,
@@ -10,7 +10,7 @@ import type {
   EcosystemOverview,
   MarketplacePolicy,
   PlatformAdmission,
-} from "../types/ecosystem";
+} from "@/types/ecosystem";
 
 const capabilityKinds = ["video", "imageText", "imageArticle", "article"] as const;
 

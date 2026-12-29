@@ -1,5 +1,5 @@
-import { Button } from "../../../components/Button";
-import { SegmentedTabs } from "../../../components/MotionPrimitives";
+import { Button } from "@/components/Button";
+import { SegmentedTabs } from "@/components/MotionPrimitives";
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,9 +11,9 @@ import {
   RefreshCw,
   Send,
   Sparkles,
-} from "../../../components/Icons";
-import { StatusText } from "../../../components/StatusText";
-import { CONTENT_KIND_META, contentKindLabel } from "../../../types/content";
+} from "@/components/Icons";
+import { StatusText } from "@/components/StatusText";
+import { CONTENT_KIND_META, contentKindLabel } from "@/types/content";
 import { KIND_ICONS } from "../model";
 import type { useContentStudio } from "../hooks/useContentStudio";
 

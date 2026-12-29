@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { SegmentedTabs } from "../../components/MotionPrimitives";
+import { SegmentedTabs } from "@/components/MotionPrimitives";
 import { OverviewTrendChart } from "./components/OverviewTrendChart";
-import { PageHeader } from "../../components/PageHeader";
-import { PlatformLogo } from "../../features/platform/PlatformLogo";
-import { Select } from "../../components/Select";
-import { StatusText } from "../../components/StatusText";
-import { useOperationsStore, usePlatformStore } from "../../stores";
-import type { ContentKind } from "../../types/content";
-import type { AnalyticsGranularity, AnalyticsRange } from "../../types/operations";
+import { PageHeader } from "@/components/PageHeader";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { Select } from "@/components/Select";
+import { StatusText } from "@/components/StatusText";
+import { useOperationsStore, usePlatformStore } from "@/stores";
+import type { ContentKind } from "@/types/content";
+import type { AnalyticsGranularity, AnalyticsRange } from "@/types/operations";
 import {
   analyticsToTrendDataset,
   contentKindText,
   formatMetricNumber,
   isTrafficMetric,
-} from "../../utils/operations";
+} from "@/utils/operations";
 
 const rangeOptions: Array<{ id: AnalyticsRange; label: string }> = [
   { id: "7d", label: "近 7 天" },

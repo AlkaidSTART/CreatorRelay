@@ -1,12 +1,12 @@
-import { Button } from "../../components/Button";
-import { Play, Plus } from "../../components/Icons";
-import { PageHeader } from "../../components/PageHeader";
-import { StatusText } from "../../components/StatusText";
+import { Button } from "@/components/Button";
+import { Play, Plus } from "@/components/Icons";
+import { PageHeader } from "@/components/PageHeader";
+import { StatusText } from "@/components/StatusText";
 import {
   extensionOperationLabel,
   extensionOutcomeLabel,
   extensionOutcomeTone,
-} from "../../features/creator-center/extensionBridgeClient";
+} from "@/features/creator-center/extensionBridgeClient";
 import { TaskFilters } from "./components/TaskFilters";
 import { PublishTaskList } from "./components/PublishTaskList";
 import { PublishPreviewModal } from "./components/PublishPreviewModal";
@@ -67,7 +67,10 @@ export function PublishingPage() {
           {extensionNotices.length > 0 && (
             <div className="space-y-1.5 rounded-md border border-line bg-surface-soft/40 px-4 py-3 text-xs text-ink-secondary">
               {extensionNotices.map(({ job, task }) => (
-                <div key={job.request} className="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  key={job.request}
+                  className="flex flex-wrap items-center justify-between gap-2"
+                >
                   <span className="flex flex-wrap items-center gap-2">
                     <StatusText tone={extensionOutcomeTone(job.outcome)} variant="plain">
                       {extensionOutcomeLabel(job.outcome)}

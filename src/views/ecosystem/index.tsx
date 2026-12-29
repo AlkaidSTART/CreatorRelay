@@ -1,5 +1,5 @@
 import { EcosystemPanel } from "./components/EcosystemPanel";
-import { PageHeader } from "../../components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 
 export function EcosystemPage() {
   return (

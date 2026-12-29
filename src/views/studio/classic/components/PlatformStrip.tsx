@@ -1,6 +1,6 @@
-import { Plus, Send, Sparkles } from "../../../../components/Icons";
-import { PlatformLogo } from "../../../../features/platform/PlatformLogo";
-import { getPlatformVisual } from "../../../../utils/platformStyle";
+import { Plus, Send, Sparkles } from "@/components/Icons";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { getPlatformVisual } from "@/utils/platformStyle";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
 

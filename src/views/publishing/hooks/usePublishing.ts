@@ -2,10 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
-import { useExtensionBridge } from "../../../features/creator-center/extensionBridgeClient";
-import { useOperationsStore, useUiStore } from "../../../stores";
-import type { PublishTask, ResolveUncertainInput } from "../../../types/operations";
-import { platformHomeUrl } from "../../../utils/operations";
+import { useExtensionBridge } from "@/features/creator-center/extensionBridgeClient";
+import { useOperationsStore, useUiStore } from "@/stores";
+import type { PublishTask, ResolveUncertainInput } from "@/types/operations";
+import { platformHomeUrl } from "@/utils/operations";
 import { type TaskFilter, matchesTaskFilter } from "../model";
 
 export function usePublishing() {
@@ -63,7 +63,10 @@ export function usePublishing() {
   const extensionNotices = useMemo(() => {
     const recent = extensionStatus?.operations?.recent ?? [];
     return recent
-      .filter((job) => job.outcome === "unknown" || job.outcome === "waiting" || job.outcome === "rejected")
+      .filter(
+        (job) =>
+          job.outcome === "unknown" || job.outcome === "waiting" || job.outcome === "rejected",
+      )
       .slice(0, 3)
       .map((job) => ({
         job,

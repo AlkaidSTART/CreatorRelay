@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Button } from "../../../../components/Button";
-import { Plus } from "../../../../components/Icons";
-import { StatusText } from "../../../../components/StatusText";
-import { TextInput } from "../../../../components/TextInput";
-import { useAiStore } from "../../../../stores/aiStore";
-import { useUiStore } from "../../../../stores/uiStore";
-import type { AiProvider, AiTestResult } from "../../../../types/ai";
+import { Button } from "@/components/Button";
+import { Plus } from "@/components/Icons";
+import { StatusText } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
+import { useAiStore } from "@/stores/aiStore";
+import { useUiStore } from "@/stores/uiStore";
+import type { AiProvider, AiTestResult } from "@/types/ai";
 
 const PRESETS = [
   { label: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4.1-mini" },

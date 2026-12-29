@@ -1,15 +1,15 @@
 import type { CSSProperties } from "react";
 
-import bilibiliLogo from "../../assets/platforms/bilibili.png";
-import csdnLogo from "../../assets/platforms/csdn.png";
-import douyinLogo from "../../assets/platforms/douyin.png";
-import juejinLogo from "../../assets/platforms/juejin.png";
-import kuaishouLogo from "../../assets/platforms/kuaishou.png";
-import wechatLogo from "../../assets/platforms/wechat.png";
-import weiboLogo from "../../assets/platforms/weibo.png";
-import xiaohongshuLogo from "../../assets/platforms/xiaohongshu.png";
-import youtubeLogo from "../../assets/platforms/youtube.png";
-import zhihuLogo from "../../assets/platforms/zhihu.png";
+import bilibiliLogo from "@/assets/platforms/bilibili.png";
+import csdnLogo from "@/assets/platforms/csdn.png";
+import douyinLogo from "@/assets/platforms/douyin.png";
+import juejinLogo from "@/assets/platforms/juejin.png";
+import kuaishouLogo from "@/assets/platforms/kuaishou.png";
+import wechatLogo from "@/assets/platforms/wechat.png";
+import weiboLogo from "@/assets/platforms/weibo.png";
+import xiaohongshuLogo from "@/assets/platforms/xiaohongshu.png";
+import youtubeLogo from "@/assets/platforms/youtube.png";
+import zhihuLogo from "@/assets/platforms/zhihu.png";
 
 export const PLATFORM_LOGOS: Record<string, string> = {
   bilibili: bilibiliLogo,

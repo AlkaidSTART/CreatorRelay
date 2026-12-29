@@ -1,4 +1,4 @@
-import { useSlidingIndicator } from "../../../components/MotionPrimitives";
+import { useSlidingIndicator } from "@/components/MotionPrimitives";
 import { filterOptions, matchesTaskFilter } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
 

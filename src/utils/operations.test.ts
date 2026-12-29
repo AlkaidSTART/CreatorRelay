@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExternalWork, PublishTask } from "../types/operations";
+import type { ExternalWork, PublishTask } from "@/types/operations";
 import {
   analyticsToTrendDataset,
   buildDemoAnalytics,

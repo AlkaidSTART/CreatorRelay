@@ -1,5 +1,5 @@
-import type { PlatformAccountItem } from "../types/platform";
-import type { CapabilityLevel, ContentKind, PluginSummary } from "../types/plugin";
+import type { PlatformAccountItem } from "@/types/platform";
+import type { CapabilityLevel, ContentKind, PluginSummary } from "@/types/plugin";
 
 export interface DraftTargetCandidate {
   platformId: string;

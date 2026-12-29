@@ -1,15 +1,15 @@
-import { Button } from "../../../components/Button";
-import { MoreHorizontal } from "../../../components/Icons";
-import { PlatformLogo } from "../../../features/platform/PlatformLogo";
-import { StatusText } from "../../../components/StatusText";
+import { Button } from "@/components/Button";
+import { MoreHorizontal } from "@/components/Icons";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { StatusText } from "@/components/StatusText";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "../../../components/ui/dropdown-menu";
-import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "../../../utils/operations";
+} from "@/components/ui/dropdown-menu";
+import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "@/utils/operations";
 import { STATUS_TONE, formatTime, isUncertain } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
 

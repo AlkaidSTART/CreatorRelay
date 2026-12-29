@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Button } from "../../../components/Button";
-import { RefreshCw } from "../../../components/Icons";
-import { PageHeader } from "../../../components/PageHeader";
-import { StatusText } from "../../../components/StatusText";
-import { useUiStore } from "../../../stores";
+import { Button } from "@/components/Button";
+import { RefreshCw } from "@/components/Icons";
+import { PageHeader } from "@/components/PageHeader";
+import { StatusText } from "@/components/StatusText";
+import { useUiStore } from "@/stores";
 
 type RuntimeDiagnostics = {
   appVersion: string;

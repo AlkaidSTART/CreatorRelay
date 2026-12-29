@@ -1,9 +1,9 @@
-import { Button } from "../../components/Button";
+import { Button } from "@/components/Button";
 import { Film, Images, Newspaper, FileText } from "lucide-react";
-import { AlertTriangle, ArrowRight } from "../../components/Icons";
+import { AlertTriangle, ArrowRight } from "@/components/Icons";
 import { StudioWorkspaceOnboarding } from "./components/StudioWorkspaceEmpty";
 import { ContentEditor } from "./components/ContentEditor";
-import { CONTENT_KIND_META } from "../../types/content";
+import { CONTENT_KIND_META } from "@/types/content";
 import { PackageList } from "./components/PackageList";
 import { StudioToolbar } from "./components/StudioToolbar";
 import { StudioInspector } from "./components/StudioInspector";

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { StateCreator } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { ContentKind } from "../types/plugin";
+import type { ContentKind } from "@/types/plugin";
 import {
   applyThemeToDocument,
   getInitialTheme,
@@ -10,7 +10,7 @@ import {
   type AccentThemeId,
   type BackgroundThemeId,
   type ThemeId,
-} from "../utils/themes";
+} from "@/utils/themes";
 
 export type ViewMode = "write" | "preview";
 export type StudioRightPanel = "none" | "info" | "history";

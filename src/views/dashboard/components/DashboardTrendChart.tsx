@@ -10,9 +10,9 @@ import {
   type TooltipComponentOption,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import { useUiStore } from "../../../stores";
-import type { ContentKind } from "../../../types/content";
-import type { AnalyticsRange, PublishTask, SyncRunResult } from "../../../types/operations";
+import { useUiStore } from "@/stores";
+import type { ContentKind } from "@/types/content";
+import type { AnalyticsRange, PublishTask, SyncRunResult } from "@/types/operations";
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 

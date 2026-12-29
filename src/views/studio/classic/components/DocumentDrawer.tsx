@@ -1,4 +1,4 @@
-import { WorkspaceDialog } from "../../../../components/WorkspaceDialog";
+import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { isTauri } from "@tauri-apps/api/core";
 import {
   ArrowRight,
@@ -12,11 +12,11 @@ import {
   Plus,
   Tags,
   X,
-} from "../../../../components/Icons";
-import { PlatformLogo } from "../../../../features/platform/PlatformLogo";
-import { PLATFORM_CATEGORIES } from "../../../../data/demoData";
-import { formatRelativeTime } from "../../../../utils/format";
-import { getPlatformVisual } from "../../../../utils/platformStyle";
+} from "@/components/Icons";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { PLATFORM_CATEGORIES } from "@/data/demoData";
+import { formatRelativeTime } from "@/utils/format";
+import { getPlatformVisual } from "@/utils/platformStyle";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
 

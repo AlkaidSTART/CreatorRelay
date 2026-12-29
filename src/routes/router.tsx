@@ -1,19 +1,19 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router";
-import { AppLayout } from "../layouts/AppLayout";
-import { AdaptersPage } from "../views/adapters";
-import { AiSettingsPage } from "../views/settings/ai";
-import { AnalyticsPage } from "../views/analytics";
-import { AssistantPage } from "../views/assistant";
-import { ContentPage } from "../views/content";
-import { ContentStudioPage } from "../views/studio";
-import { CreatorCentersPage } from "../views/creator-centers";
-import { DashboardPage } from "../views/dashboard";
-import { DiagnosticsPage } from "../views/settings/diagnostics";
-import { EcosystemPage } from "../views/ecosystem";
-import { PlatformsPage } from "../views/platforms";
-import { PublishingPage } from "../views/publishing";
-import { SettingsPage } from "../views/settings";
-import { StudioPage } from "../views/studio/classic";
+import { AppLayout } from "@/layouts/AppLayout";
+import { AdaptersPage } from "@/views/adapters";
+import { AiSettingsPage } from "@/views/settings/ai";
+import { AnalyticsPage } from "@/views/analytics";
+import { AssistantPage } from "@/views/assistant";
+import { ContentPage } from "@/views/content";
+import { ContentStudioPage } from "@/views/studio";
+import { CreatorCentersPage } from "@/views/creator-centers";
+import { DashboardPage } from "@/views/dashboard";
+import { DiagnosticsPage } from "@/views/settings/diagnostics";
+import { EcosystemPage } from "@/views/ecosystem";
+import { PlatformsPage } from "@/views/platforms";
+import { PublishingPage } from "@/views/publishing";
+import { SettingsPage } from "@/views/settings";
+import { StudioPage } from "@/views/studio/classic";
 
 function App() {
   return (

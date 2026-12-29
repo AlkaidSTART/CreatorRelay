@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PublishTask, SyncRunResult } from "../../../types/operations";
+import type { PublishTask, SyncRunResult } from "@/types/operations";
 import { buildDashboardTrendDataset, buildDashboardTrendOption } from "./DashboardTrendChart";
 
 function makeTask(overrides: Partial<PublishTask>): PublishTask {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { ContentAsset } from "../types/content";
+import type { ContentAsset } from "@/types/content";
 import { buildDraftTargets } from "./contentTargets";
 import { evaluateContentChecks } from "./contentChecks";
-import { demoPlatformAccounts } from "../data/demoData";
-import type { PluginSummary } from "../types/plugin";
+import { demoPlatformAccounts } from "@/data/demoData";
+import type { PluginSummary } from "@/types/plugin";
 
 function image(id: string, order: number, bytes = 1024): ContentAsset {
   return {

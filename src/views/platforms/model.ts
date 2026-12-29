@@ -1,5 +1,5 @@
-import { type StatusTone } from "../../components/StatusText";
-import { PLATFORM_CATEGORIES } from "../../data/demoData";
+import { type StatusTone } from "@/components/StatusText";
+import { PLATFORM_CATEGORIES } from "@/data/demoData";
 import type {
   AccountStatus,
   AuthChallenge,
@@ -8,7 +8,7 @@ import type {
   PlatformAuthMethod,
   PlatformCatalogEntry,
   PlatformCategory,
-} from "../../types/platform";
+} from "@/types/platform";
 
 export const ACCOUNT_STATUS_META: Record<AccountStatus, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: "会话有效", tone: "ok" },

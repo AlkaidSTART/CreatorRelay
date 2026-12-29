@@ -1,9 +1,9 @@
-import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
-import { Button } from "../../../components/Button";
-import { Plus, RefreshCw, Search, X } from "../../../components/Icons";
-import { TextInput } from "../../../components/TextInput";
-import { CONTENT_KIND_META, contentKindLabel } from "../../../types/content";
-import { formatRelativeTime } from "../../../utils/format";
+import { WorkspaceDialog } from "@/components/WorkspaceDialog";
+import { Button } from "@/components/Button";
+import { Plus, RefreshCw, Search, X } from "@/components/Icons";
+import { TextInput } from "@/components/TextInput";
+import { CONTENT_KIND_META, contentKindLabel } from "@/types/content";
+import { formatRelativeTime } from "@/utils/format";
 import type { useContentStudio } from "../hooks/useContentStudio";
 
 type Props = ReturnType<typeof useContentStudio>["packageList"];

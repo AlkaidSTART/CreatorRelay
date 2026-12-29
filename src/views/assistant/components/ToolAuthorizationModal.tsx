@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import type { McpAuthorizationPreview } from "../../../types/mcp";
-import { Button } from "../../../components/Button";
-import { X } from "../../../components/Icons";
-import { StatusText } from "../../../components/StatusText";
+import type { McpAuthorizationPreview } from "@/types/mcp";
+import { Button } from "@/components/Button";
+import { X } from "@/components/Icons";
+import { StatusText } from "@/components/StatusText";
 import { PERMISSION_META } from "./AssistantMessageStream";
 
 function pretty(value: unknown) {

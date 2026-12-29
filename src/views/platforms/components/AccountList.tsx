@@ -1,14 +1,14 @@
-import { Button } from "../../../components/Button";
-import { MoreHorizontal } from "../../../components/Icons";
-import { PlatformLogo } from "../../../features/platform/PlatformLogo";
-import { StatusText } from "../../../components/StatusText";
+import { Button } from "@/components/Button";
+import { MoreHorizontal } from "@/components/Icons";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { StatusText } from "@/components/StatusText";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "../../../components/ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 import {
   ACCOUNT_STATUS_META,
   AUTH_METHOD_LABEL,
@@ -129,10 +129,7 @@ export function AccountList({
 
                   {/* Status */}
                   <div className="w-24 shrink-0">
-                    <StatusText
-                      tone={isXhsMissingOsCred ? "muted" : status.tone}
-                      variant="plain"
-                    >
+                    <StatusText tone={isXhsMissingOsCred ? "muted" : status.tone} variant="plain">
                       {isXhsMissingOsCred ? "插件协作" : status.label}
                     </StatusText>
                   </div>

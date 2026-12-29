@@ -11,7 +11,7 @@ import type {
   DraftSaveInput,
   DraftTarget,
   PlatformDraft,
-} from "../types/content";
+} from "@/types/content";
 import { useUiStore } from "./uiStore";
 
 export type StudioSaveState = "saved" | "saving" | "unsaved" | "error";

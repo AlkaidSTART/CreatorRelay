@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLATFORM_CATEGORIES } from "../data/demoData";
+import { PLATFORM_CATEGORIES } from "@/data/demoData";
 import {
   createContentStore,
   createPlatformStore,

@@ -5,14 +5,14 @@ import {
   buildAiMetadata,
   operationsForKind,
   useAiStore,
-} from "../../../stores/aiStore";
-import { useStudioStore } from "../../../stores/studioStore";
-import { useUiStore } from "../../../stores/uiStore";
-import type { AiGenerateRequest, AiGenerateResult, AiOperation } from "../../../types/ai";
-import { Button } from "../../../components/Button";
-import { Copy, RotateCcw, X } from "../../../components/Icons";
-import { Select } from "../../../components/Select";
-import { StatusText } from "../../../components/StatusText";
+} from "@/stores/aiStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { useUiStore } from "@/stores/uiStore";
+import type { AiGenerateRequest, AiGenerateResult, AiOperation } from "@/types/ai";
+import { Button } from "@/components/Button";
+import { Copy, RotateCcw, X } from "@/components/Icons";
+import { Select } from "@/components/Select";
+import { StatusText } from "@/components/StatusText";
 
 interface UndoState {
   target: "title" | "summary" | "body";

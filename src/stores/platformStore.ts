@@ -2,7 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import type { StateCreator } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { demoPlatformAccounts, PLATFORM_CATEGORIES } from "../data/demoData";
+import { demoPlatformAccounts, PLATFORM_CATEGORIES } from "@/data/demoData";
 import type {
   AccountCheckResult,
   AuthChallenge,
@@ -12,7 +12,7 @@ import type {
   PlatformAccountItem,
   PlatformCatalogEntry,
   PlatformCategory,
-} from "../types/platform";
+} from "@/types/platform";
 
 const bilibiliSteps = [
   "点击“打开登录页”，在当前系统浏览器完成平台登录；CreatorRelay 不读取浏览器主配置目录。",

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { ContentAsset } from "../../../types/content";
+import type { ContentAsset } from "@/types/content";
 import { type AssetSource, fetchAssetObjectUrl } from "./MediaAsset";
 
 export function MarkdownPreview({

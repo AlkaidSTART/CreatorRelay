@@ -1,4 +1,4 @@
-import { Button } from "../../components/Button";
+import { Button } from "@/components/Button";
 import type { PendingExtensionRequest } from "./extensionBridgeClient";
 
 export function ExtensionConfirmBox({

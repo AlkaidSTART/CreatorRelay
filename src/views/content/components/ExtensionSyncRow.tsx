@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "../../../components/Button";
-import { StatusText } from "../../../components/StatusText";
-import { ExtensionConfirmBox } from "../../../features/creator-center/ExtensionConfirmBox";
+import { Button } from "@/components/Button";
+import { StatusText } from "@/components/StatusText";
+import { ExtensionConfirmBox } from "@/features/creator-center/ExtensionConfirmBox";
 import {
   type PendingExtensionRequest,
   confirmExtensionRequest,
@@ -10,7 +10,7 @@ import {
   extensionOutcomeTone,
   previewExtensionRequest,
   useExtensionBridge,
-} from "../../../features/creator-center/extensionBridgeClient";
+} from "@/features/creator-center/extensionBridgeClient";
 
 export function ExtensionSyncRow({ hasXhsAccount }: { hasXhsAccount: boolean }) {
   const navigate = useNavigate();

@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { AssistantMessage, McpToolCallView, ToolPermission } from "../../../types/mcp";
-import { Button } from "../../../components/Button";
-import { ArrowRight, ChevronRight, LoaderCircle, Play, X } from "../../../components/Icons";
-import { StatusText, type StatusTone } from "../../../components/StatusText";
-import { EMPHASIZED_EASE } from "../../../lib/motion";
+import type { AssistantMessage, McpToolCallView, ToolPermission } from "@/types/mcp";
+import { Button } from "@/components/Button";
+import { ArrowRight, ChevronRight, LoaderCircle, Play, X } from "@/components/Icons";
+import { StatusText, type StatusTone } from "@/components/StatusText";
+import { EMPHASIZED_EASE } from "@/lib/motion";
 
 export const STARTER_TASKS = [
   {

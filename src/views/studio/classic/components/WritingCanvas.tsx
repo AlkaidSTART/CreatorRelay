@@ -3,7 +3,7 @@ import remarkGfm from "remark-gfm";
 import {
   StudioNoDocumentState,
   StudioWorkspaceOnboarding,
-} from "../../components/StudioWorkspaceEmpty";
+} from "@/views/studio/components/StudioWorkspaceEmpty";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
 

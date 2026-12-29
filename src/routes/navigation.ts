@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
-} from "../components/Icons";
+} from "@/components/Icons";
 
 export type RouteId =
   | "dashboard"
@@ -235,8 +235,7 @@ export const SECONDARY_ROUTES = [
 export const PLANNED_ROUTES = PRD_ROUTES.filter((route) => route.availability === "planned");
 
 const ROUTES_BY_SPECIFICITY = [...PRD_ROUTES].sort((a, b) => b.path.length - a.path.length);
-const DEFAULT_FALLBACK_ROUTE =
-  PRD_ROUTES.find((route) => route.id === "studio") ?? PRD_ROUTES[0];
+const DEFAULT_FALLBACK_ROUTE = PRD_ROUTES.find((route) => route.id === "studio") ?? PRD_ROUTES[0];
 
 export function routeAvailabilityLabel(route: RouteMeta) {
   if (route.availability === "available") return "可用";

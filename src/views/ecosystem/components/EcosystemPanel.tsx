@@ -1,14 +1,14 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo, useState } from "react";
-import { useEcosystemStore, useUiStore } from "../../../stores";
-import type { PlatformAdmission } from "../../../types/ecosystem";
-import type { CapabilityLevel } from "../../../types/plugin";
-import { Button } from "../../../components/Button";
-import { ExternalLink, RefreshCw } from "../../../components/Icons";
-import { PlatformLogo } from "../../../features/platform/PlatformLogo";
-import { StatusText, type StatusTone } from "../../../components/StatusText";
-import { TextInput } from "../../../components/TextInput";
+import { useEcosystemStore, useUiStore } from "@/stores";
+import type { PlatformAdmission } from "@/types/ecosystem";
+import type { CapabilityLevel } from "@/types/plugin";
+import { Button } from "@/components/Button";
+import { ExternalLink, RefreshCw } from "@/components/Icons";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { StatusText, type StatusTone } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
 
 const LEVEL_META: Record<CapabilityLevel, { label: string; tone: StatusTone }> = {
   supported: { label: "已验证", tone: "ok" },

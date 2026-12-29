@@ -1,7 +1,7 @@
-import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
+import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { useMemo } from "react";
-import type { AiProvider } from "../../../types/ai";
-import type { ContentPackageSummary } from "../../../types/content";
+import type { AiProvider } from "@/types/ai";
+import type { ContentPackageSummary } from "@/types/content";
 import type {
   AssistantContextPreview,
   McpAuditRecord,
@@ -10,11 +10,11 @@ import type {
   McpSettings,
   McpToolDefinition,
   ModelContextScope,
-} from "../../../types/mcp";
-import { Button } from "../../../components/Button";
-import { X } from "../../../components/Icons";
-import { Select } from "../../../components/Select";
-import { StatusText } from "../../../components/StatusText";
+} from "@/types/mcp";
+import { Button } from "@/components/Button";
+import { X } from "@/components/Icons";
+import { Select } from "@/components/Select";
+import { StatusText } from "@/components/StatusText";
 import { PERMISSION_META, STATUS_META } from "./AssistantMessageStream";
 
 export type InspectorTab = "mcp" | "privacy" | "audit";

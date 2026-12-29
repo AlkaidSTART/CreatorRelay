@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { AiProvider } from "../../../types/ai";
-import type { ContentPackageSummary } from "../../../types/content";
-import type { AssistantContextPreview, McpSettings, ModelContextScope } from "../../../types/mcp";
-import { Button } from "../../../components/Button";
-import { ArrowUp, Check, Settings2, X } from "../../../components/Icons";
-import { SegmentedTabs } from "../../../components/MotionPrimitives";
-import { Select } from "../../../components/Select";
+import type { AiProvider } from "@/types/ai";
+import type { ContentPackageSummary } from "@/types/content";
+import type { AssistantContextPreview, McpSettings, ModelContextScope } from "@/types/mcp";
+import { Button } from "@/components/Button";
+import { ArrowUp, Check, Settings2, X } from "@/components/Icons";
+import { SegmentedTabs } from "@/components/MotionPrimitives";
+import { Select } from "@/components/Select";
 
 export type ComposerMode = "mcp" | "model";
 

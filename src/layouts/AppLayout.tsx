@@ -7,13 +7,13 @@ import {
   PanelLeftOpen,
   Plus,
   X,
-} from "../components/Icons";
+} from "@/components/Icons";
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router";
-import { BrandLogo } from "../components/BrandLogo";
-import { Button } from "../components/Button";
-import { getOffsetWithin } from "../components/MotionPrimitives";
-import { TextInput } from "../components/TextInput";
-import { ThemeSwitcher } from "../components/ThemeSwitcher";
+import { BrandLogo } from "@/components/BrandLogo";
+import { Button } from "@/components/Button";
+import { getOffsetWithin } from "@/components/MotionPrimitives";
+import { TextInput } from "@/components/TextInput";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import {
   Dialog,
   DialogContent,
@@ -21,13 +21,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "../components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../components/ui/tooltip";
-import { EMPHASIZED_EASE, SNAPPY_SPRING } from "../lib/motion";
-import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "../routes/navigation";
-import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "../stores";
-import { CONTENT_KIND_META } from "../types/content";
-import { applyThemeToDocument } from "../utils/themes";
+} from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { EMPHASIZED_EASE, SNAPPY_SPRING } from "@/lib/motion";
+import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "@/routes/navigation";
+import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "@/stores";
+import { CONTENT_KIND_META } from "@/types/content";
+import { applyThemeToDocument } from "@/utils/themes";
 
 const QUICK_STARTER_TITLES = [
   "一次生产环境的性能调优复盘",
@@ -85,7 +85,12 @@ export function AppLayout() {
         return;
       }
       const prev = lastPillTargetRef.current;
-      if (prev && prev.routeId === routeId && prev.sidebarOpen === sidebarOpen && prev.top === offset.top) {
+      if (
+        prev &&
+        prev.routeId === routeId &&
+        prev.sidebarOpen === sidebarOpen &&
+        prev.top === offset.top
+      ) {
         return;
       }
       pill.classList.toggle("cr-nav-pill-animate", animate);
@@ -262,7 +267,9 @@ export function AppLayout() {
                     {NAV_GROUPS.map((group, groupIndex) => (
                       <section
                         key={group.id}
-                        className={groupIndex === 1 ? "border-t border-border/70 pt-3.5" : undefined}
+                        className={
+                          groupIndex === 1 ? "border-t border-border/70 pt-3.5" : undefined
+                        }
                       >
                         <div className="mb-1 px-3.5 text-[11px] font-semibold tracking-[0.04em] text-ink-muted/90">
                           {group.label}
@@ -311,18 +318,19 @@ export function AppLayout() {
                                       }`}
                                     />
                                     <span className="relative z-10 truncate">{item.label}</span>
-                                    {item.step !== undefined && item.availability === "available" && (
-                                      <span
-                                        aria-label={`步骤 ${item.step}`}
-                                        className={`relative z-10 ml-auto grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full px-1 text-[10.5px] font-semibold tabular-nums transition-colors ${
-                                          isActive
-                                            ? "bg-accent/15 text-accent"
-                                            : "bg-surface-high/80 text-ink-muted group-hover:text-ink-secondary"
-                                        }`}
-                                      >
-                                        {item.step}
-                                      </span>
-                                    )}
+                                    {item.step !== undefined &&
+                                      item.availability === "available" && (
+                                        <span
+                                          aria-label={`步骤 ${item.step}`}
+                                          className={`relative z-10 ml-auto grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full px-1 text-[10.5px] font-semibold tabular-nums transition-colors ${
+                                            isActive
+                                              ? "bg-accent/15 text-accent"
+                                              : "bg-surface-high/80 text-ink-muted group-hover:text-ink-secondary"
+                                          }`}
+                                        >
+                                          {item.step}
+                                        </span>
+                                      )}
                                     {item.availability !== "available" && (
                                       <span
                                         className={`relative z-10 ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -354,7 +362,9 @@ export function AppLayout() {
                       >
                         {group.routes.map((item) => {
                           const Icon = item.icon;
-                          const tooltipText = item.step ? `${item.step}. ${item.label}` : item.label;
+                          const tooltipText = item.step
+                            ? `${item.step}. ${item.label}`
+                            : item.label;
                           return (
                             <Tooltip key={item.id}>
                               <TooltipTrigger asChild>

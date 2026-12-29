@@ -1,4 +1,4 @@
-import { AlignLeft } from "../../../../components/Icons";
+import { AlignLeft } from "@/components/Icons";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
 

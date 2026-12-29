@@ -1,6 +1,6 @@
-import { demoOverviewTrends, demoPlatformAccounts, demoPublishedContents } from "../data/demoData";
-import type { OverviewTrendDataset } from "../data/demoData";
-import type { ContentKind } from "../types/content";
+import { demoOverviewTrends, demoPlatformAccounts, demoPublishedContents } from "@/data/demoData";
+import type { OverviewTrendDataset } from "@/data/demoData";
+import type { ContentKind } from "@/types/content";
 import type {
   AnalyticsGranularity,
   AnalyticsPoint,
@@ -13,8 +13,8 @@ import type {
   PublishTask,
   PublishTaskStatus,
   SyncRunResult,
-} from "../types/operations";
-import type { PlatformAccountItem } from "../types/platform";
+} from "@/types/operations";
+import type { PlatformAccountItem } from "@/types/platform";
 
 export interface PublishTaskFilters {
   status?: "ALL" | PublishTaskStatus;

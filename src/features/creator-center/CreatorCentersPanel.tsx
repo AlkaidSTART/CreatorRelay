@@ -2,14 +2,14 @@ import { ExtensionBridge } from "./ExtensionBridge";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
-import { useCreatorCenterStore } from "../../stores/creatorCenterStore";
-import { useMcpStore, useUiStore } from "../../stores";
-import type { McpAuthorizationPreview, McpCallResult } from "../../types/mcp";
-import { Button } from "../../components/Button";
-import { ExternalLink, LoaderCircle, MoreHorizontal } from "../../components/Icons";
+import { useCreatorCenterStore } from "@/stores/creatorCenterStore";
+import { useMcpStore, useUiStore } from "@/stores";
+import type { McpAuthorizationPreview, McpCallResult } from "@/types/mcp";
+import { Button } from "@/components/Button";
+import { ExternalLink, LoaderCircle, MoreHorizontal } from "@/components/Icons";
 import { PlatformLogo } from "../platform/PlatformLogo";
-import { StatusText } from "../../components/StatusText";
-import { TextInput } from "../../components/TextInput";
+import { StatusText } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
 
 interface BrowserBridgeStatus {
   state: "running" | "stopped";

@@ -1,21 +1,21 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { MoreHorizontal, Search } from "../../components/Icons";
-import { StatusText } from "../../components/StatusText";
+import { MoreHorizontal, Search } from "@/components/Icons";
+import { StatusText } from "@/components/StatusText";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 import { AssistantComposer, type ComposerMode } from "./components/AssistantComposer";
 import { AssistantInspectorDrawer, type InspectorTab } from "./components/AssistantInspectorDrawer";
 import { AssistantMessageStream } from "./components/AssistantMessageStream";
 import { AssistantThreadRail } from "./components/AssistantThreadRail";
 import { ToolAuthorizationModal } from "./components/ToolAuthorizationModal";
-import { useAiStore, useMcpStore, useStudioStore, useUiStore } from "../../stores";
-import type { AssistantMessage, ModelContextScope } from "../../types/mcp";
+import { useAiStore, useMcpStore, useStudioStore, useUiStore } from "@/stores";
+import type { AssistantMessage, ModelContextScope } from "@/types/mcp";
 
 export function AssistantPage() {
   const navigate = useNavigate();

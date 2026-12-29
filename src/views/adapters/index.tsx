@@ -1,4 +1,4 @@
-import { PageHeader } from "../../components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 import { PluginManager } from "./components/PluginManager";
 
 export function AdaptersPage() {

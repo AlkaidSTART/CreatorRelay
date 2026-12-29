@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "../lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Clock3 } from "./Icons";
 import { Select } from "./Select";

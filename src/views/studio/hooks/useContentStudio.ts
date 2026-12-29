@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { type StatusTone } from "../../../components/StatusText";
-import { useStudioStore } from "../../../stores/studioStore";
-import { useUiStore } from "../../../stores/uiStore";
-import { useWorkspaceStore } from "../../../stores/workspaceStore";
-import { type ContentKind } from "../../../types/content";
+import { type StatusTone } from "@/components/StatusText";
+import { useStudioStore } from "@/stores/studioStore";
+import { useUiStore } from "@/stores/uiStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { type ContentKind } from "@/types/content";
 import { type RightTab } from "../model";
 
 export function useContentStudio() {

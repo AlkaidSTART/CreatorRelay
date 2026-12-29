@@ -19,7 +19,7 @@ import type {
   PublishInput,
   PublishPayloadCheckResult,
   SecuritySelfTestResult,
-} from "../types/plugin";
+} from "@/types/plugin";
 
 const contentKinds: Array<{ kind: ContentKind; label: string }> = [
   { kind: "video", label: "视频" },

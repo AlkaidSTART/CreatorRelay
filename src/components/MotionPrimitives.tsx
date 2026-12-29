@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { STAGGER_CONTAINER, STAGGER_ITEM } from "../lib/motion";
-import { cn } from "../lib/utils";
+import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 /** Accumulate offsetTop/offsetLeft relative to a positioned ancestor without getBoundingClientRect(). */
 export function getOffsetWithin(el: HTMLElement, container: HTMLElement) {
@@ -79,13 +79,7 @@ export function useSlidingIndicator(activeKey: string, selectorAttr = "data-tab-
 }
 
 /** Stagger container for coordinated entrance of cards and list rows */
-export function StaggerGroup({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function StaggerGroup({ children, className }: { children: ReactNode; className?: string }) {
   const reducedMotion = useReducedMotion();
   return (
     <motion.div
@@ -100,13 +94,7 @@ export function StaggerGroup({
 }
 
 /** Individual staggered entrance item */
-export function StaggerItem({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
   const reducedMotion = useReducedMotion();
   return (
     <motion.div variants={reducedMotion ? undefined : STAGGER_ITEM} className={className}>

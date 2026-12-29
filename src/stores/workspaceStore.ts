@@ -3,13 +3,13 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 import type { StateCreator } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { demoDocuments, demoWorkspace, sampleContent } from "../data/demoData";
+import { demoDocuments, demoWorkspace, sampleContent } from "@/data/demoData";
 import {
   bodyFromMarkdown,
   countWords,
   preserveFrontmatter,
   titleFromMarkdown,
-} from "../utils/markdown";
+} from "@/utils/markdown";
 import { useUiStore } from "./uiStore";
 
 export type Document = {

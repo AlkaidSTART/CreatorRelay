@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { useUiStore } from "../stores";
+import { useUiStore } from "@/stores";
 import {
   ACCENT_THEMES,
   BACKGROUND_THEMES,
@@ -17,7 +17,7 @@ import {
   splitThemeId,
   type AccentThemeId,
   type BackgroundThemeId,
-} from "../utils/themes";
+} from "@/utils/themes";
 
 export interface ThemeSwitcherProps {
   expanded: boolean;

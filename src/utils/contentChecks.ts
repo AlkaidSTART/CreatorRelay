@@ -1,5 +1,5 @@
-import type { ContentKind } from "../types/plugin";
-import type { ContentAsset } from "../types/content";
+import type { ContentKind } from "@/types/plugin";
+import type { ContentAsset } from "@/types/content";
 
 export type CheckLevel = "error" | "warning" | "unchecked";
 

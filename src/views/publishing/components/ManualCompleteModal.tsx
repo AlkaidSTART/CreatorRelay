@@ -1,5 +1,5 @@
-import { Button } from "../../../components/Button";
-import { TextInput } from "../../../components/TextInput";
+import { Button } from "@/components/Button";
+import { TextInput } from "@/components/TextInput";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["manualCompleteModal"];
@@ -21,10 +21,7 @@ export function ManualCompleteModal({
           if (event.target === event.currentTarget) setManualTask(null);
         }}
       >
-        <form
-          className="m3-dialog w-full max-w-md p-6"
-          onSubmit={handleManualComplete}
-        >
+        <form className="m3-dialog w-full max-w-md p-6" onSubmit={handleManualComplete}>
           <h2 className="text-md font-medium text-ink">回传人工发布结果</h2>
           <p className="mt-2 text-sm text-ink-secondary">
             仅在你已在平台完成提交后操作。填写作品 ID

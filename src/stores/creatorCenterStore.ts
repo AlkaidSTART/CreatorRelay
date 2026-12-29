@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { create } from "zustand";
-import type { CreatorCenterLink } from "../types/creatorCenter";
+import type { CreatorCenterLink } from "@/types/creatorCenter";
 
 export const DEFAULT_CREATOR_CENTERS: CreatorCenterLink[] = [
   {

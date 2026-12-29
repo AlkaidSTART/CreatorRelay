@@ -1,5 +1,5 @@
-import { CreatorCentersPanel } from "../../features/creator-center/CreatorCentersPanel";
-import { PageHeader } from "../../components/PageHeader";
+import { CreatorCentersPanel } from "@/features/creator-center/CreatorCentersPanel";
+import { PageHeader } from "@/components/PageHeader";
 
 export function CreatorCentersPage() {
   return (

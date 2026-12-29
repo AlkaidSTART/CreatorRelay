@@ -1,5 +1,5 @@
-import { BookOpen, FileText, Image, Video } from "../../components/Icons";
-import { type ContentKind } from "../../types/content";
+import { BookOpen, FileText, Image, Video } from "@/components/Icons";
+import { type ContentKind } from "@/types/content";
 
 export type RightTab = "drafts" | "ai" | "checks" | null;
 

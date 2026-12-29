@@ -10,9 +10,9 @@ import {
   type AiProviderInput,
   type AiTestResult,
   type AiOperation,
-} from "../types/ai";
-import type { ContentKind } from "../types/plugin";
-import type { ContentAsset } from "../types/content";
+} from "@/types/ai";
+import type { ContentKind } from "@/types/plugin";
+import type { ContentAsset } from "@/types/content";
 import { useUiStore } from "./uiStore";
 
 export interface AiStore {

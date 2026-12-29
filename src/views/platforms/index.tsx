@@ -1,7 +1,7 @@
-import { Button } from "../../components/Button";
-import { CreatorCentersPanel } from "../../features/creator-center/CreatorCentersPanel";
-import { Plus } from "../../components/Icons";
-import { PageHeader } from "../../components/PageHeader";
+import { Button } from "@/components/Button";
+import { CreatorCentersPanel } from "@/features/creator-center/CreatorCentersPanel";
+import { Plus } from "@/components/Icons";
+import { PageHeader } from "@/components/PageHeader";
 import { CategoryFilters } from "./components/CategoryFilters";
 import { AccountList } from "./components/AccountList";
 import { PlatformCatalog } from "./components/PlatformCatalog";

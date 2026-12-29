@@ -4,13 +4,8 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
-import {
-  useContentStore,
-  usePlatformStore,
-  useUiStore,
-  useWorkspaceStore,
-} from "../../../../stores";
-import { bodyFromMarkdown } from "../../../../utils/markdown";
+import { useContentStore, usePlatformStore, useUiStore, useWorkspaceStore } from "@/stores";
+import { bodyFromMarkdown } from "@/utils/markdown";
 
 function extractFrontmatterBlock(markdown: string): { frontmatter: string; body: string } {
   if (markdown.startsWith("---\n")) {

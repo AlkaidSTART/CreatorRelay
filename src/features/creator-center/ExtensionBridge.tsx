@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "../../components/Button";
-import { Copy } from "../../components/Icons";
-import { Select } from "../../components/Select";
-import { StatusText } from "../../components/StatusText";
-import { usePlatformStore } from "../../stores";
-import type { PlatformAccountItem } from "../../types/platform";
+import { Button } from "@/components/Button";
+import { Copy } from "@/components/Icons";
+import { Select } from "@/components/Select";
+import { StatusText } from "@/components/StatusText";
+import { usePlatformStore } from "@/stores";
+import type { PlatformAccountItem } from "@/types/platform";
 import { type ExtensionBridgeStatus, useExtensionBridge } from "./extensionBridgeClient";
 
 function statusMeta(state?: ExtensionBridgeStatus): {
@@ -38,7 +38,12 @@ export function ExtensionBridge() {
     ? xhsAccounts.find((account) => account.uid === state.identity?.uid)
     : undefined;
   const readyToCollapse = Boolean(
-    state?.paired && state.online && state.verified && state.identity?.confirmed && boundAccount && !code,
+    state?.paired &&
+    state.online &&
+    state.verified &&
+    state.identity?.confirmed &&
+    boundAccount &&
+    !code,
   );
   const showDetails = expanded || !readyToCollapse;
   const badge = statusMeta(state);
@@ -87,7 +92,9 @@ export function ExtensionBridge() {
             <p className="mt-1 text-xs leading-5 text-ink-secondary">
               已绑定 {boundAccount?.alias}（{state?.identity?.nickname || "小红书"} · ID{" "}
               {state?.identity?.uid}）
-              {state?.verified ? ` · 最近验证 ${new Date(state.verified * 1000).toLocaleString()}` : ""}
+              {state?.verified
+                ? ` · 最近验证 ${new Date(state.verified * 1000).toLocaleString()}`
+                : ""}
               {!state?.operations && (
                 <span className="text-warn"> · 身份确认已超过 5 分钟，操作前需在扩展重新识别</span>
               )}

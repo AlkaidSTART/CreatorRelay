@@ -1,9 +1,9 @@
-import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
+import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { useMemo, useState } from "react";
-import type { AssistantThread, McpHostStatus } from "../../../types/mcp";
-import { X, Plus, RefreshCw, Search, Trash2 } from "../../../components/Icons";
-import { StatusText } from "../../../components/StatusText";
-import { TextInput } from "../../../components/TextInput";
+import type { AssistantThread, McpHostStatus } from "@/types/mcp";
+import { X, Plus, RefreshCw, Search, Trash2 } from "@/components/Icons";
+import { StatusText } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
 
 function relativeTime(value: string) {
   const date = new Date(value);

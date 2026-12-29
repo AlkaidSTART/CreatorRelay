@@ -1,5 +1,5 @@
-import { WorkspaceDialog } from "../../../components/WorkspaceDialog";
-import { X } from "../../../components/Icons";
+import { WorkspaceDialog } from "@/components/WorkspaceDialog";
+import { X } from "@/components/Icons";
 import { AiAssistantPanel } from "./AiAssistantPanel";
 import { ContentChecksPanel } from "./ContentChecksPanel";
 import { PlatformDraftPanel } from "./PlatformDraftPanel";

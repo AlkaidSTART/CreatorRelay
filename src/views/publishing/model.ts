@@ -1,5 +1,5 @@
-import { type StatusTone } from "../../components/StatusText";
-import type { PublishTask, PublishTaskStatus } from "../../types/operations";
+import { type StatusTone } from "@/components/StatusText";
+import type { PublishTask, PublishTaskStatus } from "@/types/operations";
 
 export type TaskFilter = "ALL" | "UNCERTAIN" | PublishTaskStatus;
 

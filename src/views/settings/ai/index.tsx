@@ -1,5 +1,5 @@
 import { AiProviderSettings } from "./components/AiProviderSettings";
-import { PageHeader } from "../../../components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 
 export function AiSettingsPage() {
   return (

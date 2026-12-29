@@ -1,5 +1,5 @@
-import { Button } from "../../../components/Button";
-import { PlatformLogo } from "../../../features/platform/PlatformLogo";
+import { Button } from "@/components/Button";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
 
 type Props = ReturnType<typeof usePlatformAccounts>["platformCatalog"];

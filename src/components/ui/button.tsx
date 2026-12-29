@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "../../lib/utils";
+import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,transform,filter] duration-150 active:scale-[0.975] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-45",
@@ -10,8 +10,7 @@ const buttonVariants = cva(
       variant: {
         primary: "cr-btn-primary hover:brightness-[1.03]",
         default: "cr-btn-primary hover:brightness-[1.03]",
-        tonal:
-          "bg-secondary text-secondary-foreground hover:bg-hover/90 hover:text-ink",
+        tonal: "bg-secondary text-secondary-foreground hover:bg-hover/90 hover:text-ink",
         secondary:
           "border border-border bg-card text-foreground shadow-elevation-1 hover:bg-surface-soft hover:border-input",
         outline:
@@ -35,8 +34,7 @@ const buttonVariants = cva(
 );
 
 export interface ShadcnButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 

@@ -10,8 +10,8 @@ import {
   type TooltipComponentOption,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import type { OverviewTrendDataset } from "../../../data/demoData";
-import { useUiStore } from "../../../stores";
+import type { OverviewTrendDataset } from "@/data/demoData";
+import { useUiStore } from "@/stores";
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 

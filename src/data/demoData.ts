@@ -1,4 +1,4 @@
-import type { Document, WorkspaceInfo } from "../stores/appStore";
+import type { Document, WorkspaceInfo } from "@/stores/appStore";
 
 export const sampleContent = `---
 id: article-wasm-edge
@@ -239,7 +239,7 @@ export const demoPublishedContents: PublishedContentItem[] = [
   },
 ];
 
-import type { PlatformAccountItem, PlatformCategory } from "../types/platform";
+import type { PlatformAccountItem, PlatformCategory } from "@/types/platform";
 
 export type {
   AccountAuditLog,
@@ -256,7 +256,7 @@ export type {
   PlatformCapabilities,
   PlatformCatalogEntry,
   PlatformCategory,
-} from "../types/platform";
+} from "@/types/platform";
 
 export interface PlatformCategoryMeta {
   id: PlatformCategory;

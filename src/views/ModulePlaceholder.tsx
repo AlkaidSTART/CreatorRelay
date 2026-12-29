@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
-import { findRouteByPathname } from "../routes/navigation";
-import { Button } from "../components/Button";
-import { PageHeader } from "../components/PageHeader";
+import { findRouteByPathname } from "@/routes/navigation";
+import { Button } from "@/components/Button";
+import { PageHeader } from "@/components/PageHeader";
 
 export function ModulePlaceholder({ routeId }: { routeId: string }) {
   const navigate = useNavigate();

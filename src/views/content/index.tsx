@@ -1,24 +1,24 @@
-import { WorkspaceDialog } from "../../components/WorkspaceDialog";
+import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Button } from "../../components/Button";
-import { ExternalLink, RefreshCw, Search, X } from "../../components/Icons";
-import { PageHeader } from "../../components/PageHeader";
-import { PlatformLogo } from "../../features/platform/PlatformLogo";
-import { Select } from "../../components/Select";
-import { StatusText } from "../../components/StatusText";
-import { TextInput } from "../../components/TextInput";
-import { useOperationsStore, usePlatformStore, usePluginStore, useUiStore } from "../../stores";
+import { Button } from "@/components/Button";
+import { ExternalLink, RefreshCw, Search, X } from "@/components/Icons";
+import { PageHeader } from "@/components/PageHeader";
+import { PlatformLogo } from "@/features/platform/PlatformLogo";
+import { Select } from "@/components/Select";
+import { StatusText } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
+import { useOperationsStore, usePlatformStore, usePluginStore, useUiStore } from "@/stores";
 import { ExtensionSyncRow } from "./components/ExtensionSyncRow";
-import type { ContentKind } from "../../types/content";
-import type { SyncRunResult } from "../../types/operations";
+import type { ContentKind } from "@/types/content";
+import type { SyncRunResult } from "@/types/operations";
 import {
   contentKindText,
   filterExternalWorks,
   formatMetricNumber,
   primaryMetric,
   workStatusLabel,
-} from "../../utils/operations";
+} from "@/utils/operations";
 
 const KIND_OPTIONS: Array<{ value: "ALL" | ContentKind | "unknown"; label: string }> = [
   { value: "ALL", label: "全部形态" },

@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
-import type { StatusTone } from "../../components/StatusText";
-import type { McpAuthorizationPreview, McpCallResult } from "../../types/mcp";
+import type { StatusTone } from "@/components/StatusText";
+import type { McpAuthorizationPreview, McpCallResult } from "@/types/mcp";
 
 export interface ExtensionTaskRef {
   id: string;
@@ -84,7 +84,10 @@ export function extensionOutcomeTone(outcome: string): StatusTone {
   return "muted";
 }
 
-export function isExtensionIdentityFresh(identity: ExtensionIdentity | null, nowSec = Date.now() / 1000) {
+export function isExtensionIdentityFresh(
+  identity: ExtensionIdentity | null,
+  nowSec = Date.now() / 1000,
+) {
   return Boolean(identity?.confirmed && identity.seen > nowSec - 300);
 }
 
@@ -141,23 +144,26 @@ export function useExtensionBridge(pollMs = 3000) {
     }
   }, []);
 
-  const runAction = useCallback(async (action: string) => {
-    if (!isTauri()) return undefined;
-    if (action !== "status") setError("");
-    try {
-      if (action === "pair") {
-        const result = await invoke<{ code: string }>("extension_control", { action });
-        await refresh();
-        return result;
+  const runAction = useCallback(
+    async (action: string) => {
+      if (!isTauri()) return undefined;
+      if (action !== "status") setError("");
+      try {
+        if (action === "pair") {
+          const result = await invoke<{ code: string }>("extension_control", { action });
+          await refresh();
+          return result;
+        }
+        const next = await invoke<ExtensionBridgeStatus>("extension_control", { action });
+        setStatus(next);
+        return next;
+      } catch (cause) {
+        setError(String(cause));
+        return undefined;
       }
-      const next = await invoke<ExtensionBridgeStatus>("extension_control", { action });
-      setStatus(next);
-      return next;
-    } catch (cause) {
-      setError(String(cause));
-      return undefined;
-    }
-  }, [refresh]);
+    },
+    [refresh],
+  );
 
   useEffect(() => {
     if (!isTauri()) return;

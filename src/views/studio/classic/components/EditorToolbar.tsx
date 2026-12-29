@@ -11,8 +11,8 @@ import {
   Plus,
   Search,
   X,
-} from "../../../../components/Icons";
-import { formatRelativeTime } from "../../../../utils/format";
+} from "@/components/Icons";
+import { formatRelativeTime } from "@/utils/format";
 
 import type { useClassicStudio } from "../hooks/useClassicStudio";
 

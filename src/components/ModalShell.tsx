@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "./Icons";
-import { EMPHASIZED_EASE, EXIT_EASE } from "../lib/motion";
+import { EMPHASIZED_EASE, EXIT_EASE } from "@/lib/motion";
 
 export function ModalShell({
   children,

@@ -7,7 +7,7 @@ import {
   type PublishedContentItem,
   type PublishTaskItem,
   type PublishTaskStatus,
-} from "../data/demoData";
+} from "@/data/demoData";
 import { useUiStore } from "./uiStore";
 
 export interface ChatMessage {

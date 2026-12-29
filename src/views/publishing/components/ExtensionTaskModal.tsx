@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Button } from "../../../components/Button";
-import { StatusText } from "../../../components/StatusText";
-import { TextInput } from "../../../components/TextInput";
-import { ExtensionConfirmBox } from "../../../features/creator-center/ExtensionConfirmBox";
+import { Button } from "@/components/Button";
+import { StatusText } from "@/components/StatusText";
+import { TextInput } from "@/components/TextInput";
+import { ExtensionConfirmBox } from "@/features/creator-center/ExtensionConfirmBox";
 import {
   EXTENSION_NOTE_ID_RE,
   EXTENSION_OPERATIONS,
@@ -13,8 +13,8 @@ import {
   extensionOutcomeLabel,
   extensionOutcomeTone,
   previewExtensionRequest,
-} from "../../../features/creator-center/extensionBridgeClient";
-import type { PublishTask } from "../../../types/operations";
+} from "@/features/creator-center/extensionBridgeClient";
+import type { PublishTask } from "@/types/operations";
 
 interface ExtensionTaskModalProps {
   task: PublishTask | null;

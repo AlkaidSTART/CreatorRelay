@@ -1,5 +1,5 @@
-import { Button } from "../../../components/Button";
-import { DateTimePicker } from "../../../components/DateTimePicker";
+import { Button } from "@/components/Button";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["scheduleModal"];

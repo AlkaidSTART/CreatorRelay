@@ -1,4 +1,4 @@
-import { useSlidingIndicator } from "../../../components/MotionPrimitives";
+import { useSlidingIndicator } from "@/components/MotionPrimitives";
 import { categoryFilterOptions } from "../model";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
 

@@ -1,9 +1,9 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo, useState } from "react";
-import { PLATFORM_CATEGORIES } from "../../../data/demoData";
-import { usePlatformStore, useUiStore } from "../../../stores";
-import type { PlatformAccountItem } from "../../../types/platform";
+import { PLATFORM_CATEGORIES } from "@/data/demoData";
+import { usePlatformStore, useUiStore } from "@/stores";
+import type { PlatformAccountItem } from "@/types/platform";
 import {
   type EditState,
   type AuthState,

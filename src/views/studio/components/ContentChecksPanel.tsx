@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { usePlatformStore } from "../../../stores/platformStore";
-import { usePluginStore } from "../../../stores/pluginStore";
-import { useStudioStore } from "../../../stores/studioStore";
-import { evaluateContentChecks, type CheckReport } from "../../../utils/contentChecks";
-import { buildDraftTargets } from "../../../utils/contentTargets";
-import { Button } from "../../../components/Button";
-import { Select } from "../../../components/Select";
-import { StatusText } from "../../../components/StatusText";
+import { usePlatformStore } from "@/stores/platformStore";
+import { usePluginStore } from "@/stores/pluginStore";
+import { useStudioStore } from "@/stores/studioStore";
+import { evaluateContentChecks, type CheckReport } from "@/utils/contentChecks";
+import { buildDraftTargets } from "@/utils/contentTargets";
+import { Button } from "@/components/Button";
+import { Select } from "@/components/Select";
+import { StatusText } from "@/components/StatusText";
 
 function ReportView({ report }: { report: CheckReport }) {
   const errors = report.items.filter((item) => item.level === "error");

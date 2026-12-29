@@ -17,7 +17,7 @@ import type {
   McpSettings,
   McpToolDefinition,
   ModelContextScope,
-} from "../types/mcp";
+} from "@/types/mcp";
 import { useUiStore } from "./uiStore";
 
 const demoThread: AssistantThread = {
