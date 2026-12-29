@@ -264,13 +264,8 @@ export function AppLayout() {
                         key={group.id}
                         className={groupIndex === 1 ? "border-t border-border/70 pt-3.5" : undefined}
                       >
-                        <div className="mb-1 flex items-center justify-between px-3.5 text-[11px] font-semibold tracking-[0.04em] text-ink-muted/90">
-                          <span>{group.label}</span>
-                          {group.badge && (
-                            <span className="rounded-full bg-surface-high/90 px-1.5 py-px text-[10px] font-semibold tracking-[0.04em] text-accent">
-                              {group.badge}
-                            </span>
-                          )}
+                        <div className="mb-1 px-3.5 text-[11px] font-semibold tracking-[0.04em] text-ink-muted/90">
+                          {group.label}
                         </div>
                         <nav className="flex flex-col gap-0.5" aria-label={group.label}>
                           {group.routes.map((item) => {

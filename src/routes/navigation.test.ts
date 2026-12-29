@@ -56,7 +56,6 @@ describe("PRD route navigation definitions", () => {
       { id: "analytics", step: 5 },
     ]);
     expect(NAV_GROUPS[0].label).toBe("创作发布流程");
-    expect(NAV_GROUPS[0].badge).toBe("SOP");
   });
 
   it("resolves active route metadata from pathname including nested settings routes", () => {

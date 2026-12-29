@@ -60,7 +60,7 @@ pub(super) fn source_snapshot(
                 content_version: package.content_version,
                 content_kind: package.manifest.kind,
                 title: package.manifest.title,
-                body: package.body,
+                body: if package.manifest.kind.as_str()=="imageText" && package.body.trim().is_empty(){package.manifest.summary}else{package.body},
                 tags: package.manifest.tags,
                 cover: package.manifest.cover,
                 media: package.manifest.media,

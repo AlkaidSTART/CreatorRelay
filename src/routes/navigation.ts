@@ -51,7 +51,6 @@ export interface RouteMeta {
 export interface NavGroupMeta {
   id: NavGroup;
   label: string;
-  badge?: string;
   routes: RouteMeta[];
 }
 
@@ -219,7 +218,7 @@ export const GOVERNANCE_ROUTES = PRD_ROUTES.filter((route) => route.group === "g
 export const SYSTEM_ROUTES = PRD_ROUTES.filter((route) => route.group === "system");
 
 export const NAV_GROUPS: NavGroupMeta[] = [
-  { id: "sop", label: "创作发布流程", badge: "SOP", routes: SOP_ROUTES },
+  { id: "sop", label: "创作发布流程", routes: SOP_ROUTES },
   { id: "assist", label: "日常辅助", routes: ASSIST_ROUTES },
   { id: "integration", label: "平台接入", routes: INTEGRATION_ROUTES },
   { id: "governance", label: "治理与诊断", routes: GOVERNANCE_ROUTES },
