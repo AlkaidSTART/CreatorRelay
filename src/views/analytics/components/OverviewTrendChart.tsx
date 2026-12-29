@@ -34,42 +34,50 @@ interface ChartThemeColors {
   ink: string;
   inkSecondary: string;
   inkMuted: string;
+  series: string[];
 }
+
+const FALLBACK_SERIES = ["#0a0a0a", "#737373", "#b3b3b3", "#0a0a0a", "#737373", "#b3b3b3"];
 
 function readChartThemeColors(): ChartThemeColors {
   if (typeof document === "undefined" || typeof getComputedStyle === "undefined") {
     return {
-      surface: "#fdfcfa",
-      line: "#e5e0d6",
-      lineStrong: "#cfc8bb",
-      splitLine: "#f0ece5",
-      ink: "#1c1916",
-      inkSecondary: "#514b43",
-      inkMuted: "#6f685d",
+      surface: "#ffffff",
+      line: "#e8e8e8",
+      lineStrong: "#d4d4d4",
+      splitLine: "#f4f4f4",
+      ink: "#0a0a0a",
+      inkSecondary: "#404040",
+      inkMuted: "#6b6b6b",
+      series: FALLBACK_SERIES,
     };
   }
   const styles = getComputedStyle(document.documentElement);
   const pick = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
   return {
-    surface: pick("--bg-surface", "#fdfcfa"),
-    line: pick("--border-hairline", "#e5e0d6"),
-    lineStrong: pick("--border-strong", "#cfc8bb"),
-    splitLine: pick("--bg-subtle", "#f0ece5"),
-    ink: pick("--ink-primary", "#1c1916"),
-    inkSecondary: pick("--ink-secondary", "#514b43"),
-    inkMuted: pick("--ink-muted", "#6f685d"),
+    surface: pick("--bg-surface", "#ffffff"),
+    line: pick("--border-hairline", "#e8e8e8"),
+    lineStrong: pick("--border-strong", "#d4d4d4"),
+    splitLine: pick("--bg-subtle", "#f4f4f4"),
+    ink: pick("--ink-primary", "#0a0a0a"),
+    inkSecondary: pick("--ink-secondary", "#404040"),
+    inkMuted: pick("--ink-muted", "#6b6b6b"),
+    series: FALLBACK_SERIES.map((fallback, index) => pick(`--chart-${index + 1}`, fallback)),
   };
 }
 
 export function buildOverviewTrendOption(dataset: OverviewTrendDataset): OverviewTrendOption {
   const colors = readChartThemeColors();
+  // Monochrome series: 3 neutral tones, then repeat with dashed strokes.
+  const seriesColor = (index: number) => colors.series[index % colors.series.length];
+  const seriesDash = (index: number) => (index % 6 >= 3 ? "dashed" : "solid");
   const metricByPlatform = new Map(
     dataset.series.map((item) => [item.platformName, item.metricLabel]),
   );
 
   return {
     animationDuration: 450,
-    color: dataset.series.map((item) => item.color),
+    color: dataset.series.map((_, index) => seriesColor(index)),
     grid: {
       top: 40,
       right: 16,
@@ -96,7 +104,7 @@ export function buildOverviewTrendOption(dataset: OverviewTrendDataset): Overvie
       borderColor: colors.line,
       borderWidth: 1,
       padding: [10, 14],
-      extraCssText: "border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);",
+      extraCssText: "border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);",
       textStyle: {
         color: colors.ink,
         fontSize: 12,
@@ -171,7 +179,7 @@ export function buildOverviewTrendOption(dataset: OverviewTrendDataset): Overvie
         },
       },
     },
-    series: dataset.series.map((item) => ({
+    series: dataset.series.map((item, index) => ({
       name: item.platformName,
       type: "line",
       smooth: 0.3,
@@ -181,17 +189,12 @@ export function buildOverviewTrendOption(dataset: OverviewTrendDataset): Overvie
       symbolSize: 5,
       data: item.values,
       lineStyle: {
-        width: 2,
-        color: item.color,
+        width: 1.75,
+        color: seriesColor(index),
+        type: seriesDash(index),
       },
       itemStyle: {
-        color: item.color,
-      },
-      areaStyle: {
-        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: `${item.color}1f` },
-          { offset: 1, color: `${item.color}00` },
-        ]),
+        color: seriesColor(index),
       },
       emphasis: {
         focus: "series",

@@ -58,7 +58,7 @@ export function SettingsPage() {
           <section className="space-y-4">
             <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">外观主题</h2>
             <div role="radiogroup" aria-label="选择应用主题">
-              <StaggerGroup className="grid max-w-2xl gap-5 sm:grid-cols-2">
+              <StaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {THEMES.map((item) => {
                   const isActive = item.id === theme;
                   return (

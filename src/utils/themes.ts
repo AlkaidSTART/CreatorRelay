@@ -1,4 +1,12 @@
-export type ThemeId = "peach" | "matcha" | "espresso";
+export type ThemeId =
+  | "light"
+  | "cobalt"
+  | "emerald"
+  | "crimson"
+  | "dark"
+  | "cobalt-dark"
+  | "emerald-dark"
+  | "crimson-dark";
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -6,7 +14,7 @@ export interface ThemeDefinition {
   subtitle: string;
   description: string;
   isDark: boolean;
-  /** [sidebar, secondary container, accent gold/pine/brass] */
+  /** [sidebar, secondary container, accent] */
   swatches: [string, string, string];
   /** Card surface color used in theme preview */
   surfaceColor: string;
@@ -21,56 +29,124 @@ export const THEME_STORAGE_KEY = "creatorrelay:theme";
 
 export const THEMES: ThemeDefinition[] = [
   {
-    id: "peach",
-    name: "素瓷香槟",
-    subtitle: "Porcelain Champagne",
-    description: "暖瓷素白与曜黑墨色，点缀哑光香槟金",
+    id: "light",
+    name: "纯白",
+    subtitle: "Pure White",
+    description: "纯白底与纯黑字，零色偏的极简黑白",
     isDark: false,
-    swatches: ["#F2EFE9", "#EEE7DB", "#8F6F3E"],
-    surfaceColor: "#FDFCFA",
-    buttonColor: "#211E1A",
-    inkColor: "#1C1916",
-    themeColor: "#f2efe9",
+    swatches: ["#F5F5F5", "#E5E5E5", "#0A0A0A"],
+    surfaceColor: "#FFFFFF",
+    buttonColor: "#0A0A0A",
+    inkColor: "#0A0A0A",
+    themeColor: "#f5f5f5",
   },
   {
-    id: "matcha",
-    name: "青釉墨松",
-    subtitle: "Celadon Pine",
-    description: "宣纸青灰基底与松烟墨绿，宁静雅致",
+    id: "cobalt",
+    name: "宝蓝",
+    subtitle: "Cobalt",
+    description: "纯白底，仅以单一宝蓝点睛",
     isDark: false,
-    swatches: ["#EEF0EC", "#E4E9DF", "#4C5D43"],
-    surfaceColor: "#FCFDFB",
-    buttonColor: "#273024",
-    inkColor: "#181D17",
-    themeColor: "#eef0ec",
+    swatches: ["#F5F5F5", "#EFF6FF", "#1D4ED8"],
+    surfaceColor: "#FFFFFF",
+    buttonColor: "#1D4ED8",
+    inkColor: "#0A0A0A",
+    themeColor: "#f5f5f5",
   },
   {
-    id: "espresso",
-    name: "曜石古金",
-    subtitle: "Obsidian Brass",
-    description: "丝绒暖黑炭灰与拉丝古铜金，沉稳内敛",
+    id: "emerald",
+    name: "翡翠",
+    subtitle: "Emerald",
+    description: "纯白底，仅以单一翡翠绿点睛",
+    isDark: false,
+    swatches: ["#F5F5F5", "#ECFDF5", "#047857"],
+    surfaceColor: "#FFFFFF",
+    buttonColor: "#047857",
+    inkColor: "#0A0A0A",
+    themeColor: "#f5f5f5",
+  },
+  {
+    id: "crimson",
+    name: "绯红",
+    subtitle: "Crimson",
+    description: "纯白底，仅以单一绯红点睛",
+    isDark: false,
+    swatches: ["#F5F5F5", "#FEF2F2", "#B91C1C"],
+    surfaceColor: "#FFFFFF",
+    buttonColor: "#B91C1C",
+    inkColor: "#0A0A0A",
+    themeColor: "#f5f5f5",
+  },
+  {
+    id: "dark",
+    name: "纯黑",
+    subtitle: "Pure Black",
+    description: "纯黑底与纯白字，沉静克制的深色",
     isDark: true,
-    swatches: ["#11100E", "#2A2621", "#C9A86C"],
-    surfaceColor: "#1D1A17",
-    buttonColor: "#C9A86C",
-    inkColor: "#F2EDE4",
-    themeColor: "#11100e",
+    swatches: ["#000000", "#2A2A2A", "#FFFFFF"],
+    surfaceColor: "#141414",
+    buttonColor: "#FFFFFF",
+    inkColor: "#FAFAFA",
+    themeColor: "#000000",
+  },
+  {
+    id: "cobalt-dark",
+    name: "宝蓝·夜",
+    subtitle: "Cobalt Night",
+    description: "纯黑底，仅以单一宝蓝点睛",
+    isDark: true,
+    swatches: ["#000000", "#172554", "#3B82F6"],
+    surfaceColor: "#141414",
+    buttonColor: "#1D4ED8",
+    inkColor: "#FAFAFA",
+    themeColor: "#000000",
+  },
+  {
+    id: "emerald-dark",
+    name: "翡翠·夜",
+    subtitle: "Emerald Night",
+    description: "纯黑底，仅以单一翡翠绿点睛",
+    isDark: true,
+    swatches: ["#000000", "#022C22", "#10B981"],
+    surfaceColor: "#141414",
+    buttonColor: "#047857",
+    inkColor: "#FAFAFA",
+    themeColor: "#000000",
+  },
+  {
+    id: "crimson-dark",
+    name: "绯红·夜",
+    subtitle: "Crimson Night",
+    description: "纯黑底，仅以单一绯红点睛",
+    isDark: true,
+    swatches: ["#000000", "#450A0A", "#EF4444"],
+    surfaceColor: "#141414",
+    buttonColor: "#B91C1C",
+    inkColor: "#FAFAFA",
+    themeColor: "#000000",
   },
 ];
+
+/** Map retired theme ids from earlier releases onto the current pure themes. */
+const LEGACY_THEME_MAP: Record<string, ThemeId> = {
+  peach: "light",
+  matcha: "light",
+  espresso: "dark",
+};
 
 export function isThemeId(value: unknown): value is ThemeId {
   return THEMES.some((theme) => theme.id === value);
 }
 
 export function getInitialTheme(): ThemeId {
-  if (typeof window === "undefined") return "peach";
+  if (typeof window === "undefined") return "light";
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (isThemeId(saved)) return saved;
+    if (saved && saved in LEGACY_THEME_MAP) return LEGACY_THEME_MAP[saved];
   } catch {
     // Ignore storage access errors in restricted environments.
   }
-  return "peach";
+  return "light";
 }
 
 export function applyThemeToDocument(theme: ThemeId) {

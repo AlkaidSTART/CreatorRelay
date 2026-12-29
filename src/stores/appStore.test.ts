@@ -51,11 +51,11 @@ describe("stores", () => {
     ui.getState().toggleRightPanel("history");
     expect(ui.getState().rightPanel).toBe("none");
 
-    expect(ui.getState().theme).toBe("peach");
-    ui.getState().setTheme("matcha");
-    expect(ui.getState().theme).toBe("matcha");
-    ui.getState().setTheme("espresso");
-    expect(ui.getState().theme).toBe("espresso");
+    expect(ui.getState().theme).toBe("light");
+    ui.getState().setTheme("dark");
+    expect(ui.getState().theme).toBe("dark");
+    ui.getState().setTheme("light");
+    expect(ui.getState().theme).toBe("light");
   });
 
   it("manages shared content filters and assistant messages", () => {

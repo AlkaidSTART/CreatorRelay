@@ -53,12 +53,9 @@
     0 8px 24px -8px rgb(var(--shadow-rgb) / 0.08), 0 2px 6px -1px rgb(var(--shadow-rgb) / 0.04);
   --shadow-overlay:
     0 20px 48px -12px rgb(var(--shadow-rgb) / 0.16), 0 4px 14px -2px rgb(var(--shadow-rgb) / 0.06);
-  --shadow-fab:
-    0 2px 8px -2px rgb(var(--shadow-rgb) / 0.22),
-    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --shadow-fab: 0 2px 8px -2px rgb(var(--shadow-rgb) / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.12);
   --shadow-primary-btn:
-    0 1px 2px rgb(var(--shadow-rgb) / 0.16),
-    inset 0 1px 0 rgb(255 255 255 / 0.1);
+    0 1px 2px rgb(var(--shadow-rgb) / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 
 @theme inline {
@@ -120,191 +117,260 @@
   --color-muted: var(--bg-surface-high);
   --color-muted-foreground: var(--ink-muted);
   --color-destructive: var(--status-err);
-  --color-destructive-foreground: #fdfcfa;
+  --color-destructive-foreground: #ffffff;
   --color-border: var(--border-hairline);
   --color-input: var(--border-strong);
   --color-ring: var(--accent-primary);
 }
 
 /* =========================================================
-   Theme 1 (Default): 素瓷香槟 — Porcelain Champagne
-   Warm gallery alabaster + obsidian espresso ink + matte champagne gold
+   Theme 1 (Default): 纯白 — Pure White
+   Zero-hue neutrals only: pure white surfaces, true greys, pure black ink.
+   No tinted / blended colours anywhere.
    ========================================================= */
 :root,
-[data-theme="peach"] {
-  --shadow-rgb: 28 24 18;
-  --ring-rgb: 28 24 18;
-
-  --bg-sidebar: #f2efe9;
-  --bg-canvas: #f8f6f2;
-  --bg-surface: #fdfcfa;
-  --bg-surface-soft: #f5f2ec;
-  --bg-surface-high: #ece8e0;
-  --bg-surface-highest: #e2ddd3;
-  --bg-subtle: #f0ece5;
-  --bg-hover: #e8e3da;
-
-  --border-hairline: #e5e0d6;
-  --border-strong: #cfc8bb;
-
-  --ink-primary: #1c1916;
-  --ink-secondary: #514b43;
-  --ink-muted: #6f685d;
-  --ink-faint: #a39b90;
-
-  --btn-primary-bg: #211e1a;
-  --btn-primary-hover: #14120f;
-  --btn-primary-ink: #fbf9f5;
-
-  --accent-primary: #8f6f3e;
-  --accent-primary-hover: #785b30;
-  --accent-soft: #f4ede0;
-  --accent-border: #dfd0b4;
-  --accent-deep: #684f29;
-  --accent-on: #fdfcfa;
-
-  --secondary-container: #eee7db;
-  --on-secondary-container: #2a241d;
-  --tertiary-container: #eeede9;
-  --on-tertiary-container: #434039;
-
-  --ambient-glow: color-mix(in srgb, #c29d63 6%, transparent);
-  --ambient-glow-2: color-mix(in srgb, #9c9282 4%, transparent);
-
-  --selection-bg: #e7dbc6;
-  --scrollbar-thumb: #cfc8bb;
-  --scrollbar-thumb-hover: #b3aa9c;
-  --toast-bg: #1f1c18;
-  --toast-ink: #f8f5ef;
-
-  --status-ok: #2f6349;
-  --status-ok-container: #e8f0eb;
-  --status-warn: #82571b;
-  --status-warn-container: #f6eee0;
-  --status-err: #8f3833;
-  --status-err-container: #f6e9e8;
-
-  color-scheme: light;
-}
-
-/* =========================================================
-   Theme 2: 青釉墨松 — Celadon Pine
-   Misty rice-paper stone + pine charcoal ink + muted olive emblem accent
-   ========================================================= */
-[data-theme="matcha"] {
-  --shadow-rgb: 24 30 23;
-  --ring-rgb: 24 30 23;
-
-  --bg-sidebar: #eef0ec;
-  --bg-canvas: #f5f7f3;
-  --bg-surface: #fcfdfb;
-  --bg-surface-soft: #f1f3ef;
-  --bg-surface-high: #e6eae3;
-  --bg-surface-highest: #dbe0d7;
-  --bg-subtle: #eaece7;
-  --bg-hover: #e1e5de;
-
-  --border-hairline: #dde1d9;
-  --border-strong: #c5cbbd;
-
-  --ink-primary: #181d17;
-  --ink-secondary: #454d42;
-  --ink-muted: #5e685a;
-  --ink-faint: #96a092;
-
-  --btn-primary-bg: #273024;
-  --btn-primary-hover: #1b2219;
-  --btn-primary-ink: #f7f9f5;
-
-  --accent-primary: #4c5d43;
-  --accent-primary-hover: #3b4a33;
-  --accent-soft: #e6ebe2;
-  --accent-border: #c5d0bc;
-  --accent-deep: #313d2b;
-  --accent-on: #fcfdfb;
-
-  --secondary-container: #e4e9df;
-  --on-secondary-container: #242e20;
-  --tertiary-container: #e9ece8;
-  --on-tertiary-container: #3c443a;
-
-  --ambient-glow: color-mix(in srgb, #4c5d43 5%, transparent);
-  --ambient-glow-2: color-mix(in srgb, #c29d63 3.5%, transparent);
-
-  --selection-bg: #d5dfd0;
-  --scrollbar-thumb: #c2c9bc;
-  --scrollbar-thumb-hover: #a2ad9a;
-  --toast-bg: #1e241b;
-  --toast-ink: #f5f7f3;
-
-  --status-ok: #2e6046;
-  --status-ok-container: #e6efe9;
-  --status-warn: #7e5a22;
-  --status-warn-container: #f3ede0;
-  --status-err: #8e3b36;
-  --status-err-container: #f5e8e7;
-
-  color-scheme: light;
-}
-
-/* =========================================================
-   Theme 3: 曜石古金 — Obsidian Brass (Quiet Luxury Dark Mode)
-   Velvet warm charcoal + brass-tinted hairlines + brushed champagne gold
-   ========================================================= */
-[data-theme="espresso"] {
+[data-theme="light"] {
   --shadow-rgb: 0 0 0;
-  --ring-rgb: 232 221 200;
+  --ring-rgb: 0 0 0;
 
-  --bg-sidebar: #11100e;
-  --bg-canvas: #161412;
-  --bg-surface: #1d1a17;
-  --bg-surface-soft: #221f1b;
-  --bg-surface-high: #2a2621;
-  --bg-surface-highest: #342f29;
-  --bg-subtle: #24211d;
-  --bg-hover: #2e2924;
+  --bg-sidebar: #f5f5f5;
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #f7f7f7;
+  --bg-surface-high: #f0f0f0;
+  --bg-surface-highest: #e5e5e5;
+  --bg-subtle: #f4f4f4;
+  --bg-hover: #ededed;
 
-  --border-hairline: rgb(232 221 200 / 0.09);
-  --border-strong: rgb(232 221 200 / 0.17);
+  --border-hairline: #e8e8e8;
+  --border-strong: #d4d4d4;
 
-  --ink-primary: #f2ede4;
-  --ink-secondary: #bab2a5;
-  --ink-muted: #91897c;
-  --ink-faint: #635c52;
+  --ink-primary: #0a0a0a;
+  --ink-secondary: #404040;
+  --ink-muted: #6b6b6b;
+  --ink-faint: #a3a3a3;
 
-  --btn-primary-bg: #c9a86c;
-  --btn-primary-hover: #d6b980;
-  --btn-primary-ink: #171410;
+  --btn-primary-bg: #0a0a0a;
+  --btn-primary-hover: #262626;
+  --btn-primary-ink: #ffffff;
 
-  --accent-primary: #c9a86c;
-  --accent-primary-hover: #d8ba83;
-  --accent-soft: rgb(201 168 108 / 0.13);
-  --accent-border: rgb(201 168 108 / 0.28);
-  --accent-deep: #e3caa0;
-  --accent-on: #171410;
+  --accent-primary: #0a0a0a;
+  --accent-primary-hover: #262626;
+  --accent-soft: #f0f0f0;
+  --accent-border: #d4d4d4;
+  --accent-deep: #000000;
+  --accent-on: #ffffff;
 
-  --secondary-container: rgb(201 168 108 / 0.14);
-  --on-secondary-container: #efe2c8;
-  --tertiary-container: rgb(232 221 200 / 0.07);
-  --on-tertiary-container: #cfc6b8;
+  --secondary-container: #f0f0f0;
+  --on-secondary-container: #171717;
+  --tertiary-container: #f5f5f5;
+  --on-tertiary-container: #404040;
 
-  --ambient-glow: color-mix(in srgb, #c9a86c 5.5%, transparent);
-  --ambient-glow-2: color-mix(in srgb, #e8ddc8 2.5%, transparent);
+  --selection-bg: #e5e5e5;
+  --scrollbar-thumb: #d4d4d4;
+  --scrollbar-thumb-hover: #a3a3a3;
+  --toast-bg: #0a0a0a;
+  --toast-ink: #ffffff;
 
-  --selection-bg: rgb(201 168 108 / 0.28);
-  --scrollbar-thumb: rgb(232 221 200 / 0.15);
-  --scrollbar-thumb-hover: rgb(232 221 200 / 0.26);
-  --toast-bg: #f2ede4;
-  --toast-ink: #171410;
+  --status-ok: #15803d;
+  --status-ok-container: #f5f5f5;
+  --status-warn: #c2410c;
+  --status-warn-container: #f7f7f7;
+  --status-err: #dc2626;
+  --status-err-container: #f5f5f5;
 
-  --status-ok: #7cb593;
-  --status-ok-container: rgb(124 181 147 / 0.13);
-  --status-warn: #d4a862;
-  --status-warn-container: rgb(212 168 98 / 0.14);
-  --status-err: #d98983;
-  --status-err-container: rgb(217 137 131 / 0.14);
+  /* Monochrome chart ramp (3 tones x solid/dashed) */
+  --chart-1: #0a0a0a;
+  --chart-2: #737373;
+  --chart-3: #b3b3b3;
+  --chart-4: #0a0a0a;
+  --chart-5: #737373;
+  --chart-6: #b3b3b3;
+
+  color-scheme: light;
+}
+
+/* =========================================================
+   Theme 2: 纯黑 — Pure Black
+   Zero-hue neutrals only: pure black canvas, true greys, pure white ink.
+   ========================================================= */
+[data-theme="dark"],
+[data-theme="cobalt-dark"],
+[data-theme="emerald-dark"],
+[data-theme="crimson-dark"] {
+  --shadow-rgb: 0 0 0;
+  --ring-rgb: 255 255 255;
+
+  --bg-sidebar: #000000;
+  --bg-canvas: #0a0a0a;
+  --bg-surface: #141414;
+  --bg-surface-soft: #111111;
+  --bg-surface-high: #1f1f1f;
+  --bg-surface-highest: #2a2a2a;
+  --bg-subtle: #171717;
+  --bg-hover: #222222;
+
+  --border-hairline: #262626;
+  --border-strong: #383838;
+
+  --ink-primary: #fafafa;
+  --ink-secondary: #c7c7c7;
+  --ink-muted: #8f8f8f;
+  --ink-faint: #5c5c5c;
+
+  --btn-primary-bg: #ffffff;
+  --btn-primary-hover: #e5e5e5;
+  --btn-primary-ink: #000000;
+
+  --accent-primary: #ffffff;
+  --accent-primary-hover: #e5e5e5;
+  --accent-soft: #1f1f1f;
+  --accent-border: #383838;
+  --accent-deep: #ffffff;
+  --accent-on: #000000;
+
+  --secondary-container: #1f1f1f;
+  --on-secondary-container: #fafafa;
+  --tertiary-container: #171717;
+  --on-tertiary-container: #c7c7c7;
+
+  --selection-bg: #333333;
+  --scrollbar-thumb: #333333;
+  --scrollbar-thumb-hover: #4d4d4d;
+  --toast-bg: #ffffff;
+  --toast-ink: #000000;
+
+  --status-ok: #4ade80;
+  --status-ok-container: #1c1c1c;
+  --status-warn: #fbbf24;
+  --status-warn-container: #1c1c1c;
+  --status-err: #f87171;
+  --status-err-container: #1c1c1c;
+
+  --chart-1: #fafafa;
+  --chart-2: #8f8f8f;
+  --chart-3: #4d4d4d;
+  --chart-4: #fafafa;
+  --chart-5: #8f8f8f;
+  --chart-6: #4d4d4d;
 
   color-scheme: dark;
+}
+
+/* =========================================================
+   Single-hue accent themes
+   Rule: surfaces, borders and ink always inherit the zero-hue
+   neutral base above (纯白 / 纯黑). Each theme adds exactly ONE
+   pure hue family for accents — never a blend of hues and never
+   tinted surfaces.
+   ========================================================= */
+
+/* 宝蓝 Cobalt — 纯白底 + 单一宝蓝 */
+[data-theme="cobalt"] {
+  --btn-primary-bg: #1d4ed8;
+  --btn-primary-hover: #1e40af;
+  --btn-primary-ink: #ffffff;
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
+  --accent-soft: #eff6ff;
+  --accent-border: #bfdbfe;
+  --accent-deep: #1e3a8a;
+  --accent-on: #ffffff;
+  --secondary-container: #eff6ff;
+  --on-secondary-container: #1e3a8a;
+  --selection-bg: #dbeafe;
+  --chart-1: #1d4ed8;
+  --chart-4: #1d4ed8;
+}
+
+/* 翡翠 Emerald — 纯白底 + 单一翡翠绿 */
+[data-theme="emerald"] {
+  --btn-primary-bg: #047857;
+  --btn-primary-hover: #065f46;
+  --btn-primary-ink: #ffffff;
+  --accent-primary: #047857;
+  --accent-primary-hover: #065f46;
+  --accent-soft: #ecfdf5;
+  --accent-border: #a7f3d0;
+  --accent-deep: #064e3b;
+  --accent-on: #ffffff;
+  --secondary-container: #ecfdf5;
+  --on-secondary-container: #064e3b;
+  --selection-bg: #d1fae5;
+  --chart-1: #047857;
+  --chart-4: #047857;
+}
+
+/* 绯红 Crimson — 纯白底 + 单一绯红 */
+[data-theme="crimson"] {
+  --btn-primary-bg: #b91c1c;
+  --btn-primary-hover: #991b1b;
+  --btn-primary-ink: #ffffff;
+  --accent-primary: #b91c1c;
+  --accent-primary-hover: #991b1b;
+  --accent-soft: #fef2f2;
+  --accent-border: #fecaca;
+  --accent-deep: #7f1d1d;
+  --accent-on: #ffffff;
+  --secondary-container: #fef2f2;
+  --on-secondary-container: #7f1d1d;
+  --selection-bg: #fee2e2;
+  --chart-1: #b91c1c;
+  --chart-4: #b91c1c;
+}
+
+/* 宝蓝·夜 — 纯黑底 + 单一宝蓝 */
+[data-theme="cobalt-dark"] {
+  --btn-primary-bg: #1d4ed8;
+  --btn-primary-hover: #2563eb;
+  --btn-primary-ink: #ffffff;
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #60a5fa;
+  --accent-soft: #172554;
+  --accent-border: #1e3a8a;
+  --accent-deep: #93c5fd;
+  --accent-on: #ffffff;
+  --secondary-container: #172554;
+  --on-secondary-container: #93c5fd;
+  --selection-bg: #1e3a8a;
+  --chart-1: #3b82f6;
+  --chart-4: #3b82f6;
+}
+
+/* 翡翠·夜 — 纯黑底 + 单一翡翠绿 */
+[data-theme="emerald-dark"] {
+  --btn-primary-bg: #047857;
+  --btn-primary-hover: #059669;
+  --btn-primary-ink: #ffffff;
+  --accent-primary: #10b981;
+  --accent-primary-hover: #34d399;
+  --accent-soft: #022c22;
+  --accent-border: #065f46;
+  --accent-deep: #6ee7b7;
+  --accent-on: #000000;
+  --secondary-container: #022c22;
+  --on-secondary-container: #6ee7b7;
+  --selection-bg: #065f46;
+  --chart-1: #10b981;
+  --chart-4: #10b981;
+}
+
+/* 绯红·夜 — 纯黑底 + 单一绯红 */
+[data-theme="crimson-dark"] {
+  --btn-primary-bg: #b91c1c;
+  --btn-primary-hover: #dc2626;
+  --btn-primary-ink: #ffffff;
+  --accent-primary: #ef4444;
+  --accent-primary-hover: #f87171;
+  --accent-soft: #450a0a;
+  --accent-border: #7f1d1d;
+  --accent-deep: #fca5a5;
+  --accent-on: #ffffff;
+  --secondary-container: #450a0a;
+  --on-secondary-container: #fca5a5;
+  --selection-bg: #7f1d1d;
+  --chart-1: #ef4444;
+  --chart-4: #ef4444;
 }
 
 :root {
@@ -499,12 +565,9 @@ select {
 }
 
 @layer components {
-  /* Subtle ambient stage atmosphere */
+  /* Clean solid stage — no gradients, no tinted glows */
   .cr-stage {
     background-color: var(--bg-canvas);
-    background-image:
-      radial-gradient(900px 320px at 8% -12%, var(--ambient-glow), transparent 70%),
-      radial-gradient(700px 280px at 92% -18%, var(--ambient-glow-2), transparent 65%);
   }
 
   /* Crisp shadcn × M3 Card */
@@ -570,7 +633,7 @@ select {
 
   /* Tonal Warning Row */
   .account-warning {
-    background: color-mix(in srgb, var(--status-warn-container) 62%, var(--bg-surface));
+    background: var(--status-warn-container);
   }
 
   /* Segmented Control Track */
@@ -580,7 +643,7 @@ select {
     gap: 2px;
     border-radius: 9999px;
     background: var(--bg-surface-high);
-    border: 1px solid color-mix(in srgb, var(--border-hairline) 70%, transparent);
+    border: 1px solid var(--border-hairline);
     padding: 3px;
   }
 
