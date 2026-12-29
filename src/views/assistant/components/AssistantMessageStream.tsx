@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { AssistantMessage, ToolPermission } from "../../../types/mcp";
+import type { AssistantMessage, McpToolCallView, ToolPermission } from "../../../types/mcp";
 import { Button } from "../../../components/Button";
-import { ArrowRight, LoaderCircle, Play, X } from "../../../components/Icons";
+import { ArrowRight, ChevronRight, LoaderCircle, Play, X } from "../../../components/Icons";
 import { StatusText, type StatusTone } from "../../../components/StatusText";
+import { EMPHASIZED_EASE } from "../../../lib/motion";
 
 export const STARTER_TASKS = [
   {
@@ -57,6 +59,94 @@ function formatTimestamp(value: string) {
   }).format(date);
 }
 
+function ToolCallCard({
+  tool,
+  message,
+  onPreview,
+}: {
+  tool: McpToolCallView;
+  message: AssistantMessage;
+  onPreview: (message: AssistantMessage) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const canExecute = tool.status === "proposed" && tool.arguments && tool.permission !== undefined;
+  const toolStatus = tool.status ? STATUS_META[tool.status] : null;
+  const perm = PERMISSION_META[tool.permission];
+
+  return (
+    <div className="overflow-hidden rounded-sm border border-line bg-surface-soft/60 transition-colors hover:border-line-strong">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <ChevronRight
+            size={13}
+            className={`shrink-0 text-ink-muted transition-transform duration-150 ${
+              expanded ? "rotate-90 text-ink" : ""
+            }`}
+          />
+          <span className="truncate font-mono text-xs font-semibold text-ink">{tool.toolName}</span>
+          {perm && (
+            <StatusText tone={perm.tone} showDot={false} variant="plain" className="shrink-0">
+              {perm.label}
+            </StatusText>
+          )}
+        </div>
+        {tool.status && (
+          <StatusText tone={toolStatus?.tone ?? "muted"} variant="plain" className="shrink-0">
+            {toolStatus?.label ?? tool.status}
+          </StatusText>
+        )}
+      </button>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            transition={{ duration: 0.16, ease: EMPHASIZED_EASE }}
+            className="overflow-hidden"
+          >
+            <div className="space-y-1.5 border-t border-line/70 px-3.5 py-2.5 text-xs">
+              <div className="flex gap-3">
+                <span className="w-16 shrink-0 text-ink-muted">执行目标</span>
+                <span className="min-w-0 flex-1 text-ink">{tool.targetSummary}</span>
+              </div>
+              <div className="flex gap-3">
+                <span className="w-16 shrink-0 text-ink-muted">参数摘要</span>
+                <span className="min-w-0 flex-1 break-words font-mono text-ink-secondary">
+                  {tool.parameterSummary || "无参数"}
+                </span>
+              </div>
+              {tool.errorMessage && (
+                <p className="pt-1 text-xs text-err">
+                  {tool.errorCode ? `${tool.errorCode}：` : ""}
+                  {tool.errorMessage}
+                </p>
+              )}
+            </div>
+
+            {canExecute && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-3.5 py-2.5">
+                <span className="text-xs text-ink-muted">预览副作用并授权后执行</span>
+                <Button variant="primary" size="sm" onClick={() => onPreview(message)}>
+                  <Play size={12} />
+                  预览并授权执行
+                </Button>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function MessageTurn({
   message,
   onPreview,
@@ -66,7 +156,6 @@ function MessageTurn({
 }) {
   const isUser = message.role === "user";
   const tool = message.toolCall;
-  const canExecute = tool?.status === "proposed" && tool.arguments && tool.permission !== undefined;
 
   if (isUser) {
     return (
@@ -80,9 +169,6 @@ function MessageTurn({
       </article>
     );
   }
-
-  const toolStatus = tool?.status ? STATUS_META[tool.status] : null;
-  const perm = tool ? PERMISSION_META[tool.permission] : null;
 
   return (
     <article className="flex flex-col gap-2">
@@ -136,54 +222,7 @@ function MessageTurn({
           </ReactMarkdown>
         </div>
 
-        {tool && (
-          <div className="border-l-2 border-accent/60 bg-surface-soft/50 py-3 pl-4 pr-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs font-semibold text-ink">{tool.toolName}</span>
-                {perm && (
-                  <StatusText tone={perm.tone} showDot={false} variant="plain">
-                    {perm.label}
-                  </StatusText>
-                )}
-              </div>
-              {tool.status && (
-                <StatusText tone={toolStatus?.tone ?? "muted"} variant="plain">
-                  {toolStatus?.label ?? tool.status}
-                </StatusText>
-              )}
-            </div>
-
-            <div className="space-y-1.5 border-t border-line/70 pt-2.5 text-xs">
-              <div className="flex gap-3">
-                <span className="w-16 shrink-0 text-ink-muted">执行目标</span>
-                <span className="min-w-0 flex-1 text-ink">{tool.targetSummary}</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="w-16 shrink-0 text-ink-muted">参数摘要</span>
-                <span className="min-w-0 flex-1 break-words font-mono text-ink-secondary">
-                  {tool.parameterSummary || "无参数"}
-                </span>
-              </div>
-              {tool.errorMessage && (
-                <p className="pt-1 text-xs text-err">
-                  {tool.errorCode ? `${tool.errorCode}：` : ""}
-                  {tool.errorMessage}
-                </p>
-              )}
-            </div>
-
-            {canExecute && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-                <span className="text-xs text-ink-muted">预览副作用并授权后执行</span>
-                <Button variant="primary" size="sm" onClick={() => onPreview(message)}>
-                  <Play size={12} />
-                  预览并授权执行
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        {tool && <ToolCallCard tool={tool} message={message} onPreview={onPreview} />}
 
         {message.errorMessage && !tool?.errorMessage && (
           <p className="text-xs text-err">{message.errorMessage}</p>

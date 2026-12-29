@@ -256,9 +256,9 @@ export function AppLayout() {
                 {pillTop !== null && (
                   <span
                     aria-hidden="true"
-                    className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full bg-secondary-container ${
+                    className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full border border-accent-border bg-secondary-container ${
                       sidebarOpen
-                        ? "left-3 right-3 h-9.5 border border-line/60"
+                        ? "left-3 right-3 h-9.5"
                         : "left-1/2 -ml-6 h-8.5 w-12"
                     } ${pillAnimate ? "cr-nav-pill-animate" : ""}`}
                     style={{ transform: `translate3d(0, ${pillTop}px, 0)` }}

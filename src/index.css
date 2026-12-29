@@ -258,119 +258,119 @@
 }
 
 /* =========================================================
-   Single-hue accent themes
+   Single-hue accent themes (white/black-UI harmonized)
    Rule: surfaces, borders and ink always inherit the zero-hue
-   neutral base above (纯白 / 纯黑). Each theme adds exactly ONE
-   pure hue family for accents — never a blend of hues and never
-   tinted surfaces.
+   neutral base above (纯白 / 纯黑). Each theme adds ONE restrained,
+   low-chroma hue family tuned to sit calmly on neutral white/black
+   surfaces — never fluorescent, never brighter than the sidebar rail.
    ========================================================= */
 
-/* 宝蓝 Cobalt — 纯白底 + 单一宝蓝 */
+/* 宝蓝 Cobalt — 纯白底 + 低饱和雾蓝 */
 [data-theme="cobalt"] {
-  --btn-primary-bg: #1d4ed8;
-  --btn-primary-hover: #1e40af;
+  --btn-primary-bg: #355586;
+  --btn-primary-hover: #2a446d;
   --btn-primary-ink: #ffffff;
-  --accent-primary: #1d4ed8;
-  --accent-primary-hover: #1e40af;
-  --accent-soft: #eff6ff;
-  --accent-border: #bfdbfe;
-  --accent-deep: #1e3a8a;
+  --accent-primary: #355586;
+  --accent-primary-hover: #2a446d;
+  --accent-soft: #e9edf2;
+  --accent-border: #c7d1de;
+  --accent-deep: #1e304c;
   --accent-on: #ffffff;
-  --secondary-container: #eff6ff;
-  --on-secondary-container: #1e3a8a;
-  --selection-bg: #dbeafe;
-  --chart-1: #1d4ed8;
-  --chart-4: #1d4ed8;
+  --secondary-container: #e9edf2;
+  --on-secondary-container: #1e304c;
+  --selection-bg: #d6dfeb;
+  --chart-1: #355586;
+  --chart-4: #355586;
 }
 
-/* 翡翠 Emerald — 纯白底 + 单一翡翠绿 */
+/* 翡翠 Emerald — 纯白底 + 低饱和青玉 */
 [data-theme="emerald"] {
-  --btn-primary-bg: #047857;
-  --btn-primary-hover: #065f46;
+  --btn-primary-bg: #2d5a4c;
+  --btn-primary-hover: #23473c;
   --btn-primary-ink: #ffffff;
-  --accent-primary: #047857;
-  --accent-primary-hover: #065f46;
-  --accent-soft: #ecfdf5;
-  --accent-border: #a7f3d0;
-  --accent-deep: #064e3b;
+  --accent-primary: #2d5a4c;
+  --accent-primary-hover: #23473c;
+  --accent-soft: #e9efec;
+  --accent-border: #c3d4cd;
+  --accent-deep: #1a352d;
   --accent-on: #ffffff;
-  --secondary-container: #ecfdf5;
-  --on-secondary-container: #064e3b;
-  --selection-bg: #d1fae5;
-  --chart-1: #047857;
-  --chart-4: #047857;
+  --secondary-container: #e9efec;
+  --on-secondary-container: #1a352d;
+  --selection-bg: #d3e0da;
+  --chart-1: #2d5a4c;
+  --chart-4: #2d5a4c;
 }
 
-/* 绯红 Crimson — 纯白底 + 单一绯红 */
+/* 绯红 Crimson — 纯白底 + 低饱和绯褐 */
 [data-theme="crimson"] {
-  --btn-primary-bg: #b91c1c;
-  --btn-primary-hover: #991b1b;
+  --btn-primary-bg: #8c3b3d;
+  --btn-primary-hover: #722f31;
   --btn-primary-ink: #ffffff;
-  --accent-primary: #b91c1c;
-  --accent-primary-hover: #991b1b;
-  --accent-soft: #fef2f2;
-  --accent-border: #fecaca;
-  --accent-deep: #7f1d1d;
+  --accent-primary: #8c3b3d;
+  --accent-primary-hover: #722f31;
+  --accent-soft: #f1eaeb;
+  --accent-border: #dec7c8;
+  --accent-deep: #4e1f21;
   --accent-on: #ffffff;
-  --secondary-container: #fef2f2;
-  --on-secondary-container: #7f1d1d;
-  --selection-bg: #fee2e2;
-  --chart-1: #b91c1c;
-  --chart-4: #b91c1c;
+  --secondary-container: #f1eaeb;
+  --on-secondary-container: #4e1f21;
+  --selection-bg: #e7d4d5;
+  --chart-1: #8c3b3d;
+  --chart-4: #8c3b3d;
 }
 
-/* 宝蓝·夜 — 纯黑底 + 单一宝蓝 */
+/* 宝蓝·夜 — 纯黑底 + 低饱和雾蓝 */
 [data-theme="cobalt-dark"] {
-  --btn-primary-bg: #1d4ed8;
-  --btn-primary-hover: #2563eb;
+  --btn-primary-bg: #355586;
+  --btn-primary-hover: #41659c;
   --btn-primary-ink: #ffffff;
-  --accent-primary: #3b82f6;
-  --accent-primary-hover: #60a5fa;
-  --accent-soft: #172554;
-  --accent-border: #1e3a8a;
-  --accent-deep: #93c5fd;
-  --accent-on: #ffffff;
-  --secondary-container: #172554;
-  --on-secondary-container: #93c5fd;
-  --selection-bg: #1e3a8a;
-  --chart-1: #3b82f6;
-  --chart-4: #3b82f6;
+  --accent-primary: #8ea8d0;
+  --accent-primary-hover: #a9bde0;
+  --accent-soft: #19202b;
+  --accent-border: #2a3648;
+  --accent-deep: #c7d5eb;
+  --accent-on: #0a0a0a;
+  --secondary-container: #19202b;
+  --on-secondary-container: #c7d5eb;
+  --selection-bg: #26354a;
+  --chart-1: #8ea8d0;
+  --chart-4: #8ea8d0;
 }
 
-/* 翡翠·夜 — 纯黑底 + 单一翡翠绿 */
+/* 翡翠·夜 — 纯黑底 + 低饱和青玉 */
 [data-theme="emerald-dark"] {
-  --btn-primary-bg: #047857;
-  --btn-primary-hover: #059669;
+  --btn-primary-bg: #2d5a4c;
+  --btn-primary-hover: #386e5d;
   --btn-primary-ink: #ffffff;
-  --accent-primary: #10b981;
-  --accent-primary-hover: #34d399;
-  --accent-soft: #022c22;
-  --accent-border: #065f46;
-  --accent-deep: #6ee7b7;
-  --accent-on: #000000;
-  --secondary-container: #022c22;
-  --on-secondary-container: #6ee7b7;
-  --selection-bg: #065f46;
-  --chart-1: #10b981;
-  --chart-4: #10b981;
+  --accent-primary: #7fb0a0;
+  --accent-primary-hover: #9bc4b6;
+  --accent-soft: #16211e;
+  --accent-border: #253933;
+  --accent-deep: #bfd9d0;
+  --accent-on: #0a0a0a;
+  --secondary-container: #16211e;
+  --on-secondary-container: #bfd9d0;
+  --selection-bg: #233b33;
+  --chart-1: #7fb0a0;
+  --chart-4: #7fb0a0;
 }
 
-/* 绯红·夜 — 纯黑底 + 单一绯红 */
+/* 绯红·夜 — 纯黑底 + 低饱和绯褐 */
 [data-theme="crimson-dark"] {
-  --btn-primary-bg: #b91c1c;
-  --btn-primary-hover: #dc2626;
+  --btn-primary-bg: #8c3b3d;
+  --btn-primary-hover: #a3474a;
   --btn-primary-ink: #ffffff;
-  --accent-primary: #ef4444;
-  --accent-primary-hover: #f87171;
-  --accent-soft: #450a0a;
-  --accent-border: #7f1d1d;
-  --accent-deep: #fca5a5;
-  --accent-on: #ffffff;
-  --secondary-container: #450a0a;
-  --on-secondary-container: #fca5a5;
-  --selection-bg: #7f1d1d;
-  --chart-1: #ef4444;
-  --chart-4: #ef4444;
+  --accent-primary: #cf9395;
+  --accent-primary-hover: #ddaeb0;
+  --accent-soft: #261a1b;
+  --accent-border: #3d2829;
+  --accent-deep: #e6c7c8;
+  --accent-on: #0a0a0a;
+  --secondary-container: #261a1b;
+  --on-secondary-container: #e6c7c8;
+  --selection-bg: #402628;
+  --chart-1: #cf9395;
+  --chart-4: #cf9395;
 }
 
 :root {
