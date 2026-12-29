@@ -120,8 +120,12 @@ function CapabilityRows({ capabilities }: { capabilities: PluginSummary["capabil
                 <p className="mt-1 truncate text-ink-muted">{capability.reason}</p>
               )}
             </div>
-            <StatusText tone={read.tone}>读 · {read.label}</StatusText>
-            <StatusText tone={publish.tone}>发 · {publish.label}</StatusText>
+            <StatusText tone={read.tone} variant="plain">
+              读 · {read.label}
+            </StatusText>
+            <StatusText tone={publish.tone} variant="plain">
+              发 · {publish.label}
+            </StatusText>
           </div>
         );
       })}
@@ -359,15 +363,17 @@ export function PluginManager() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
       {/* Single-line Sandbox Warning with Expandable Details */}
-      <div className="border-b border-line pb-3">
+      <div className="border-l-2 border-warn bg-warn-container/20 px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <StatusText tone="warn">独立进程不是强安全沙箱，当前仅允许官方适配器</StatusText>
+          <StatusText tone="warn" variant="plain">
+            独立进程不是强安全沙箱，当前仅允许官方适配器
+          </StatusText>
           <button
             type="button"
             onClick={() => setSandboxDetailsOpen((open) => !open)}
-            className="cursor-pointer text-xs text-ink-secondary hover:text-ink"
+            className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink"
           >
             {sandboxDetailsOpen ? "收起详情" : "详情"}
           </button>
@@ -381,9 +387,11 @@ export function PluginManager() {
       </div>
 
       {/* Capability Probe & Payload Check */}
-      <section className="space-y-3">
+      <section className="space-y-3 border-b border-line pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-md font-medium text-ink">能力探测与载荷校验</h2>
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+            能力探测与载荷校验
+          </h2>
           <div className="flex flex-wrap items-center gap-2">
             <Select
               size="sm"
@@ -417,11 +425,11 @@ export function PluginManager() {
         </div>
 
         {payloadChecks.length > 0 && (
-          <div className="panel divide-y divide-line">
+          <div className="divide-y divide-line border-t border-line">
             {payloadChecks.map((check) => (
-              <div key={check.id} className="flex items-center justify-between px-3 py-2 text-xs">
+              <div key={check.id} className="flex items-center justify-between px-1 py-2 text-xs">
                 <span className="text-ink-secondary">{check.id}</span>
-                <StatusText tone={check.passed ? "ok" : "err"}>
+                <StatusText tone={check.passed ? "ok" : "err"} variant="plain">
                   {check.passed ? "通过" : "失败"}
                 </StatusText>
               </div>
@@ -431,7 +439,7 @@ export function PluginManager() {
 
         {lastPublishCheck && (
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <StatusText tone={lastPublishCheck.ok ? "ok" : "err"}>
+            <StatusText tone={lastPublishCheck.ok ? "ok" : "err"} variant="plain">
               图文载荷预检：{lastPublishCheck.ok ? "通过" : "拒绝"}
             </StatusText>
             {lastPublishCheck.payload.issues.length > 0 && (
@@ -448,19 +456,23 @@ export function PluginManager() {
 
       {/* Official Adapter Catalog */}
       <section className="space-y-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-md font-medium text-ink">官方适配器发现</h2>
-          <span className="text-xs text-ink-muted">{availableCatalog.length}</span>
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">官方适配器发现</h2>
+          <span className="text-xs font-medium tabular-nums text-ink-muted">
+            {availableCatalog.length}
+          </span>
         </div>
 
         {availableCatalog.length === 0 ? (
-          <p className="text-sm text-ink-muted">所有官方适配器均已安装。</p>
+          <p className="border-t border-line py-5 text-sm text-ink-muted">
+            所有官方适配器均已安装。
+          </p>
         ) : (
-          <div className="panel divide-y divide-line">
+          <div className="divide-y divide-line border-t border-b border-line">
             {availableCatalog.map((entry) => (
               <div
                 key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+                className="flex flex-wrap items-center justify-between gap-4 px-2 py-4 transition-colors hover:bg-hover/35"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -499,21 +511,23 @@ export function PluginManager() {
 
       {/* Installed Adapters */}
       <section className="space-y-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-md font-medium text-ink">已安装适配器</h2>
-          <span className="text-xs text-ink-muted">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">已安装适配器</h2>
+          <span className="text-xs font-medium tabular-nums text-ink-muted">
             {plugins.filter((plugin) => plugin.status === "ENABLED").length}/{plugins.length}
           </span>
         </div>
 
         {loading && plugins.length === 0 ? (
-          <p className="py-4 text-sm text-ink-muted">正在读取适配器列表...</p>
+          <p className="border-t border-line py-5 text-sm text-ink-muted">正在读取适配器列表...</p>
         ) : error ? (
-          <p className="py-4 text-sm text-err">{error}</p>
+          <p className="border-t border-line py-5 text-sm text-err">{error}</p>
         ) : plugins.length === 0 ? (
-          <p className="py-4 text-sm text-ink-muted">尚未安装适配器，请从上方安装。</p>
+          <p className="border-t border-line py-5 text-sm text-ink-muted">
+            尚未安装适配器，请从上方安装。
+          </p>
         ) : (
-          <div className="panel divide-y divide-line">
+          <div className="divide-y divide-line border-t border-b border-line">
             {plugins.map((plugin) => {
               const status = STATUS_META[plugin.status];
               const displayCapabilities =
@@ -532,12 +546,14 @@ export function PluginManager() {
               const menuOpen = openMenuId === plugin.id;
 
               return (
-                <div key={plugin.id} className="space-y-4 px-3 py-4">
+                <div key={plugin.id} className="space-y-4 px-2 py-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-sm font-medium text-ink">{plugin.name}</span>
-                        <StatusText tone={status.tone}>{status.label}</StatusText>
+                        <span className="text-sm font-semibold text-ink">{plugin.name}</span>
+                        <StatusText tone={status.tone} variant="plain">
+                          {status.label}
+                        </StatusText>
                         <span className="text-xs text-ink-muted">
                           v{plugin.version} · 合约 v{plugin.adapterContractVersion} ·{" "}
                           {plugin.sandboxed ? "沙箱" : "进程隔离"} ·{" "}
