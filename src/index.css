@@ -545,6 +545,16 @@ select {
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.cr-tab-indicator {
+  will-change: transform;
+}
+
+.cr-tab-indicator-animate {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .cr-overlay[data-state="open"] {
   animation: cr-overlay-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -571,7 +581,8 @@ select {
   .cr-page-enter {
     animation: none !important;
   }
-  .cr-nav-pill-animate {
+  .cr-nav-pill-animate,
+  .cr-tab-indicator-animate {
     transition: none !important;
   }
 }

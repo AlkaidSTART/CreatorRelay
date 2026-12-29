@@ -1,5 +1,5 @@
-import { motion, useReducedMotion } from "motion/react";
 import { Check, Moon, Palette, Sun } from "./Icons";
+import { useSlidingIndicator } from "./MotionPrimitives";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { SNAPPY_SPRING } from "../lib/motion";
 import { useUiStore } from "../stores";
 import {
   ACCENT_THEMES,
@@ -25,13 +24,15 @@ export interface ThemeSwitcherProps {
 }
 
 export function ThemeSwitcher({ expanded }: ThemeSwitcherProps) {
-  const reducedMotion = useReducedMotion();
   const theme = useUiStore((state) => state.theme);
   const setBackgroundTheme = useUiStore((state) => state.setBackgroundTheme);
   const setAccentTheme = useUiStore((state) => state.setAccentTheme);
   const showToast = useUiStore((state) => state.showToast);
 
   const { background, accent } = splitThemeId(theme);
+  const { containerRef, indicatorRef, moveIndicator } = useSlidingIndicator(
+    expanded ? background : "",
+  );
   const activeBackground = getBackgroundTheme(background);
   const activeAccent = getAccentTheme(accent);
   const isDark = activeBackground.isDark;
@@ -136,35 +137,38 @@ export function ThemeSwitcher({ expanded }: ThemeSwitcherProps) {
       <div className="flex items-center justify-between gap-2 px-0.5">
         <span className="shrink-0 text-[11px] font-medium text-ink-muted">背景主题</span>
         <div
+          ref={containerRef}
           role="radiogroup"
           aria-label="选择背景主题"
-          className="inline-flex items-center gap-0.5 rounded-full border border-border bg-surface-high p-0.5"
+          className="relative inline-flex items-center gap-0.5 rounded-full border border-border bg-surface-high p-0.5"
         >
+          <span
+            ref={indicatorRef}
+            aria-hidden="true"
+            style={{ opacity: 0 }}
+            className="cr-tab-indicator pointer-events-none absolute top-0.5 left-0 h-6 rounded-full bg-surface shadow-elevation-1 ring-1 ring-border/70"
+          />
           {BACKGROUND_THEMES.map((item) => {
             const selected = item.id === background;
             const Icon = item.isDark ? Moon : Sun;
             return (
               <button
                 key={item.id}
+                data-tab-id={item.id}
                 type="button"
                 role="radio"
                 aria-checked={selected}
                 aria-label={`${item.name}背景`}
-                onClick={() => handleSelectBackground(item.id)}
-                className={`relative flex h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                onClick={() => {
+                  if (item.id !== background) moveIndicator(item.id);
+                  handleSelectBackground(item.id);
+                }}
+                className={`relative z-10 flex h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
                   selected ? "text-ink" : "text-ink-muted hover:text-ink-secondary"
                 }`}
               >
-                {selected && (
-                  <motion.span
-                    layoutId={reducedMotion ? undefined : "cr-sidebar-bg-pill"}
-                    transition={SNAPPY_SPRING}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-full bg-surface shadow-elevation-1 ring-1 ring-border/70"
-                  />
-                )}
-                <Icon size={12} strokeWidth={selected ? 2 : 1.7} className="relative z-10" />
-                <span className="relative z-10">{item.name}</span>
+                <Icon size={12} strokeWidth={selected ? 2 : 1.7} />
+                <span>{item.name}</span>
               </button>
             );
           })}

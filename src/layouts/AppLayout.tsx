@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ChevronsUpDown,
@@ -11,6 +11,7 @@ import {
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
+import { getOffsetWithin } from "../components/MotionPrimitives";
 import { TextInput } from "../components/TextInput";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import {
@@ -66,31 +67,47 @@ export function AppLayout() {
   const isStudioRoute = location.pathname.startsWith("/studio");
 
   const navScrollRef = useRef<HTMLDivElement>(null);
-  const prevSidebarOpenRef = useRef<boolean | null>(null);
-  const [pillTop, setPillTop] = useState<number | null>(null);
-  const [pillAnimate, setPillAnimate] = useState(false);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const lastPillTargetRef = useRef<{ routeId: string; sidebarOpen: boolean; top: number } | null>(
+    null,
+  );
+
+  const syncPillPosition = useCallback(
+    (routeId: string, animate: boolean) => {
+      const container = navScrollRef.current;
+      const pill = pillRef.current;
+      if (!container || !pill) return;
+      const activeEl = container.querySelector<HTMLElement>(`[data-route-id="${routeId}"]`);
+      const offset = activeEl ? getOffsetWithin(activeEl, container) : null;
+      if (!offset) {
+        pill.style.opacity = "0";
+        lastPillTargetRef.current = null;
+        return;
+      }
+      const prev = lastPillTargetRef.current;
+      if (prev && prev.routeId === routeId && prev.sidebarOpen === sidebarOpen && prev.top === offset.top) {
+        return;
+      }
+      pill.classList.toggle("cr-nav-pill-animate", animate);
+      pill.style.transform = `translate3d(0, ${offset.top}px, 0)`;
+      pill.style.opacity = "1";
+      lastPillTargetRef.current = { routeId, sidebarOpen, top: offset.top };
+    },
+    [sidebarOpen],
+  );
 
   useLayoutEffect(() => {
     if (loading) {
-      prevSidebarOpenRef.current = null;
+      lastPillTargetRef.current = null;
       return;
     }
-    const container = navScrollRef.current;
-    if (!container) return;
-    const activeEl = container.querySelector<HTMLElement>(`[data-route-id="${activeRoute.id}"]`);
-    if (!activeEl) {
-      setPillTop(null);
-      prevSidebarOpenRef.current = sidebarOpen;
+    const prev = lastPillTargetRef.current;
+    if (prev && prev.routeId === activeRoute.id && prev.sidebarOpen === sidebarOpen) {
       return;
     }
-    const containerRect = container.getBoundingClientRect();
-    const activeRect = activeEl.getBoundingClientRect();
-    const nextTop = activeRect.top - containerRect.top + container.scrollTop;
-    const sameMode = prevSidebarOpenRef.current === sidebarOpen;
-    setPillAnimate(sameMode && prevSidebarOpenRef.current !== null);
-    setPillTop(nextTop);
-    prevSidebarOpenRef.current = sidebarOpen;
-  }, [activeRoute.id, sidebarOpen, loading]);
+    const animate = prev !== null && prev.sidebarOpen === sidebarOpen;
+    syncPillPosition(activeRoute.id, animate);
+  }, [activeRoute.id, sidebarOpen, loading, syncPillPosition]);
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -232,15 +249,14 @@ export function AppLayout() {
                 ref={navScrollRef}
                 className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3"
               >
-                {pillTop !== null && (
-                  <span
-                    aria-hidden="true"
-                    className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full border border-accent-border bg-secondary-container ${
-                      sidebarOpen ? "left-3 right-3 h-9.5" : "left-1/2 -ml-6 h-8.5 w-12"
-                    } ${pillAnimate ? "cr-nav-pill-animate" : ""}`}
-                    style={{ transform: `translate3d(0, ${pillTop}px, 0)` }}
-                  />
-                )}
+                <span
+                  ref={pillRef}
+                  aria-hidden="true"
+                  className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full border border-accent-border bg-secondary-container ${
+                    sidebarOpen ? "left-3 right-3 h-9.5" : "left-1/2 -ml-6 h-8.5 w-12"
+                  }`}
+                  style={{ opacity: 0 }}
+                />
                 {sidebarOpen ? (
                   <div className="relative space-y-4">
                     {NAV_GROUPS.map((group) => (
@@ -257,6 +273,17 @@ export function AppLayout() {
                                 data-route-id={item.id}
                                 to={item.path}
                                 end={item.exact}
+                                onClick={(event) => {
+                                  if (
+                                    event.button === 0 &&
+                                    !event.metaKey &&
+                                    !event.ctrlKey &&
+                                    !event.shiftKey &&
+                                    !event.altKey
+                                  ) {
+                                    syncPillPosition(item.id, true);
+                                  }
+                                }}
                                 className={({ isActive }) =>
                                   `group relative flex h-9.5 items-center gap-3 rounded-full px-3.5 text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
                                     isActive
@@ -316,6 +343,17 @@ export function AppLayout() {
                                   to={item.path}
                                   end={item.exact}
                                   aria-label={item.label}
+                                  onClick={(event) => {
+                                    if (
+                                      event.button === 0 &&
+                                      !event.metaKey &&
+                                      !event.ctrlKey &&
+                                      !event.shiftKey &&
+                                      !event.altKey
+                                    ) {
+                                      syncPillPosition(item.id, true);
+                                    }
+                                  }}
                                   className={({ isActive }) =>
                                     `relative grid h-8.5 w-12 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
                                       isActive

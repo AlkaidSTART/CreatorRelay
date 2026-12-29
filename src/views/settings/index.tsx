@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { motion, useReducedMotion } from "motion/react";
 import { Button } from "../../components/Button";
 import { Check, FolderOpen, Moon, Palette, RefreshCw, Sun } from "../../components/Icons";
-import { StaggerGroup, StaggerItem } from "../../components/MotionPrimitives";
 import { PageHeader } from "../../components/PageHeader";
-import { SNAPPY_SPRING } from "../../lib/motion";
 import { useUiStore, useWorkspaceStore } from "../../stores";
 import { ACCENT_THEMES, BACKGROUND_THEMES, getAccentTheme, splitThemeId } from "../../utils/themes";
 
@@ -14,7 +11,6 @@ type RuntimeDiagnosticsSummary = {
 };
 
 export function SettingsPage() {
-  const reducedMotion = useReducedMotion();
   const workspace = useWorkspaceStore((state) => state.workspace);
   const chooseWorkspace = useWorkspaceStore((state) => state.chooseWorkspace);
   const theme = useUiStore((state) => state.theme);
@@ -69,7 +65,7 @@ export function SettingsPage() {
               <p className="text-xs text-ink-muted">控制界面底色、文字对比度与品牌图标明暗风格</p>
             </div>
             <div role="radiogroup" aria-label="选择背景主题">
-              <StaggerGroup className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-5 sm:grid-cols-2">
                 {BACKGROUND_THEMES.map((item) => {
                   const isActive = item.id === background;
                   const previewSoft = item.isDark ? activeAccent.darkSoft : activeAccent.lightSoft;
@@ -78,7 +74,7 @@ export function SettingsPage() {
                     : activeAccent.lightButton;
                   const Icon = item.isDark ? Moon : Sun;
                   return (
-                    <StaggerItem key={item.id}>
+                    <div key={item.id}>
                       <button
                         type="button"
                         role="radio"
@@ -90,14 +86,12 @@ export function SettingsPage() {
                         }}
                         className="group relative flex h-full w-full cursor-pointer flex-col gap-3 rounded-md p-2 text-left transition-colors hover:bg-hover/35 active:scale-[0.985]"
                       >
-                        {isActive && (
-                          <motion.span
-                            layoutId={reducedMotion ? undefined : "cr-bg-theme-active-ring"}
-                            transition={SNAPPY_SPRING}
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 rounded-md ring-[1.5px] ring-accent"
-                          />
-                        )}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-0 rounded-md ring-[1.5px] ring-accent transition-opacity duration-150 ${
+                            isActive ? "opacity-100" : "opacity-0"
+                          }`}
+                        />
                         {/* Live Mini Preview */}
                         <div
                           aria-hidden="true"
@@ -171,10 +165,10 @@ export function SettingsPage() {
                           </span>
                         </div>
                       </button>
-                    </StaggerItem>
+                    </div>
                   );
                 })}
-              </StaggerGroup>
+              </div>
             </div>
           </section>
 
@@ -189,14 +183,14 @@ export function SettingsPage() {
               </p>
             </div>
             <div role="radiogroup" aria-label="选择颜色图标主题">
-              <StaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {ACCENT_THEMES.map((item) => {
                   const isActive = item.id === accent;
                   const swatch = isDark ? item.darkAccent : item.lightAccent;
                   const soft = isDark ? item.darkSoft : item.lightSoft;
                   const onAccent = isDark ? item.darkOnAccent : item.lightOnAccent;
                   return (
-                    <StaggerItem key={item.id}>
+                    <div key={item.id}>
                       <button
                         type="button"
                         role="radio"
@@ -210,14 +204,12 @@ export function SettingsPage() {
                           isActive ? "border-transparent" : "border-border"
                         }`}
                       >
-                        {isActive && (
-                          <motion.span
-                            layoutId={reducedMotion ? undefined : "cr-accent-theme-active-ring"}
-                            transition={SNAPPY_SPRING}
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 rounded-md ring-[1.5px] ring-accent"
-                          />
-                        )}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-0 rounded-md ring-[1.5px] ring-accent transition-opacity duration-150 ${
+                            isActive ? "opacity-100" : "opacity-0"
+                          }`}
+                        />
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span
@@ -251,10 +243,10 @@ export function SettingsPage() {
                           <p className="mt-1 text-xs text-ink-muted">{item.description}</p>
                         </div>
                       </button>
-                    </StaggerItem>
+                    </div>
                   );
                 })}
-              </StaggerGroup>
+              </div>
             </div>
           </section>
 

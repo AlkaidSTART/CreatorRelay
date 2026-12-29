@@ -227,26 +227,35 @@ export function OverviewTrendChart({
 
     let disposed = false;
     let observer: ResizeObserver | null = null;
+    let frameId = 0;
     const handleResize = () => {
       chartRef.current?.resize();
     };
 
-    const frameId = requestAnimationFrame(() => {
-      if (disposed || !containerRef.current) return;
-      const chart = echarts.init(containerRef.current);
-      chartRef.current = chart;
-      chart.setOption(buildOverviewTrendOption(latestDatasetRef.current), true);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const initDelay = prefersReducedMotion ? 0 : 190;
 
-      if (typeof ResizeObserver !== "undefined") {
-        observer = new ResizeObserver(handleResize);
-        observer.observe(containerRef.current);
-      } else {
-        window.addEventListener("resize", handleResize);
-      }
-    });
+    const timerId = window.setTimeout(() => {
+      frameId = requestAnimationFrame(() => {
+        if (disposed || !containerRef.current) return;
+        const chart = echarts.init(containerRef.current);
+        chartRef.current = chart;
+        chart.setOption(buildOverviewTrendOption(latestDatasetRef.current), true);
+
+        if (typeof ResizeObserver !== "undefined") {
+          observer = new ResizeObserver(handleResize);
+          observer.observe(containerRef.current);
+        } else {
+          window.addEventListener("resize", handleResize);
+        }
+      });
+    }, initDelay);
 
     return () => {
       disposed = true;
+      window.clearTimeout(timerId);
       cancelAnimationFrame(frameId);
       if (observer) {
         observer.disconnect();

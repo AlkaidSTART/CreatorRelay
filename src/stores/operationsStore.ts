@@ -161,7 +161,9 @@ function upsertTask(tasks: PublishTask[], task: PublishTask): PublishTask[] {
   return exists ? tasks.map((item) => (item.id === task.id ? task : item)) : [task, ...tasks];
 }
 
-const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => ({
+const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => {
+  let lastDemoAnalyticsKey: string | null = null;
+  return {
   tasks: initialDemoTasks,
   works: initialDemoWorks,
   syncRuns: [],
@@ -227,6 +229,9 @@ const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => 
 
   loadAnalytics: async (query) => {
     if (!isTauri()) {
+      const key = `${query.range}|${query.granularity}|${query.platformId ?? ""}|${query.accountId ?? ""}|${query.contentKind ?? ""}|${query.workId ?? ""}`;
+      if (lastDemoAnalyticsKey === key && get().analytics !== null) return;
+      lastDemoAnalyticsKey = key;
       set({ analytics: buildDemoAnalytics(query) });
       return;
     }
@@ -240,7 +245,7 @@ const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => 
 
   loadDashboard: async (filter) => {
     if (!isTauri()) {
-      set({ dashboard: null });
+      if (get().dashboard !== null) set({ dashboard: null });
       return;
     }
     try {
@@ -562,7 +567,8 @@ const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => 
 
   selectWork: (selectedWork) => set({ selectedWork }),
   clearPreview: () => set({ preview: null }),
-});
+  };
+};
 
 export const useOperationsStore = create<OperationsStore>()(createOperationsStoreState);
 
