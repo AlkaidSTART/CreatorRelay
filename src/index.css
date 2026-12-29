@@ -187,6 +187,12 @@
   --chart-5: #737373;
   --chart-6: #b3b3b3;
 
+  /* Brand logo tile tokens */
+  --logo-bg: linear-gradient(180deg, #ffffff 0%, #f2f2f2 100%);
+  --logo-border: rgb(0 0 0 / 0.09);
+  --logo-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(0 0 0 / 0.06);
+  --logo-ink: #0a0a0a;
+
   color-scheme: light;
 }
 
@@ -253,6 +259,12 @@
   --chart-4: #fafafa;
   --chart-5: #8f8f8f;
   --chart-6: #4d4d4d;
+
+  /* Brand logo tile tokens */
+  --logo-bg: linear-gradient(180deg, #262626 0%, #121212 100%);
+  --logo-border: rgb(255 255 255 / 0.14);
+  --logo-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 6px rgb(0 0 0 / 0.45);
+  --logo-ink: #f5f5f5;
 
   color-scheme: dark;
 }
@@ -664,5 +676,16 @@ select {
   }
   .cr-btn-primary:hover:not(:disabled) {
     background-color: var(--btn-primary-hover);
+  }
+
+  /* Theme-adaptive brand logo tile */
+  .cr-brand-tile {
+    background: var(--logo-bg);
+    border: 1px solid var(--logo-border);
+    box-shadow: var(--logo-shadow);
+    transition:
+      background 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
   }
 }

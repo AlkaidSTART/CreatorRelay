@@ -1,26 +1,102 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <style>
+    .tile-fill {
+      fill: url(#tileBgLight);
+      stroke: rgba(0, 0, 0, 0.09);
+    }
+    .tile-highlight {
+      stroke: rgba(255, 255, 255, 0.9);
+    }
+    .emblem-stroke {
+      stroke: #0a0a0a;
+    }
+    .emblem-fill {
+      fill: #0a0a0a;
+    }
+    .tile-shadow {
+      flood-color: #000000;
+      flood-opacity: 0.08;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .tile-fill {
+        fill: url(#tileBgDark);
+        stroke: rgba(255, 255, 255, 0.14);
+      }
+      .tile-highlight {
+        stroke: rgba(255, 255, 255, 0.1);
+      }
+      .emblem-stroke {
+        stroke: #f5f5f5;
+      }
+      .emblem-fill {
+        fill: #f5f5f5;
+      }
+      .tile-shadow {
+        flood-color: #000000;
+        flood-opacity: 0.45;
+      }
+    }
+  </style>
+
   <defs>
+    <linearGradient id="tileBgLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f2f2f2" />
+    </linearGradient>
+    <linearGradient id="tileBgDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#262626" />
+      <stop offset="100%" stop-color="#121212" />
+    </linearGradient>
     <filter id="tileShadow" x="-15%" y="-10%" width="130%" height="130%">
-      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000000" flood-opacity="0.10" />
+      <feDropShadow
+        class="tile-shadow"
+        dx="0"
+        dy="14"
+        stdDeviation="18"
+        flood-color="#000000"
+        flood-opacity="0.08"
+      />
     </filter>
   </defs>
 
   <!-- macOS Squircle Tile -->
   <rect
+    class="tile-fill"
     x="88"
     y="88"
     width="848"
     height="848"
     rx="192"
-    fill="#ffffff"
-    stroke="#e5e5e5"
-    stroke-width="3"
+    fill="url(#tileBgLight)"
+    stroke="rgba(0, 0, 0, 0.09)"
+    stroke-width="10"
     filter="url(#tileShadow)"
+  />
+  <!-- Subtle Top Inner Specular Rim -->
+  <rect
+    class="tile-highlight"
+    x="98"
+    y="98"
+    width="828"
+    height="828"
+    rx="182"
+    fill="none"
+    stroke="rgba(255, 255, 255, 0.9)"
+    stroke-width="4"
+    stroke-opacity="0.7"
   />
 
   <!-- Geometric Line Emblem -->
   <g transform="translate(512 512) scale(1.12) translate(-512 -512)">
-    <g fill="none" stroke="#0a0a0a" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+    <g
+      class="emblem-stroke"
+      fill="none"
+      stroke="#0a0a0a"
+      stroke-width="25"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
       <!-- Open Circular Arc (Creator / Local Workspace) -->
       <path d="M 668.1 459.8 A 204 204 0 1 1 567.8 335.9" />
       <!-- Upper Relay Arc -->
@@ -30,6 +106,6 @@
     </g>
 
     <!-- Focal Origin Dot -->
-    <circle cx="472" cy="516" r="18" fill="#0a0a0a" />
+    <circle class="emblem-fill" cx="472" cy="516" r="18" fill="#0a0a0a" />
   </g>
 </svg>

@@ -10,6 +10,7 @@ import {
   X,
 } from "../components/Icons";
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router";
+import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { TextInput } from "../components/TextInput";
 import {
@@ -20,12 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "../components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../components/ui/tooltip";
 import { EMPHASIZED_EASE, SNAPPY_SPRING } from "../lib/motion";
 import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "../routes/navigation";
 import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "../stores";
@@ -84,9 +80,7 @@ export function AppLayout() {
     }
     const container = navScrollRef.current;
     if (!container) return;
-    const activeEl = container.querySelector<HTMLElement>(
-      `[data-route-id="${activeRoute.id}"]`,
-    );
+    const activeEl = container.querySelector<HTMLElement>(`[data-route-id="${activeRoute.id}"]`);
     if (!activeEl) {
       setPillTop(null);
       prevSidebarOpenRef.current = sidebarOpen;
@@ -161,9 +155,8 @@ export function AppLayout() {
         <motion.div
           animate={{ scale: [0.96, 1.03, 0.96] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          className="grid h-12 w-12 place-items-center rounded-md border border-border bg-surface shadow-elevation-1"
         >
-          <img className="h-7 w-7 object-contain" src="/icon.svg" alt="" />
+          <BrandLogo size={44} />
         </motion.div>
         <span className="text-xs font-medium text-ink-muted">正在加载工作区...</span>
       </div>
@@ -193,11 +186,7 @@ export function AppLayout() {
                 onClick={() => navigate("/dashboard")}
                 className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-1.5 py-1 text-left transition-colors hover:bg-hover/70"
               >
-                <img
-                  className="h-6 w-6 shrink-0 object-contain"
-                  src="/icon.svg"
-                  alt="CreatorRelay"
-                />
+                <BrandLogo size={24} className="shrink-0" />
                 <span className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] text-ink">
                   CreatorRelay
                 </span>
@@ -257,9 +246,7 @@ export function AppLayout() {
                   <span
                     aria-hidden="true"
                     className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full border border-accent-border bg-secondary-container ${
-                      sidebarOpen
-                        ? "left-3 right-3 h-9.5"
-                        : "left-1/2 -ml-6 h-8.5 w-12"
+                      sidebarOpen ? "left-3 right-3 h-9.5" : "left-1/2 -ml-6 h-8.5 w-12"
                     } ${pillAnimate ? "cr-nav-pill-animate" : ""}`}
                     style={{ transform: `translate3d(0, ${pillTop}px, 0)` }}
                   />
