@@ -38,198 +38,225 @@ export function PublishTaskList({
 }: Props) {
   return (
     <section>
-      <div className="panel divide-y divide-line">
-        {visibleTasks.map((task) => {
-          const meta = PUBLISH_STATUS_META[task.status];
-          const tone = task.paused ? "err" : STATUS_TONE[task.status];
-          const canCancel = !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
-          const isManualPending =
-            task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
-          const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
-          const menuOpen = openMenuId === task.id;
+      {visibleTasks.length > 0 && (
+        <div>
+          <div className="hidden grid-cols-[minmax(0,1fr)_120px_auto] items-center gap-4 border-b border-line/70 px-2 pb-2.5 text-[11px] font-medium tracking-[0.04em] text-ink-muted md:grid">
+            <span>任务与目标</span>
+            <span>状态</span>
+            <span className="text-right">操作</span>
+          </div>
+          <div className="divide-y divide-line">
+            {visibleTasks.map((task) => {
+              const meta = PUBLISH_STATUS_META[task.status];
+              const tone = task.paused ? "err" : STATUS_TONE[task.status];
+              const canCancel = !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
+              const isManualPending =
+                task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
+              const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
+              const menuOpen = openMenuId === task.id;
+              const hasIssue = Boolean(task.paused || task.errorMessage);
 
-          return (
-            <div
-              key={task.id}
-              className="relative flex flex-wrap items-center gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
-            >
-              {/* Platform Icon + Title & Meta */}
-              <div className="flex min-w-[260px] flex-1 items-center gap-3">
-                <PlatformLogo platformName={task.platformName} size={22} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-ink">{task.title}</span>
-                    {task.paused && <span className="shrink-0 text-xs text-err">已暂停</span>}
+              return (
+                <div
+                  key={task.id}
+                  className={`relative flex flex-wrap items-center gap-4 py-4 transition-colors hover:bg-hover/35 md:grid md:grid-cols-[minmax(0,1fr)_120px_auto] ${
+                    hasIssue ? "border-l-2 border-err bg-err-container/15 pl-3.5 pr-2" : "px-2"
+                  }`}
+                >
+                  {/* Platform Icon + Title & Meta */}
+                  <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
+                    <PlatformLogo
+                      platformId={task.platformId}
+                      platformName={task.platformName}
+                      size={22}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium text-ink">{task.title}</span>
+                        {task.paused && (
+                          <span className="shrink-0 text-xs font-medium text-err">已暂停</span>
+                        )}
+                      </div>
+                      <div className="mt-1 truncate text-xs text-ink-muted">
+                        {task.platformName} · {task.accountAlias} ·{" "}
+                        {contentKindText(task.contentKind)} ·{" "}
+                        {task.executionMode === "auto" ? "自动发布" : "人工发布"} ·{" "}
+                        {task.scheduledAt
+                          ? `计划 ${formatTime(task.scheduledAt)}`
+                          : formatTime(task.updatedAt)}
+                        {task.externalId ? ` · ID ${task.externalId}` : ""}
+                      </div>
+                      {hasIssue && (
+                        <p className="mt-1 truncate text-xs text-err">{taskActionSummary(task)}</p>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-1 truncate text-xs text-ink-muted">
-                    {task.platformName} · {task.accountAlias} · {contentKindText(task.contentKind)}{" "}
-                    · {task.executionMode === "auto" ? "自动发布" : "人工发布"} ·{" "}
-                    {task.scheduledAt
-                      ? `计划 ${formatTime(task.scheduledAt)}`
-                      : formatTime(task.updatedAt)}
-                    {task.externalId ? ` · ID ${task.externalId}` : ""}
+
+                  {/* Fixed Status Column */}
+                  <div className="shrink-0">
+                    <StatusText tone={tone} variant="plain">
+                      {meta.label}
+                    </StatusText>
                   </div>
-                  {(task.paused || task.errorMessage) && (
-                    <p className="mt-1 truncate text-xs text-err">{taskActionSummary(task)}</p>
-                  )}
-                </div>
-              </div>
 
-              {/* Fixed Status Column */}
-              <div className="w-28 shrink-0">
-                <StatusText tone={tone}>{meta.label}</StatusText>
-              </div>
-
-              {/* 1 Contextual Primary Action + "..." Menu */}
-              <div className="relative flex w-auto min-w-40 shrink-0 items-center justify-end gap-1">
-                {task.status === "CREATED" && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={working}
-                    onClick={() => void handlePreview(task)}
-                  >
-                    预览并确认
-                  </Button>
-                )}
-
-                {task.status === "SUCCESS" && (
-                  <Button variant="secondary" size="sm" onClick={() => void handleOpenResult(task)}>
-                    查看外部作品
-                  </Button>
-                )}
-
-                {task.status === "FAILED" && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={async () => {
-                      const updated = await retryTask(task.id);
-                      if (updated) showToast("已重新进入预览确认");
-                    }}
-                  >
-                    重新准备
-                  </Button>
-                )}
-
-                {task.status === "NEEDS_MANUAL_ACTION" &&
-                  (task.paused ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={async () => {
-                        const resumed = await resumeAccountTasks(task.accountId);
-                        showToast(
-                          resumed.length
-                            ? "账号已恢复，可重新预览任务"
-                            : "账号仍不可用，请先在平台账号中重新授权",
-                        );
-                      }}
-                    >
-                      恢复账号任务
-                    </Button>
-                  ) : isUncertain(task) ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        setResolveTask(task);
-                        setExternalId(task.externalId ?? "");
-                        setExternalUrl(task.externalUrl ?? "");
-                      }}
-                    >
-                      核对平台结果
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => void handleStartManual(task)}
-                    >
-                      开始人工发布
-                    </Button>
-                  ))}
-
-                {task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task) && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setManualTask(task);
-                      setExternalId("");
-                      setExternalUrl("");
-                    }}
-                  >
-                    回传结果
-                  </Button>
-                )}
-
-                {hasMenu && (
-                  <DropdownMenu
-                    open={menuOpen}
-                    onOpenChange={(open) => setOpenMenuId(open ? task.id : null)}
-                  >
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={`更多操作 ${task.title}`}
-                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink"
+                  {/* 1 Contextual Primary Action + "..." Menu */}
+                  <div className="relative ml-auto flex shrink-0 items-center justify-end gap-1.5">
+                    {task.status === "CREATED" && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={working}
+                        onClick={() => void handlePreview(task)}
                       >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      {task.status === "CREATED" && (
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            setScheduleTask(task);
-                            setScheduleValue("");
+                        预览并确认
+                      </Button>
+                    )}
+
+                    {task.status === "SUCCESS" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void handleOpenResult(task)}
+                      >
+                        查看外部作品
+                      </Button>
+                    )}
+
+                    {task.status === "FAILED" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={async () => {
+                          const updated = await retryTask(task.id);
+                          if (updated) showToast("已重新进入预览确认");
+                        }}
+                      >
+                        重新准备
+                      </Button>
+                    )}
+
+                    {task.status === "NEEDS_MANUAL_ACTION" &&
+                      (task.paused ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={async () => {
+                            const resumed = await resumeAccountTasks(task.accountId);
+                            showToast(
+                              resumed.length
+                                ? "账号已恢复，可重新预览任务"
+                                : "账号仍不可用，请先在平台账号中重新授权",
+                            );
                           }}
                         >
-                          定时发布
-                        </DropdownMenuItem>
+                          恢复账号任务
+                        </Button>
+                      ) : isUncertain(task) ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            setResolveTask(task);
+                            setExternalId(task.externalId ?? "");
+                            setExternalUrl(task.externalUrl ?? "");
+                          }}
+                        >
+                          核对平台结果
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => void handleStartManual(task)}
+                        >
+                          开始人工发布
+                        </Button>
+                      ))}
+
+                    {task.status === "NEEDS_MANUAL_ACTION" &&
+                      !task.paused &&
+                      !isUncertain(task) && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setManualTask(task);
+                            setExternalId("");
+                            setExternalUrl("");
+                          }}
+                        >
+                          回传结果
+                        </Button>
                       )}
-                      {isManualPending && (
-                        <>
-                          <DropdownMenuItem onSelect={() => void handleOpenPlatform(task)}>
-                            仅打开平台
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              setManualTask(task);
-                              setExternalId("");
-                              setExternalUrl("");
-                            }}
+
+                    {hasMenu && (
+                      <DropdownMenu
+                        open={menuOpen}
+                        onOpenChange={(open) => setOpenMenuId(open ? task.id : null)}
+                      >
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`更多操作 ${task.title}`}
+                            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink"
                           >
-                            手动记录结果
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      {canCancel && (task.status === "CREATED" || isManualPending) && (
-                        <DropdownMenuSeparator />
-                      )}
-                      {canCancel && (
-                        <DropdownMenuItem
-                          onSelect={async () => {
-                            const updated = await cancelTask(task.id, "用户从发布中心取消");
-                            if (updated) showToast("发布任务已取消");
-                          }}
-                          className="text-err data-[highlighted]:bg-err-container/70 data-[highlighted]:text-err"
-                        >
-                          取消任务
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                            <MoreHorizontal size={16} />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-40">
+                          {task.status === "CREATED" && (
+                            <DropdownMenuItem
+                              onSelect={() => {
+                                setScheduleTask(task);
+                                setScheduleValue("");
+                              }}
+                            >
+                              定时发布
+                            </DropdownMenuItem>
+                          )}
+                          {isManualPending && (
+                            <>
+                              <DropdownMenuItem onSelect={() => void handleOpenPlatform(task)}>
+                                仅打开平台
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => {
+                                  setManualTask(task);
+                                  setExternalId("");
+                                  setExternalUrl("");
+                                }}
+                              >
+                                手动记录结果
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {canCancel && (task.status === "CREATED" || isManualPending) && (
+                            <DropdownMenuSeparator />
+                          )}
+                          {canCancel && (
+                            <DropdownMenuItem
+                              onSelect={async () => {
+                                const updated = await cancelTask(task.id, "用户从发布中心取消");
+                                if (updated) showToast("发布任务已取消");
+                              }}
+                              className="text-err data-[highlighted]:bg-err-container/70 data-[highlighted]:text-err"
+                            >
+                              取消任务
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {!visibleTasks.length && (
-        <div className="flex items-center justify-between py-6 text-sm text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-10 text-sm text-ink-muted">
           <span>当前筛选条件下暂无发布任务。</span>
           <Button variant="secondary" size="sm" onClick={() => navigate("/studio")}>
             前往内容工作室

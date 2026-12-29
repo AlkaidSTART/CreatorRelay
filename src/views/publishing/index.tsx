@@ -25,11 +25,12 @@ export function PublishingPage() {
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="发布中心"
+        description="管理自动与人工发布队列、定时调度及结果回传"
         actions={
           <>
             <Button
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={async () => {
                 const executed = await runDueTasks();
                 showToast(
@@ -39,10 +40,10 @@ export function PublishingPage() {
                 );
               }}
             >
-              <Play size={14} />
+              <Play size={13} />
               运行到期任务
             </Button>
-            <Button variant="primary" size="md" onClick={() => navigate("/studio")}>
+            <Button variant="primary" size="sm" onClick={() => navigate("/studio")}>
               <Plus size={14} />
               从平台稿发起
             </Button>
@@ -50,10 +51,12 @@ export function PublishingPage() {
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-7 pt-2 pb-7">
-        <TaskFilters {...taskFilters} />
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
+        <div className="mx-auto max-w-[1320px] space-y-6">
+          <TaskFilters {...taskFilters} />
 
-        <PublishTaskList {...publishTaskList} />
+          <PublishTaskList {...publishTaskList} />
+        </div>
       </div>
 
       <PublishPreviewModal {...publishPreviewModal} />
