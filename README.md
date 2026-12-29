@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./src-tauri/icons/128x128@2x.png" alt="" width="96" height="96" />
+  <img src="./public/icon.svg" alt="CreatorRelay Logo" width="92" height="92" />
   <h1>CreatorRelay</h1>
   <p><strong>一份主稿，多个版本。每个账号发了哪一版，都有迹可循。</strong></p>
   <p>为多平台创作者打造的本地优先桌面工作台 · macOS &amp; Windows</p>
@@ -13,6 +13,7 @@
   <p>
     <a href="https://github.com/AlkaidSTART/CreatorRelay/releases"><strong>下载安装包</strong></a> ·
     <a href="#第一次使用">第一次使用</a> ·
+    <a href="#界面预览">界面预览</a> ·
     <a href="#平台能力">平台能力</a> ·
     <a href="#技术架构">技术架构</a> ·
     <a href="#本地开发">本地开发</a> ·
@@ -22,7 +23,7 @@
 
 ![内容工作室预览一篇带有引用、标题和列表的技术文章](./.github/images/article.png)
 
-<p align="center"><sub>内容工作室 · Markdown 文章预览 · Web 演示环境，使用示例稿件</sub></p>
+<p align="center"><sub>内容工作室 · Markdown 图文文章预览与创作发布引导条 · 当前界面实拍（Web 预览环境，使用示例稿件）</sub></p>
 
 **发布前五分钟，你发现文章里的性能数据写错了。** 掘金版已经补了测试代码，知乎版重写了开头，公众号版换了封面。改完主稿，怎么找到还在用旧数据的版本，又保住每一处手改？
 
@@ -39,12 +40,14 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 从 [GitHub Releases](https://github.com/AlkaidSTART/CreatorRelay/releases) 选择 macOS 通用版 `.dmg`（Apple Silicon / Intel）或 Windows 安装包 `.exe`，可用同一版本的 `SHA256SUMS.txt` 校验文件。也可以[从源码启动](#本地开发)。
 
+工作台侧边栏已按 **1 平台账号 → 2 内容工作室 → 3 发布中心 → 4 内容中心 → 5 数据分析** 的执行顺序组织，并内置可随时跳过或恢复的 SOP 步骤引导条。
+
 **先用一篇短文试试版本保护。** 前三步只操作本地稿件，无需对外发布。
 
-1. **选择工作区。** 在设置中选一个本地文件夹，进入内容工作室，新建一篇图文文章，写入一段正文并插入图片。
+1. **选择工作区。** 在「设置 → 常规与外观」中选一个本地文件夹，进入内容工作室，新建一篇图文文章，写入一段正文并插入图片。
 2. **制作平台稿。** 生成一份平台稿，单独改写开头并保存。回到主稿，原来的开头仍在。
 3. **模拟临时改稿。** 修改主稿中的一个数字并保存，再打开平台稿。看到来源变更提示后，保留平台稿并手动修正数字，检查改写过的开头是否还在。
-4. **准备发布。** 添加目标账号，为选定版本创建任务。逐项核对账号、标题、正文、封面和媒体顺序，再用人工发布包到平台完成提交。
+4. **准备发布。** 添加目标账号，为选定版本创建任务。逐项核对账号、标题、正文、封面和媒体顺序，再用人工发布包到平台完成提交并回传结果。
 
 > 如果任务创建后又改了稿，请重新核对任务快照。旧任务仍保留创建时的内容，需要发布新版时请为新版创建任务。
 
@@ -54,15 +57,32 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 | --- | --- |
 | **视频** | 将主视频、封面、标题、标签和发布说明放在同一个内容包里，预览时可直接播放。 |
 | **图文** | 拖动图片调整顺序，为每张图写说明，按发布顺序预览整组卡片。 |
-| **图文文章 / 纯文章** | 用 Markdown 写正文，通过 `/` 插入标题、引用或代码块。图文文章还可以引用包内素材。 |
-| **多账号发布** | 按「内容版本 × 平台 × 账号」拆分任务，分别记录预览、确认和执行结果。结果不明时先人工核对，避免重复提交。 |
+| **图文文章 / 纯文章** | 用 Markdown 写正文，支持标题、引用、列表和代码块，实时切换编辑与预览。图文文章还可以引用包内素材。 |
+| **多账号发布** | 按「内容版本 × 平台 × 账号」拆分任务，支持人工发布包、定时队列、暂停恢复及结果回传。结果不明时先人工核对，避免重复提交。 |
 | **作品与指标** | 对已接入的数据按平台作品 ID 去重，保留指标原名、定义、单位和采集时间。复盘时可以区分不同平台对“播放”的定义。 |
+| **主题与外观** | 支持 **纯白 / 纯黑** 背景主题，以及 **极简 / 宝蓝 / 翡翠 / 绯红** 四套点缀色图标主题，可从侧边栏左下角或设置页即时切换。 |
+
+## 界面预览
+
+以下截图均来自当前版本界面实拍（Web 预览环境，使用示例账号与演示数据；桌面端直接读写本地工作区文件夹与 SQLite 数据库）。
+
+![发布中心按状态筛选并展示需要人工处理、定时发布、发布成功和发布失败等任务](./.github/images/publishing.png)
+
+<p align="center"><sub>发布中心 · 人工发布、定时队列、发布成功与会话过期暂停状态</sub></p>
+
+![数据分析页面按时间粒度和渠道维度展示多平台流量趋势折线图](./.github/images/analytics.png)
+
+<p align="center"><sub>数据分析 · 多平台流量趋势对比（支持按日 / 周 / 月及近 7 / 30 / 90 天切换）</sub></p>
+
+![纯黑主题下的运营总览页面，展示运营趋势图表、待处理与风险列表及快捷入口](./.github/images/dashboard-dark.png)
+
+<p align="center"><sub>运营总览 · 纯黑（Pure Black）主题，聚合发布趋势、待处理风险与快捷入口</sub></p>
 
 ## 平台能力
 
-![平台账号页面按技术社区、内容图文和视频平台分组展示账号与授权状态](./.github/images/platforms.png)
+![平台账号页面按技术社区、深度图文和视频平台分组展示账号、能力状态与授权状态](./.github/images/platforms.png)
 
-<p align="center"><sub>平台账号 · Web 演示环境，账号及授权状态均为示例</sub></p>
+<p align="center"><sub>平台账号 · 10 个已登记平台分组展示会话状态与可用能力（Web 预览环境，示例账号）</sub></p>
 
 [平台登记表](./src-tauri/resources/ecosystem/platform-admissions.json) 分别评估每个平台对视频、图文、图文文章和纯文章的读取与发布能力。下表按常见创作场景分组，具体能力取决于内容形态、账号状态和授权。
 
@@ -73,6 +93,14 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 | 文章与专栏 | 微信公众号、掘金、CSDN、知乎 | 人工发布 |
 
 **能打开创作者中心、能读取作品、能通过 API 发布，是三项独立能力。** 当前登记表中所有平台的 `autoPublishAllowed` 均为 `false`。作品同步和指标读取也需要对应适配器与账号权限，详见[平台准入规则](./docs/ecosystem-expansion.md)。
+
+### 浏览器扩展协助（开发版）
+
+仓库内置 [`CreatorRelay Bridge`](./browser-extension/README.md) 浏览器扩展（`0.2.0`），用于打通桌面端与日常 Chrome / Edge 浏览器：
+
+- **设备配对与测试页验证**：通过本机回环 WebSocket 配对，支持断线重连与队列补发、跨工作区暂停及一键撤销配对。
+- **小红书账号识别**：用户点击识别后读取创作者中心可见账号信息，需在桌面端确认后绑定。
+- **小红书图文辅助发布（模拟验证阶段）**：在预览确认并授权后协助按顺序上传图片、填写标题/正文/话题，**不自动点击发布**，仍需本人检查并提交。真实站点兼容性与发布回传尚待验证。
 
 ### AI 助手能做什么
 
@@ -88,7 +116,7 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 ## 技术架构
 
-React 19 与 TypeScript 构建桌面界面，通过 Tauri 2 命令调用 Rust 核心服务。编辑器和 AI 工具共用内容、账号与发布服务。下面是一次创作在磁盘上留下的文件。
+React 19 与 TypeScript 构建桌面界面，通过 Tauri 2 命令调用 Rust 核心服务。编辑器、发布流程和 AI 工具共用内容、账号与发布服务。下面是一次创作在磁盘上留下的文件。
 
 ```text
 workspace/
@@ -107,10 +135,11 @@ SQLite 保存索引、任务、对话和审计记录，系统凭据库管理密�
 
 | 想了解的实现 | 代码入口 |
 | --- | --- |
-| 桌面界面与状态管理 | [页面](./src/views/) · [状态](./src/stores/) |
+| 桌面界面、路由与状态管理 | [页面](./src/views/) · [导航](./src/routes/navigation.ts) · [状态](./src/stores/) |
 | 主稿、素材与工作区 | [内容服务](./src-tauri/src/content/) · [工作区](./src-tauri/src/workspace/) |
 | 平台接入与权限判断 | [账号](./src-tauri/src/platforms/) · [适配器](./src-tauri/src/plugins/) · [平台准入](./src-tauri/src/ecosystem/) |
-| 发布任务、作品同步与指标 | [运营服务](./src-tauri/src/operations/) · [分析页面](./src/views/analytics/) |
+| 发布任务、作品同步与指标 | [发布页](./src/views/publishing/) · [运营服务](./src-tauri/src/operations/) · [分析页面](./src/views/analytics/) |
+| 浏览器扩展与消息桥接 | [扩展源码](./browser-extension/) · [桥接服务](./src-tauri/src/extension_bridge/) |
 | 模型调用与工具执行 | [AI](./src-tauri/src/ai/) · [MCP Host](./src-tauri/src/mcp/) · [浏览器桥接](./src-tauri/src/browser_bridge/) |
 
 ---
@@ -152,6 +181,9 @@ pnpm format:check
 # 运行前端单元测试
 pnpm test
 
+# 运行浏览器扩展单元测试（使用本地模拟页面，不访问平台）
+pnpm test:extension
+
 # 运行 Rust 后端测试
 cargo test --manifest-path src-tauri/Cargo.toml
 
@@ -172,6 +204,7 @@ pnpm tauri build
 
 ### 产品与架构文档
 
+- [完整使用 SOP｜从一份主稿到多账号发布](./docs/CreatorRelay-SOP.md)
 - [产品需求文档（PRD V0.4）](./docs/CreatorRelay-PRD-v0.4.md)
 - [M1 桌面基础设施实现说明](./docs/m1-desktop-foundation.md)
 - [本地内容工作区格式说明](./docs/local-workspace-format.md)
@@ -182,6 +215,7 @@ pnpm tauri build
 - [MCP Host、工具权限与 Assistant 运行说明（M7）](./docs/mcp-agent.md)
 - [平台 MCP 拆分与接口映射](./docs/platform-mcp.md)
 - [日常浏览器结果回传计划（测试页原型）](./docs/browser-extension-bridge.md)
+- [CreatorRelay Bridge 浏览器扩展说明](./browser-extension/README.md)
 - [生态扩展、平台准入与插件市场治理（M8）](./docs/ecosystem-expansion.md)
 
 ### 架构决策记录（ADR）与里程碑
@@ -229,7 +263,7 @@ CI/CD 发版工作流位于 [`.github/workflows/release.yml`](./.github/workflow
 1. Fork 本仓库并从 `main` 创建特性分支（如 `feat/your-feature` 或 `fix/your-bug`）。
 2. 完成代码与文档修改，确保本地检查全部通过：
    ```bash
-   pnpm typecheck && pnpm lint && pnpm test
+   pnpm typecheck && pnpm lint && pnpm test && pnpm test:extension
    cargo test --manifest-path src-tauri/Cargo.toml
    ```
 3. 涉及阶段里程碑变更时，请同步遵循 [`AGENTS.md`](./AGENTS.md) 与 [`progress/README.md`](./progress/README.md) 中的验收与文档记录规范。
