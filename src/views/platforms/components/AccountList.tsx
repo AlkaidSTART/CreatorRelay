@@ -31,6 +31,7 @@ export function AccountList({
   openEdit,
   handleCheck,
   handleBeginAuth,
+  handleConnectExtension,
   handlePreviewDelete,
 }: Props) {
   return accounts.length === 0 ? (
@@ -126,14 +127,25 @@ export function AccountList({
                   {/* Actions */}
                   <div className="relative flex shrink-0 items-center gap-1">
                     {!disabled && account.status !== "ACTIVE" ? (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void handleBeginAuth(account)}
-                      >
-                        {account.status === "UNAUTHORIZED" ? "验证身份" : "重新授权"}
-                      </Button>
+                      account.platformId === "xiaohongshu" ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => handleConnectExtension(account)}
+                        >
+                          连接插件
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleBeginAuth(account)}
+                        >
+                          {account.status === "UNAUTHORIZED" ? "验证身份" : "重新授权"}
+                        </Button>
+                      )
                     ) : (
                       <Button
                         variant="secondary"
@@ -165,6 +177,14 @@ export function AccountList({
                         >
                           检测状态
                         </DropdownMenuItem>
+                        {account.platformId === "xiaohongshu" && (
+                          <DropdownMenuItem
+                            disabled={busy}
+                            onSelect={() => void handleBeginAuth(account)}
+                          >
+                            人工流程说明
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onSelect={() => openEdit(account)}>
                           编辑设置
                         </DropdownMenuItem>

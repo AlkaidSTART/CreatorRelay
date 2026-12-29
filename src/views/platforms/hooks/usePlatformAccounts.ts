@@ -13,6 +13,10 @@ import {
   usableAuthMethod,
 } from "../model";
 
+function scrollToSection(sectionId: string) {
+  document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export function usePlatformAccounts() {
   const showToast = useUiStore((state) => state.showToast);
   const catalog = usePlatformStore((state) => state.catalog);
@@ -40,11 +44,19 @@ export function usePlatformAccounts() {
   const [deleteState, setDeleteState] = useState<DeleteState | null>(null);
   const [busyAccountId, setBusyAccountId] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [showCreatorCenters, setShowCreatorCenters] = useState(false);
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  function handleConnectExtension(account?: PlatformAccountItem) {
+    scrollToSection("extension-bridge");
+    showToast(
+      account
+        ? `${account.platformName}需通过下方「浏览器插件连接」配对并确认账号`
+        : "请在下方「浏览器插件连接」中连接 Chrome 或 Edge 扩展",
+    );
+  }
 
   const visibleGroups = useMemo(
     () =>
@@ -244,8 +256,7 @@ export function usePlatformAccounts() {
     catalog,
     setAddPlatformId,
     setAddAlias,
-    showCreatorCenters,
-    setShowCreatorCenters,
+    scrollToCreatorCenters: () => scrollToSection("extension-bridge"),
     categoryFilters: { accounts, categoryFilter, setCategoryFilter },
     accountList: {
       catalog,
@@ -259,6 +270,7 @@ export function usePlatformAccounts() {
       openEdit,
       handleCheck,
       handleBeginAuth,
+      handleConnectExtension,
       handlePreviewDelete,
     },
     platformCatalog: { setAddPlatformId, setAddAlias, visibleCatalog },

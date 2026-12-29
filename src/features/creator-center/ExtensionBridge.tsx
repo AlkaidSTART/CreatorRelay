@@ -67,11 +67,10 @@ export function ExtensionBridge() {
     <section id="extension-bridge" className="scroll-mt-4 space-y-3 border-b border-line pb-7">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
-            浏览器插件连接
-          </h2>
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">浏览器插件连接</h2>
           <p className="mt-1 max-w-xl text-xs leading-5 text-ink-secondary">
-            将 Chrome 或 Edge 扩展连接到 CreatorRelay；小红书暂无法通过 OS 获取登录状态，需通过浏览器插件配对并确认账号。
+            将 Chrome 或 Edge 扩展连接到 CreatorRelay；小红书暂无法通过 OS
+            获取登录状态，需通过浏览器插件配对并确认账号。
           </p>
         </div>
         <StatusText
