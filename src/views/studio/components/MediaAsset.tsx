@@ -4,38 +4,110 @@ import { Image as ImageIcon, Video } from "../../../components/Icons";
 import type { ContentAsset } from "../../../types/content";
 
 export type AssetSource =
-  { kind: "content"; packageId: string } | { kind: "draft"; draftId: string };
+  | { kind: "content"; packageId: string }
+  | { kind: "draft"; draftId: string };
+
+const MAX_CACHE_ENTRIES = 100;
+const assetUrlCache = new Map<string, string>();
+const assetInFlight = new Map<string, Promise<string>>();
+
+export function getAssetCacheKey(source: AssetSource, assetId: string) {
+  const sourceId = source.kind === "content" ? source.packageId : source.draftId;
+  return `${source.kind}:${sourceId}:${assetId}`;
+}
+
+export function fetchAssetObjectUrl(
+  sourceKind: AssetSource["kind"],
+  sourceId: string,
+  assetId: string,
+  mimeType: string,
+): Promise<string> {
+  const key = `${sourceKind}:${sourceId}:${assetId}`;
+  const cached = assetUrlCache.get(key);
+  if (cached) {
+    // Refresh LRU position.
+    assetUrlCache.delete(key);
+    assetUrlCache.set(key, cached);
+    return Promise.resolve(cached);
+  }
+  const pending = assetInFlight.get(key);
+  if (pending) return pending;
+
+  const command = sourceKind === "content" ? "read_content_asset" : "read_platform_draft_asset";
+  const args =
+    sourceKind === "content"
+      ? { packageId: sourceId, assetId }
+      : { draftId: sourceId, assetId };
+
+  const promise = invoke<ArrayBuffer>(command, args)
+    .then((buffer) => {
+      const blob = new Blob([buffer], { type: mimeType || "application/octet-stream" });
+      const objectUrl = URL.createObjectURL(blob);
+      assetUrlCache.set(key, objectUrl);
+      while (assetUrlCache.size > MAX_CACHE_ENTRIES) {
+        const oldestKey = assetUrlCache.keys().next().value;
+        if (!oldestKey) break;
+        const oldestUrl = assetUrlCache.get(oldestKey);
+        assetUrlCache.delete(oldestKey);
+        if (oldestUrl) URL.revokeObjectURL(oldestUrl);
+      }
+      return objectUrl;
+    })
+    .finally(() => {
+      assetInFlight.delete(key);
+    });
+
+  assetInFlight.set(key, promise);
+  return promise;
+}
 
 export function useAssetObjectUrl(source: AssetSource | null, asset: ContentAsset | null) {
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
+  const sourceKind = source?.kind ?? null;
+  const sourceId = source ? (source.kind === "content" ? source.packageId : source.draftId) : null;
+  const assetId = asset?.id ?? null;
+  const mimeType = asset?.mimeType ?? "";
+  const cacheKey = sourceKind && sourceId && assetId ? `${sourceKind}:${sourceId}:${assetId}` : "";
+
+  const [state, setState] = useState<{ key: string; url: string; error: string }>(() => ({
+    key: cacheKey,
+    url: cacheKey ? (assetUrlCache.get(cacheKey) ?? "") : "",
+    error: "",
+  }));
+
   useEffect(() => {
+    if (!sourceKind || !sourceId || !assetId || !isTauri()) {
+      setState({ key: cacheKey, url: "", error: "" });
+      return;
+    }
+    const cached = assetUrlCache.get(cacheKey);
+    if (cached) {
+      setState({ key: cacheKey, url: cached, error: "" });
+      return;
+    }
     let active = true;
-    let objectUrl = "";
-    setUrl("");
-    setError("");
-    if (!source || !asset || !isTauri()) return () => undefined;
-    const command = source.kind === "content" ? "read_content_asset" : "read_platform_draft_asset";
-    const args =
-      source.kind === "content"
-        ? { packageId: source.packageId, assetId: asset.id }
-        : { draftId: source.draftId, assetId: asset.id };
-    void invoke<{ bytes: number[]; mimeType: string }>(command, args)
-      .then((result) => {
-        if (!active) return;
-        const blob = new Blob([new Uint8Array(result.bytes)], { type: result.mimeType });
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
+    setState({ key: cacheKey, url: "", error: "" });
+    void fetchAssetObjectUrl(sourceKind, sourceId, assetId, mimeType)
+      .then((objectUrl) => {
+        if (active) setState({ key: cacheKey, url: objectUrl, error: "" });
       })
       .catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : String(cause));
+        if (active) {
+          setState({
+            key: cacheKey,
+            url: "",
+            error: cause instanceof Error ? cause.message : String(cause),
+          });
+        }
       });
     return () => {
       active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [source, asset]);
-  return { url, error };
+  }, [cacheKey, sourceKind, sourceId, assetId, mimeType]);
+
+  if (state.key !== cacheKey) {
+    return { url: cacheKey ? (assetUrlCache.get(cacheKey) ?? "") : "", error: "" };
+  }
+  return { url: state.url, error: state.error };
 }
 
 export function MediaThumb({
