@@ -192,7 +192,20 @@ async function connect() {
     const event = eligible.sort((a, b) => (a.lastTry || 0) - (b.lastTry || 0))[0];
     if (event) await store.set({ ["event:" + event.id]: { ...event, lastTry: Date.now() } });
     if (ws.readyState === 1) {
-      ws.send(JSON.stringify({ event }));
+      const pull =
+        run && current(run) && !run.busy && !run.done && run.index != null
+          ? {
+              type: "image",
+              index: run.index,
+              scope: run.scope,
+              device,
+              version: 1,
+              origin: self.location.origin,
+              id: uuid(),
+              request: run.request,
+            }
+          : undefined;
+      ws.send(JSON.stringify({ event: event || pull }));
       watchdog();
     }
   }
@@ -238,6 +251,11 @@ async function connect() {
     if (msg.poll) return poll();
     context = msg.scope ? { device, scope: msg.scope } : null;
     job = msg.job || null;
+    const selected = job?.request;
+    advanceCompose(msg).catch((error) => {
+      if (run && run.request === selected)
+        return report(run, { state: run.clicked ? "unknown" : "failed", reason: error.message });
+    });
     if (msg.ack || msg.reject) {
       const key = "event:" + (msg.ack || msg.reject);
       const event = (await store.get(key))[key];
@@ -269,7 +287,11 @@ async function connect() {
         await store.remove([key, "tab:" + event.request]);
       }
     }
-    await store.set({ seen: Date.now(), paused: msg.paused || null, activeJob: job });
+    await store.set({
+      seen: Date.now(),
+      paused: msg.paused || null,
+      activeJob: job?.operation === "compose" ? null : job,
+    });
     if (msg.probe) {
       const { request, marker } = msg.probe;
       const key = "tab:" + request;
@@ -284,6 +306,21 @@ async function connect() {
 }
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   async function handle() {
+    if (msg.composeClick || msg.composeReceipt) {
+      const r = run;
+      if (
+        !r ||
+        !current(r) ||
+        sender.tab?.id !== r.tab ||
+        sender.frameId !== 0 ||
+        sender.url?.split("?")[0] !== creator + "/publish/publish" ||
+        (msg.composeClick || msg.composeReceipt) !== r.request
+      )
+        return false;
+      if (msg.composeClick) r.clicked = Date.now();
+      else await confirmReceipt(r, msg.result);
+      return true;
+    }
     if (sender.url === chrome.runtime.getURL("popup.html") && msg.wake) {
       await connect();
       return true;
@@ -388,3 +425,123 @@ chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(connect);
 chrome.alarms.create("reconnect", { periodInMinutes: 1 });
 connect();
+
+// One fresh editor per desktop request. Heartbeats pull one ordered image at
+// a time. Never persist image data or replay a file input after a reconnect.
+let run;
+function current(r) {
+  return (
+    run === r &&
+    job?.request === r.request &&
+    context?.scope === r.scope &&
+    context.device === r.device &&
+    Date.now() < r.expires * 1000
+  );
+}
+async function sendEditor(r, type, extra = {}) {
+  if (!current(r)) throw Error("任务失效");
+  const reply = await chrome.tabs.sendMessage(
+    r.tab,
+    { compose: true, type, request: r.request, ...extra },
+    { frameId: 0 },
+  );
+  if (!reply?.ok) throw Error(reply?.error || "请重新加载扩展");
+}
+async function report(r, result) {
+  if (!current(r) || r.done) return;
+  r.done = true;
+  const event = {
+    type: "observation",
+    version: 1,
+    id: r.request,
+    request: r.request,
+    device: r.device,
+    scope: r.scope,
+    client: clientName(),
+    uid: r.uid,
+    platform: "xiaohongshu",
+    pageOrigin: creator,
+    origin: self.location.origin,
+    path: r.path || "/publish/publish",
+    result: { ...result, title: r.post.title, userClick: !!r.clicked },
+    observed: Date.now(),
+  };
+  await store.set({
+    ["event:" + r.request]: event,
+    jobTransfer: { request: r.request, status: "pending" },
+  });
+}
+async function startEditor(r) {
+  const tab = await chrome.tabs.create({ url: creator + "/publish/publish?target=image" });
+  r.tab = tab.id;
+  if (tab.incognito || (await currentIdentity(tab))?.uid !== r.uid) throw Error("账号不匹配");
+  for (let i = 0; i < 80 && current(r); i++) {
+    const editor = await chrome.tabs.get(tab.id);
+    if (
+      editor.status === "complete" &&
+      editor.url?.split("?")[0] === creator + "/publish/publish"
+    ) {
+      await sendEditor(r, "start", {
+        job: { request: r.request, uid: r.uid, expires: r.expires, post: r.post },
+      });
+      r.index = 0;
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw Error("发布页未加载");
+}
+async function confirmReceipt(r, result) {
+  if (
+    !current(r) ||
+    !r.clicked ||
+    r.checking ||
+    r.done ||
+    !["success", "review"].includes(result?.state)
+  )
+    return;
+  r.checking = true;
+  const tab = await chrome.tabs.get(r.tab);
+  if ((await currentIdentity(tab))?.uid !== r.uid) return report(r, { state: "unknown" });
+  await report(r, result);
+}
+async function advanceCompose(msg) {
+  if (job?.operation !== "compose" || !context || !clientName()) {
+    run = null;
+    return;
+  }
+  if (run?.request !== job.request) {
+    const r = (run = { ...job, ...context });
+    const data = await store.get(["composeStarted", "event:" + r.request]);
+    if (!current(r) || data["event:" + r.request]) return;
+    if (data.composeStarted === r.request) return report(r, { state: "unknown" });
+    await store.set({ composeStarted: r.request });
+    await startEditor(r);
+    return;
+  }
+  const r = run;
+  if (!current(r) || r.done || r.busy) return;
+  if (r.clicked) {
+    if (Date.now() - r.clicked > 60000) return report(r, { state: "unknown" });
+    const tab = await chrome.tabs.get(r.tab);
+    if (tab.url?.startsWith(creator + "/publish/success") && tab.status === "complete") {
+      r.path = new URL(tab.url).pathname;
+      const result = await chrome.tabs
+        .sendMessage(r.tab, { compose: true, type: "receipt" }, { frameId: 0 })
+        .catch(() => null);
+      await confirmReceipt(r, result);
+    }
+    return;
+  }
+  if (!Object.hasOwn(msg, "image") || r.index == null) return;
+  r.busy = true;
+  if (msg.image?.index !== r.index) throw Error("图片读取失败");
+  await sendEditor(r, "image", { image: msg.image });
+  if (++r.index === r.post.count) {
+    r.index = null;
+    if ((await currentIdentity(await chrome.tabs.get(r.tab)))?.uid !== r.uid)
+      throw Error("账号已变化");
+    await sendEditor(r, "prepare");
+  }
+  r.busy = false;
+}

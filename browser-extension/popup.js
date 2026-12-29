@@ -130,7 +130,12 @@ let busy = false,
   lastTransfer;
 function renderJob(data, online) {
   const job = data.activeJob;
-  const visible = online && job && job.expires * 1000 > Date.now() && !data["event:" + job.request];
+  const visible =
+    online &&
+    job &&
+    job.operation !== "compose" &&
+    job.expires * 1000 > Date.now() &&
+    !data["event:" + job.request];
   document.querySelector("#observation").hidden = !visible;
   if (visible && !busy) {
     observe.dataset.request = job.request;

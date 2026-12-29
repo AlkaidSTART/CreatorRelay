@@ -108,6 +108,30 @@ fn verify_task(db: &Connection, o: &Owner, task: &str, version: &str, note: &str
     Ok(())
 }
 
+pub(super) fn compose(db:&Connection,args:&Value)->Result<Value>{
+    let o=owner(db)?;
+    let task=args["taskId"].as_str().ok_or("task")?;
+    let version=args["version"].as_str().ok_or("version")?;
+    verify_task(db,&o,task,version,"")?;
+    crate::operations::image_post(db,o.ws.as_ref(),task,None)?;
+    let tx=db.unchecked_transaction()?;
+    if tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE workspace=? AND device=? AND outcome='waiting' AND created>?)",params![o.ws,o.device,now()-300],|r|r.get::<_,bool>(0))?{
+        return Err("扩展已有进行中的请求，请勿重复上传".into())
+    }
+    let req=id();
+    tx.execute("INSERT INTO bridge_jobs(request,workspace,device,uid,account,operation,task,version,note,page,created) VALUES(?,?,?,?,?,'compose',?,?,'',0,?)",params![req,o.ws,o.device,o.uid,o.account,task,version,now()])?;
+    update_task(&tx,task,"compose","小红书正在准备图文，请在五分钟内确认发布。超时请核对平台结果",&chrono::Utc::now().to_rfc3339())?;
+    tx.commit()?;
+    Ok(json!({"request":req}))
+}
+
+pub(super) fn image(db:&Connection,req:&str,index:usize)->Result<Value>{
+    let o=owner(db)?;
+    let (task,version):(String,String)=db.query_row("SELECT task,version FROM bridge_jobs WHERE request=? AND workspace=? AND device=? AND account=? AND uid=? AND operation='compose' AND outcome='waiting' AND created>?",params![req,o.ws,o.device,o.account,o.uid,now()-300],|r|Ok((r.get(0)?,r.get(1)?)))?;
+    verify_task(db,&o,&task,&version,"")?;
+    Ok(crate::operations::image_post(db,o.ws.as_ref(),&task,Some(index))?)
+}
+
 pub(crate) fn request(db: &Connection, args: &Value, commit: bool) -> Result<Value> {
     let input: Input = serde_json::from_value(args.clone())?;
     let o = owner(db)?;
@@ -211,6 +235,19 @@ pub(super) fn pending(db: &Connection, ws: &str, device: &str) -> rusqlite::Resu
         return Ok(None);
     };
     let mut job = json!({"request":request,"operation":operation,"uid":uid,"noteId":note,"page":page,"expires":created+300});
+    if operation=="compose" {
+        let post=(|| -> Result<Value>{
+            let o=owner(db)?;
+            if o.account!=account || o.uid!=uid || o.device!=device || o.ws!=ws{return Err("账号变化".into())}
+            verify_task(db,&o,&task,&version,"")?;
+            Ok(crate::operations::image_post(db,ws.as_ref(),&task,None)?)
+        })();
+        let Ok(post)=post else{
+            db.execute("UPDATE bridge_jobs SET outcome='unknown' WHERE request=?",[request])?;
+            return Ok(None)
+        };
+        job["post"]=post;
+    }
     if operation == "fill" {
         let current: Option<(String, String)> = db
             .query_row(
@@ -315,7 +352,9 @@ fn apply(db: &Connection, ws: &str, device: &str, e: &Value) -> Result<()> {
     let outcome = result["state"].as_str().ok_or("state")?;
     let path = e["path"].as_str().ok_or("path")?;
     let mut next = None;
-    if matches!(op.as_str(), "draft" | "fill") {
+    if op=="compose" {
+        if !matches!(path,"/publish/publish"|"/publish/publish/"|"/publish/success"|"/publish/success/") || !matches!(outcome,"success"|"review"|"unknown"|"failed") {return Err("发布回执无效".into())}
+    } else if matches!(op.as_str(), "draft" | "fill") {
         if !matches!(path, "/publish/publish" | "/publish/publish/")
             || !matches!(outcome, "filled" | "edited")
         {
@@ -372,7 +411,23 @@ fn apply(db: &Connection, ws: &str, device: &str, e: &Value) -> Result<()> {
             "public" => "平台显示已公开，请核对作品后手动完成任务",
             _ => "结果未知，请人工核对，勿重复发布",
         };
-        update_task(db, &task, outcome, label, &stamp)?;
+        if op=="compose" && matches!(outcome,"success"|"review"){
+            if result["userClick"]!=true || result["title"]!=db.query_row("SELECT trim(title) FROM publish_tasks WHERE id=?",[&task],|r|r.get::<_,String>(0))? {return Err("未核实提交".into())}
+            let external=result["noteId"].as_str().unwrap_or("");
+            if !external.is_empty(){
+                if !valid_id(external){return Err("作品 ID 无效".into())}
+                verify_task(db,&o,&task,&version,external)?;
+            }
+            let url=(!external.is_empty()).then(||format!("https://www.xiaohongshu.com/explore/{external}"));
+            if outcome=="success" {
+                crate::operations::finish(db,&task,&crate::operations::ManualCompletionInput{external_id:Some(external.to_string()),external_url:url},"browser")?;
+            }else{
+                db.execute("UPDATE publish_tasks SET external_id=NULLIF(?,''),external_url=? WHERE id=?",params![external,url,task])?;
+                update_task(db,&task,outcome,label,&stamp)?;
+            }
+        }else{
+            update_task(db, &task, outcome, if outcome=="failed" {"小红书图文准备失败，请检查扩展提示和页面"}else{label}, &stamp)?;
+        }
     }
     db.execute(
         "UPDATE bridge_jobs SET outcome=?,event=?,next_page=? WHERE request=?",

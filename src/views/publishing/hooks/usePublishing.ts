@@ -16,6 +16,17 @@ export function usePublishing() {
   const preview = useOperationsStore((state) => state.preview);
   const initialize = useOperationsStore((state) => state.initialize);
   const loadTasks = useOperationsStore((state) => state.loadTasks);
+  const watchPosts = tasks.some(
+    (t) =>
+      t.platformId === "xiaohongshu" &&
+      t.status === "NEEDS_MANUAL_ACTION" &&
+      t.contentKind === "imageText",
+  );
+  useEffect(() => {
+    if (!watchPosts) return;
+    const timer = window.setInterval(() => void loadTasks(), 3500);
+    return () => window.clearInterval(timer);
+  }, [watchPosts, loadTasks]);
   const prepareTask = useOperationsStore((state) => state.prepareTask);
   const confirmTask = useOperationsStore((state) => state.confirmTask);
   const cancelTask = useOperationsStore((state) => state.cancelTask);
