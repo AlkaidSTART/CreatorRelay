@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { SegmentedTabs } from "@/components/MotionPrimitives";
 import { OverviewTrendChart } from "./components/OverviewTrendChart";
 import { PageHeader } from "@/components/PageHeader";
+import { SopGuideBar } from "@/components/SopGuideBar";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
 import { Select } from "@/components/Select";
 import { StatusText } from "@/components/StatusText";
@@ -36,6 +38,7 @@ const kindOptions: Array<{ value: "ALL" | ContentKind; label: string }> = [
 ];
 
 export function AnalyticsPage() {
+  const navigate = useNavigate();
   const accounts = usePlatformStore((state) => state.accounts);
   const initializeAccounts = usePlatformStore((state) => state.initialize);
   const analytics = useOperationsStore((state) => state.analytics);
@@ -116,6 +119,17 @@ export function AnalyticsPage() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
         <div className="mx-auto max-w-[1320px] space-y-8">
+          <SopGuideBar
+            currentStep={5}
+            completedSteps={displayedSeries.length > 0 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]}
+            hint="第 5 步：按同一平台、账号和相近发布时长对比原始指标趋势，总结下一篇优化点，然后回到内容工作室开启下一轮创作。"
+            action={{
+              label: "写下一篇主稿",
+              onClick: () => navigate("/studio"),
+              variant: "secondary",
+            }}
+          />
+
           {/* Open Filter Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,7 @@
 import { Button } from "@/components/Button";
 import { Film, Images, Newspaper, FileText } from "lucide-react";
 import { AlertTriangle, ArrowRight } from "@/components/Icons";
+import { SopGuideBar } from "@/components/SopGuideBar";
 import { StudioWorkspaceOnboarding } from "./components/StudioWorkspaceEmpty";
 import { ContentEditor } from "./components/ContentEditor";
 import { CONTENT_KIND_META } from "@/types/content";

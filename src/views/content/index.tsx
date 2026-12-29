@@ -1,9 +1,11 @@
 import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/Button";
 import { ExternalLink, RefreshCw, Search, X } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
+import { SopGuideBar } from "@/components/SopGuideBar";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
 import { Select } from "@/components/Select";
 import { StatusText } from "@/components/StatusText";
@@ -45,6 +47,7 @@ function formatDate(value: string) {
 }
 
 export function ContentPage() {
+  const navigate = useNavigate();
   const showToast = useUiStore((state) => state.showToast);
   const accounts = usePlatformStore((state) => state.accounts);
   const initializeAccounts = usePlatformStore((state) => state.initialize);
@@ -153,6 +156,21 @@ export function ContentPage() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
         <div className="mx-auto max-w-[1320px] space-y-7">
+          <SopGuideBar
+            currentStep={4}
+            completedSteps={works.length > 0 ? [1, 2, 3, 4] : [1, 2, 3]}
+            hint={
+              works.length > 0
+                ? `已记录 ${works.length} 条外部作品。若刚在平台提交完作品，可选择账号并点「同步作品与指标」（「刷新」只重载本地记录），随后进入数据分析复盘。`
+                : "第 4 步：发布并回传结果后，在此选择账号与读取适配器，点击「同步作品与指标」拉取线上作品与数据。"
+            }
+            action={{
+              label: "前往数据分析",
+              onClick: () => navigate("/analytics"),
+              variant: works.length > 0 ? "primary" : "secondary",
+            }}
+          />
+
           {/* Open Inline Sync Bar */}
           <section className="space-y-3 border-b border-line pb-5">
             <div className="flex flex-wrap items-center justify-between gap-3">

@@ -3,7 +3,8 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Button } from "@/components/Button";
 import { Check, FolderOpen, Moon, Palette, RefreshCw, Sun } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
-import { useUiStore, useWorkspaceStore } from "@/stores";
+import { useOperationsStore, usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "@/stores";
+import { DISMISSED_EXTENSION_NOTICES_KEY } from "@/views/publishing/hooks/usePublishing";
 import { ACCENT_THEMES, BACKGROUND_THEMES, getAccentTheme, splitThemeId } from "@/utils/themes";
 
 type RuntimeDiagnosticsSummary = {
@@ -16,9 +17,13 @@ export function SettingsPage() {
   const theme = useUiStore((state) => state.theme);
   const setBackgroundTheme = useUiStore((state) => state.setBackgroundTheme);
   const setAccentTheme = useUiStore((state) => state.setAccentTheme);
+  const sopGuideSkipped = useUiStore((state) => state.sopGuideSkipped);
+  const skipSopGuide = useUiStore((state) => state.skipSopGuide);
+  const restoreSopGuide = useUiStore((state) => state.restoreSopGuide);
   const showToast = useUiStore((state) => state.showToast);
   const setError = useUiStore((state) => state.setError);
   const [rebuilding, setRebuilding] = useState(false);
+  const [clearingCache, setClearingCache] = useState(false);
   const [databasePath, setDatabasePath] = useState<string | null>(null);
 
   const { background, accent } = splitThemeId(theme);
@@ -46,6 +51,42 @@ export function SettingsPage() {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setRebuilding(false);
+    }
+  }
+
+  async function clearLocalCache() {
+    setClearingCache(true);
+    try {
+      try {
+        globalThis.localStorage?.removeItem(DISMISSED_EXTENSION_NOTICES_KEY);
+      } catch {
+        // Ignore storage access errors.
+      }
+      if (!isTauri()) {
+        try {
+          globalThis.localStorage?.removeItem("creatorrelay.demo.documents");
+          for (const key of Object.keys(globalThis.localStorage ?? {})) {
+            if (key.startsWith("creatorrelay.demo.content.")) {
+              globalThis.localStorage.removeItem(key);
+            }
+          }
+        } catch {
+          // Ignore storage access errors.
+        }
+        useStudioStore.getState().clearLocalDemoStorage();
+        showToast("已清空浏览器演示缓存（主稿、平台稿与已忽略提醒）");
+        return;
+      }
+      await Promise.all([
+        useStudioStore.getState().resetForWorkspace(),
+        useOperationsStore.getState().initialize(true),
+        usePlatformStore.getState().initialize(true),
+      ]);
+      showToast("已重新加载当前工作区状态并重置已忽略提醒");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setClearingCache(false);
     }
   }
 
@@ -296,6 +337,63 @@ export function SettingsPage() {
               <RefreshCw size={13} className={rebuilding ? "animate-spin" : ""} />
               {rebuilding ? "正在重建..." : "重建本地索引"}
             </Button>
+          </section>
+
+          {/* SOP Guide & Cache */}
+          <section className="space-y-4 border-t border-line pt-7">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                  创作发布流程引导
+                </h2>
+                <p className="text-xs text-ink-muted">
+                  当前状态：{sopGuideSkipped ? "已永久跳过" : "显示中"}。可在任意流程页点击「跳过」永久隐藏，或在此恢复。
+                </p>
+              </div>
+              {sopGuideSkipped ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    restoreSopGuide();
+                    showToast("已恢复创作发布流程引导");
+                  }}
+                >
+                  恢复流程引导
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    skipSopGuide();
+                    showToast("已永久跳过创作发布流程引导");
+                  }}
+                >
+                  永久跳过引导
+                </Button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-ink">缓存与状态刷新</h3>
+                <p className="text-xs text-ink-muted">
+                  {isTauri()
+                    ? "重新从当前工作区加载主稿、账号、任务和作品状态，并重置已忽略的扩展提醒（不删除磁盘文件）。"
+                    : "清空浏览器 localStorage 中的演示主稿、平台稿与已忽略提醒缓存。"}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={clearingCache}
+                onClick={() => void clearLocalCache()}
+              >
+                <RefreshCw size={13} className={clearingCache ? "animate-spin" : ""} />
+                {clearingCache ? "处理中..." : isTauri() ? "重新加载当前工作区" : "清空本地演示缓存"}
+              </Button>
+            </div>
           </section>
         </div>
       </div>

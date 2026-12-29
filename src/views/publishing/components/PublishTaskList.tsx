@@ -61,6 +61,11 @@ export function PublishTaskList({
                 task.executionMode === "manual";
               const hasMenu =
                 task.status === "CREATED" || isManualPending || isXhsExtensionEligible || canCancel;
+              const hasXhsAutoCompose =
+                isManualPending &&
+                task.platformId === "xiaohongshu" &&
+                task.contentKind === "imageText" &&
+                !task.externalId;
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -148,18 +153,15 @@ export function PublishTaskList({
                       </Button>
                     )}
 
-                    {isManualPending &&
-                      task.platformId === "xiaohongshu" &&
-                      task.contentKind === "imageText" &&
-                      !task.externalId && (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() => void handleCompose(task)}
-                        >
-                          上传图文到小红书
-                        </Button>
-                      )}
+                    {hasXhsAutoCompose && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => void handleCompose(task)}
+                      >
+                        上传图文到小红书
+                      </Button>
+                    )}
                     {isManualPending &&
                       task.platformId === "xiaohongshu" &&
                       task.contentKind !== "imageText" &&
@@ -202,11 +204,11 @@ export function PublishTaskList({
                         </Button>
                       ) : (
                         <Button
-                          variant="primary"
+                          variant={hasXhsAutoCompose ? "secondary" : "primary"}
                           size="sm"
                           onClick={() => void handleStartManual(task)}
                         >
-                          开始人工发布
+                          {hasXhsAutoCompose ? "手动发布包" : "开始人工发布"}
                         </Button>
                       ))}
 

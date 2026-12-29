@@ -8,6 +8,27 @@ import type { PublishTask, ResolveUncertainInput } from "@/types/operations";
 import { platformHomeUrl } from "@/utils/operations";
 import { type TaskFilter, matchesTaskFilter } from "../model";
 
+export const DISMISSED_EXTENSION_NOTICES_KEY = "creatorrelay.publishing.dismissedExtensionNotices";
+
+function readDismissedExtensionNotices(): string[] {
+  try {
+    const parsed = JSON.parse(
+      globalThis.localStorage?.getItem(DISMISSED_EXTENSION_NOTICES_KEY) ?? "[]",
+    ) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDismissedExtensionNotices(ids: string[]) {
+  try {
+    globalThis.localStorage?.setItem(DISMISSED_EXTENSION_NOTICES_KEY, JSON.stringify(ids.slice(-100)));
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export function usePublishing() {
   const navigate = useNavigate();
   const showToast = useUiStore((state) => state.showToast);
@@ -49,6 +70,7 @@ export function usePublishing() {
   const [working, setWorking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [dismissedNoticeIds, setDismissedNoticeIds] = useState<string[]>(readDismissedExtensionNotices);
 
   useEffect(() => {
     void initialize();
@@ -62,17 +84,38 @@ export function usePublishing() {
 
   const extensionNotices = useMemo(() => {
     const recent = extensionStatus?.operations?.recent ?? [];
+    const dismissed = new Set(dismissedNoticeIds);
     return recent
       .filter(
         (job) =>
-          job.outcome === "unknown" || job.outcome === "waiting" || job.outcome === "rejected",
+          (job.outcome === "unknown" || job.outcome === "waiting" || job.outcome === "rejected") &&
+          !dismissed.has(job.request),
       )
       .slice(0, 3)
       .map((job) => ({
         job,
         task: job.taskId ? tasks.find((task) => task.id === job.taskId) : undefined,
       }));
-  }, [extensionStatus, tasks]);
+  }, [dismissedNoticeIds, extensionStatus, tasks]);
+
+  function dismissExtensionNotice(requestId: string) {
+    setDismissedNoticeIds((current) => {
+      if (current.includes(requestId)) return current;
+      const next = [...current, requestId];
+      writeDismissedExtensionNotices(next);
+      return next;
+    });
+  }
+
+  function dismissAllExtensionNotices() {
+    const ids = extensionNotices.map(({ job }) => job.request);
+    if (!ids.length) return;
+    setDismissedNoticeIds((current) => {
+      const next = Array.from(new Set([...current, ...ids]));
+      writeDismissedExtensionNotices(next);
+      return next;
+    });
+  }
 
   async function handlePreview(task: PublishTask) {
     setWorking(true);
@@ -250,6 +293,8 @@ export function usePublishing() {
       },
     },
     extensionNotices,
+    dismissExtensionNotice,
+    dismissAllExtensionNotices,
     scheduleModal: {
       showToast,
       updateTaskSchedule,

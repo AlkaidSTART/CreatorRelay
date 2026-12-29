@@ -131,7 +131,9 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
           >
             ← 返回列表
           </button>
-          <span className="text-xs text-ink-muted">独立平台稿</span>
+          <span className="text-[11px] font-medium text-accent-deep">
+            {draftSaveState === "saved" ? "步骤 3/3 · 创建发布任务" : "步骤 2/3 · 校对并保存"}
+          </span>
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
@@ -297,6 +299,13 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
 
   return (
     <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-secondary-container/35 px-4 py-2 text-[11px] text-ink-muted">
+        <span className="font-semibold text-accent-deep">1. 选目标生成</span>
+        <span>→</span>
+        <span>2. 校对保存</span>
+        <span>→</span>
+        <span>3. 创建任务</span>
+      </div>
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <span className="text-sm font-medium text-ink">适配目标</span>
         <Button
