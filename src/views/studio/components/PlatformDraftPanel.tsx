@@ -9,6 +9,7 @@ import { evaluateContentChecks } from "../../../utils/contentChecks";
 import { buildDraftTargets } from "../../../utils/contentTargets";
 import { formatRelativeTime } from "../../../utils/format";
 import { Button } from "../../../components/Button";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AlertTriangle, ChevronRight } from "../../../components/Icons";
 import { StatusText } from "../../../components/StatusText";
 import { TextInput } from "../../../components/TextInput";
@@ -37,6 +38,7 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [creating, setCreating] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [confirmRegenerateOpen, setConfirmRegenerateOpen] = useState(false);
 
   useEffect(() => {
     void initializePlatforms();
@@ -158,10 +160,8 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    if (
-                      draftEditor.manuallyEdited &&
-                      !window.confirm("重新生成会覆盖当前平台稿的手动修改，是否继续？")
-                    ) {
+                    if (draftEditor.manuallyEdited) {
+                      setConfirmRegenerateOpen(true);
                       return;
                     }
                     void regenerateDraft(draftEditor.id);
@@ -170,6 +170,18 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
                   重新生成
                 </Button>
               </div>
+              <ConfirmDialog
+                open={confirmRegenerateOpen}
+                tone="warn"
+                title="重新生成平台稿？"
+                description="重新生成会覆盖当前平台稿的手动修改，是否继续？"
+                confirmLabel="继续重新生成"
+                onCancel={() => setConfirmRegenerateOpen(false)}
+                onConfirm={() => {
+                  setConfirmRegenerateOpen(false);
+                  void regenerateDraft(draftEditor.id);
+                }}
+              />
             </div>
           )}
 

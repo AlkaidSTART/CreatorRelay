@@ -98,6 +98,18 @@
       shown(document, ".upload-error,.upload-failed").length
     )
       throw Error("图片、标题、正文或话题未完整写入");
+    await waitFor(() => {
+      if (shown(document, ".upload-error,.upload-failed,[data-upload-status=error]").length)
+        throw Error("图片上传失败");
+      const previews = shown(
+        document,
+        ".img-preview,.image-list .image-item,[data-upload-status=done]",
+      );
+      return (
+        !shown(document, ".uploading,[data-upload-status=uploading]").length &&
+        (!previews.length || previews.length >= post.count)
+      );
+    }, 60000);
     active.ready = true;
     title.scrollIntoView({ block: "center" });
   }
@@ -153,7 +165,8 @@
     true,
   );
   async function handle(msg) {
-    if (msg.type === "receipt") return receipt() || null;
+    if (msg.type === "receipt")
+      return /^\/publish\/success\/?$/.test(location.pathname) ? receipt() || null : null;
     if (msg.type === "start") {
       if (active) throw Error("请勿重复上传");
       active = msg.job;

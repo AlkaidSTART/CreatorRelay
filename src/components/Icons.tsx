@@ -11,9 +11,11 @@ import {
   BarChart3 as LucideBarChart3,
   BookOpen as LucideBookOpen,
   Bot as LucideBot,
+  Calendar as LucideCalendar,
   Check as LucideCheck,
   CheckCircle2 as LucideCheckCircle2,
   ChevronDown as LucideChevronDown,
+  ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
   ChevronsUpDown as LucideChevronsUpDown,
   Clock3 as LucideClock3,
@@ -100,9 +102,11 @@ export const ArrowUpRight = withStroke(LucideArrowUpRight);
 export const BarChart3 = withStroke(LucideBarChart3);
 export const BookOpen = withStroke(LucideBookOpen);
 export const Bot = withStroke(LucideBot);
+export const Calendar = withStroke(LucideCalendar);
 export const Check = withStroke(LucideCheck);
 export const CheckCircle2 = withStroke(LucideCheckCircle2);
 export const ChevronDown = withStroke(LucideChevronDown);
+export const ChevronLeft = withStroke(LucideChevronLeft);
 export const ChevronRight = withStroke(LucideChevronRight);
 export const ChevronsUpDown = withStroke(LucideChevronsUpDown);
 export const Clock3 = withStroke(LucideClock3);

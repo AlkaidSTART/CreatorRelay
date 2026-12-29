@@ -15,7 +15,7 @@ const field = (props = {}) => ({
 });
 const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-async function simulate({ uid = "12345", existing = false } = {}) {
+async function simulate({ uid = "12345", existing = false, failed = false } = {}) {
   let editorListener,
     workerListener,
     onClick,
@@ -46,6 +46,7 @@ async function simulate({ uid = "12345", existing = false } = {}) {
       return true;
     },
     querySelectorAll(s) {
+      if (s.includes(".upload-error") && failed && uploads) return [field()];
       if (s === "input[type=file]") return [input];
       if (s.includes("role=alert")) return notice ? [notice] : [];
       if (s.includes(".topic-item"))
@@ -192,5 +193,6 @@ test("local mock: ordered PNGs, editor, exact topic, trusted gesture and receipt
 });
 test("local mock: refuse wrong account and occupied draft", async () => {
   await assert.rejects(simulate({ uid: "99999" }), /账号不匹配/);
+  await assert.rejects(simulate({ failed: true }), /未完整写入|上传失败/);
   await assert.rejects(simulate({ existing: true }), /已有草稿/);
 });
