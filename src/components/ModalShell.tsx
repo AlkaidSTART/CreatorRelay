@@ -1,4 +1,5 @@
 import { X } from "./Icons";
+
 export function ModalShell({
   children,
   onClose,
@@ -12,7 +13,7 @@ export function ModalShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -22,7 +23,7 @@ export function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative max-h-[min(760px,calc(100vh-32px))] w-full overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay"
+        className="m3-dialog relative max-h-[min(760px,calc(100vh-32px))] w-full overflow-y-auto p-6"
         style={{ maxWidth: width }}
       >
         {children}
@@ -37,9 +38,9 @@ export function CloseButton({ onClick, label = "关闭" }: { onClick: () => void
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="absolute top-4 right-4 grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+      className="absolute top-4 right-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
     >
-      <X size={15} />
+      <X size={16} />
     </button>
   );
 }

@@ -109,11 +109,11 @@ export function AssistantComposer({
   }
 
   return (
-    <div className="shrink-0 border-t border-line bg-surface px-6 py-4">
-      <div ref={containerRef} className="relative mx-auto w-full max-w-[740px]">
+    <div className="shrink-0 bg-canvas px-6 pt-2 pb-5">
+      <div ref={containerRef} className="relative mx-auto w-full max-w-[760px]">
         {/* Consolidated Composer Settings Popover */}
         {menuOpen && (
-          <div className="absolute bottom-full left-0 z-30 mb-2 w-80 border border-line-strong bg-surface p-3 shadow-overlay">
+          <div className="m3-menu absolute bottom-full left-0 z-30 mb-2.5 w-84 p-3.5">
             <div className="mb-3 flex gap-1 border-b border-line pb-2">
               {(
                 [
@@ -299,10 +299,10 @@ export function AssistantComposer({
           </div>
         )}
 
-        {/* Composer Box */}
-        <div className="rounded-panel border border-line-strong bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
+        {/* M3 Prompt Composer Box */}
+        <div className="overflow-hidden rounded-lg border border-line/70 bg-surface-soft shadow-elevation-1 transition-[background-color,border-color,box-shadow] focus-within:border-accent/60 focus-within:bg-surface focus-within:shadow-elevation-2 focus-within:ring-2 focus-within:ring-accent/15">
           {mode === "model" && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-soft px-3 py-2 text-xs text-ink-secondary">
+            <div className="flex flex-wrap items-center gap-2 border-b border-line/60 bg-surface-high/60 px-4 py-2 text-xs text-ink-secondary">
               <span className="font-medium text-ink">模型模式</span>
               <span>·</span>
               <span className="max-w-[200px] truncate">
@@ -345,27 +345,35 @@ export function AssistantComposer({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1" role="tablist" aria-label="执行模式">
-                <Button
-                  size="sm"
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/50 px-3.5 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="m3-segmented" role="tablist" aria-label="执行模式">
+                <button
+                  type="button"
                   role="tab"
                   aria-selected={mode === "mcp"}
-                  variant={mode === "mcp" ? "primary" : "ghost"}
                   onClick={() => onModeChange("mcp")}
+                  className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
+                    mode === "mcp"
+                      ? "bg-surface text-ink shadow-elevation-1"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
                 >
                   MCP
-                </Button>
-                <Button
-                  size="sm"
+                </button>
+                <button
+                  type="button"
                   role="tab"
                   aria-selected={mode === "model"}
-                  variant={mode === "model" ? "primary" : "ghost"}
                   onClick={() => onModeChange("model")}
+                  className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
+                    mode === "model"
+                      ? "bg-surface text-ink shadow-elevation-1"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
                 >
                   模型
-                </Button>
+                </button>
               </div>
 
               <Button

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "../../components/Button";
 import { OverviewTrendChart } from "./components/OverviewTrendChart";
 import { PageHeader } from "../../components/PageHeader";
 import { PlatformLogo } from "../../features/platform/PlatformLogo";
@@ -92,36 +91,54 @@ export function AnalyticsPage() {
       <PageHeader
         title="数据分析"
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1">
-              {granularityOptions.map((item) => (
-                <Button
-                  key={item.id}
-                  size="sm"
-                  variant={granularity === item.id ? "primary" : "secondary"}
-                  onClick={() => setGranularity(item.id)}
-                >
-                  {item.label}
-                </Button>
-              ))}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="m3-segmented" role="tablist" aria-label="统计粒度">
+              {granularityOptions.map((item) => {
+                const active = granularity === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setGranularity(item.id)}
+                    className={`h-7.5 cursor-pointer rounded-full px-3 text-[13px] font-medium transition-all ${
+                      active
+                        ? "bg-surface text-ink shadow-elevation-1"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
-            <div className="flex items-center gap-1">
-              {rangeOptions.map((item) => (
-                <Button
-                  key={item.id}
-                  size="sm"
-                  variant={range === item.id ? "primary" : "secondary"}
-                  onClick={() => setRange(item.id)}
-                >
-                  {item.label}
-                </Button>
-              ))}
+            <div className="m3-segmented" role="tablist" aria-label="时间范围">
+              {rangeOptions.map((item) => {
+                const active = range === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setRange(item.id)}
+                    className={`h-7.5 cursor-pointer rounded-full px-3 text-[13px] font-medium transition-all ${
+                      active
+                        ? "bg-surface text-ink shadow-elevation-1"
+                        : "text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-7 pt-1 pb-7">
         <div className="flex flex-wrap items-center gap-2">
           <Select
             size="sm"
@@ -173,22 +190,31 @@ export function AnalyticsPage() {
               <span className="text-xs text-ink-muted">{dataset.series.length} 条序列</span>
             </div>
             {hasNonTrafficMetrics && (
-              <div className="flex items-center gap-1">
+              <div className="m3-segmented" role="tablist" aria-label="指标范围">
                 {(
                   [
                     { id: "traffic", label: "流量指标" },
                     { id: "all", label: "全部指标" },
                   ] as const
-                ).map((item) => (
-                  <Button
-                    key={item.id}
-                    size="sm"
-                    variant={metricScope === item.id ? "primary" : "secondary"}
-                    onClick={() => setMetricScope(item.id)}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
+                ).map((item) => {
+                  const active = metricScope === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setMetricScope(item.id)}
+                      className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
+                        active
+                          ? "bg-surface text-ink shadow-elevation-1"
+                          : "text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

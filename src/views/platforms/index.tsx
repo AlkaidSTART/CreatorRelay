@@ -59,7 +59,7 @@ export function PlatformsPage() {
       />
 
       <div
-        className={`${showCreatorCenters ? "hidden " : ""}min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6`}
+        className={`${showCreatorCenters ? "hidden " : ""}min-h-0 flex-1 space-y-6 overflow-y-auto px-7 pt-2 pb-7`}
       >
         <CategoryFilters {...categoryFilters} />
 

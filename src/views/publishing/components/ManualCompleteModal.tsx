@@ -16,13 +16,13 @@ export function ManualCompleteModal({
   return (
     manualTask && (
       <div
-        className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+        className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) setManualTask(null);
         }}
       >
         <form
-          className="w-full max-w-md border border-line-strong bg-surface p-6 shadow-overlay"
+          className="m3-dialog w-full max-w-md p-6"
           onSubmit={handleManualComplete}
         >
           <h2 className="text-md font-medium text-ink">回传人工发布结果</h2>

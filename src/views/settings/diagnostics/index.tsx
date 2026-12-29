@@ -81,8 +81,8 @@ export function DiagnosticsPage() {
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-        <div className="max-w-3xl space-y-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-7">
+        <div className="max-w-4xl space-y-8">
           <section className="space-y-3">
             <h2 className="text-md font-medium text-ink">运行时状态</h2>
 

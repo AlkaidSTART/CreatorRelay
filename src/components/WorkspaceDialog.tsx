@@ -27,7 +27,7 @@ export function WorkspaceDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onDismiss();
       }}
-      className="m-auto h-[min(620px,80vh)] w-[min(560px,90vw)] overflow-hidden rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-black/25"
+      className="m3-dialog m-auto h-[min(640px,82vh)] w-[min(580px,92vw)] overflow-hidden p-0 text-ink backdrop:bg-black/32"
     >
       <div className="flex h-full min-h-0 flex-col">{children}</div>
     </dialog>

@@ -166,16 +166,16 @@ export function PublishTaskList({
                       event.stopPropagation();
                       setOpenMenuId(menuOpen ? null : task.id);
                     }}
-                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                    className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
                   >
-                    <MoreHorizontal size={15} />
+                    <MoreHorizontal size={16} />
                   </button>
                 )}
 
                 {menuOpen && (
                   <div
                     onClick={(event) => event.stopPropagation()}
-                    className="absolute top-full right-0 z-30 mt-1 w-36 border border-line-strong bg-surface p-1 shadow-overlay"
+                    className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-40"
                   >
                     {task.status === "CREATED" && (
                       <button
@@ -185,7 +185,7 @@ export function PublishTaskList({
                           setScheduleTask(task);
                           setScheduleValue("");
                         }}
-                        className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                        className="m3-menu-item"
                       >
                         定时发布
                       </button>
@@ -198,7 +198,7 @@ export function PublishTaskList({
                             setOpenMenuId(null);
                             void handleOpenPlatform(task);
                           }}
-                          className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                          className="m3-menu-item"
                         >
                           仅打开平台
                         </button>
@@ -210,7 +210,7 @@ export function PublishTaskList({
                             setExternalId("");
                             setExternalUrl("");
                           }}
-                          className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                          className="m3-menu-item"
                         >
                           手动记录结果
                         </button>
@@ -224,7 +224,7 @@ export function PublishTaskList({
                           const updated = await cancelTask(task.id, "用户从发布中心取消");
                           if (updated) showToast("发布任务已取消");
                         }}
-                        className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-err hover:bg-hover"
+                        className="m3-menu-item text-err hover:bg-err-container/60 hover:text-err"
                       >
                         取消任务
                       </button>

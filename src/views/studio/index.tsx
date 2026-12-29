@@ -34,10 +34,10 @@ export function ContentStudioPage() {
   return (
     <div className="flex h-full w-full overflow-hidden bg-canvas">
       {saveState === "error" && (
-        <div className="fixed top-4 left-1/2 z-40 flex max-w-[640px] -translate-x-1/2 items-center gap-3 border border-line-strong bg-surface px-4 py-3 text-xs text-err shadow-overlay">
+        <div className="m3-dialog fixed top-5 left-1/2 z-40 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded-md bg-err-container px-4 py-3 text-xs text-err">
           <AlertTriangle size={14} className="shrink-0" />
           <div className="min-w-0 flex-1">
-            <span className="font-medium">保存失败：</span>
+            <span className="font-semibold">保存失败：</span>
             <span className="break-words">{saveError}</span>
           </div>
           <Button variant="secondary" size="sm" onClick={() => void save()}>
@@ -60,9 +60,16 @@ export function ContentStudioPage() {
             <ContentEditor preview={viewMode === "preview"} />
           ) : (
             <div className="grid h-full overflow-auto place-items-center bg-canvas p-6">
-              <div className="space-y-4 text-center">
-                <p className="text-lg font-semibold">选择内容形态开始创建主稿</p>
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <div className="space-y-6 text-center">
+                <div className="space-y-1.5">
+                  <p className="text-lg font-semibold tracking-[-0.015em] text-ink">
+                    选择内容形态开始创建主稿
+                  </p>
+                  <p className="text-sm text-ink-secondary">
+                    一份本地主稿可派生为多平台适配版本
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
                   {CONTENT_KIND_META.map((item) => {
                     const Icon = {
                       video: Film,
@@ -74,11 +81,13 @@ export function ContentStudioPage() {
                       <button
                         type="button"
                         key={item.kind}
-                        className="panel flex min-w-28 cursor-pointer flex-col items-center gap-3 px-5 py-6 text-sm font-medium hover:border-accent hover:bg-accent-soft focus-visible:outline-accent"
+                        className="panel group flex min-w-36 cursor-pointer flex-col items-center gap-3.5 px-6 py-7 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:bg-surface-soft hover:shadow-elevation-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                         onClick={() => openCreation(item.kind)}
                       >
-                        <Icon size={26} className="text-accent" strokeWidth={1.5} />
-                        {item.label}
+                        <span className="m3-icon-badge h-12 w-12 rounded-md transition-colors group-hover:bg-accent group-hover:text-accent-on">
+                          <Icon size={24} strokeWidth={1.7} />
+                        </span>
+                        <span>{item.label}</span>
                       </button>
                     );
                   })}

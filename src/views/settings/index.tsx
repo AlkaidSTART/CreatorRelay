@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Button } from "../../components/Button";
+import { Check, FolderOpen, RefreshCw } from "../../components/Icons";
 import { PageHeader } from "../../components/PageHeader";
 import { useUiStore, useWorkspaceStore } from "../../stores";
 import { THEMES } from "../../utils/themes";
@@ -45,14 +46,21 @@ export function SettingsPage() {
 
   return (
     <main className="flex h-full min-w-0 flex-col bg-canvas">
-      <PageHeader title="常规与外观" />
+      <PageHeader
+        title="常规与外观"
+        description="个性化色彩主题与本地工作区存储设置"
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-        <div className="max-w-3xl space-y-8">
-          {/* Theme Radio List */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-8">
+        <div className="max-w-4xl space-y-8">
+          {/* M3 Visual Theme Picker Grid */}
           <section className="space-y-3">
-            <h2 className="text-md font-medium text-ink">外观主题</h2>
-            <div className="panel divide-y divide-line" role="radiogroup" aria-label="选择应用主题">
+            <h2 className="text-md font-semibold text-ink">外观主题</h2>
+            <div
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+              role="radiogroup"
+              aria-label="选择应用主题"
+            >
               {THEMES.map((item) => {
                 const isActive = item.id === theme;
                 return (
@@ -65,29 +73,82 @@ export function SettingsPage() {
                       setTheme(item.id);
                       showToast(`已切换为「${item.name}」主题`);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-3 py-3 text-left transition-colors hover:bg-hover/40"
+                    className={`group flex cursor-pointer flex-col gap-3 rounded-panel p-3.5 text-left transition-all ${
+                      isActive
+                        ? "bg-surface shadow-elevation-2 ring-2 ring-accent"
+                        : "bg-surface shadow-elevation-1 border border-line/50 hover:shadow-elevation-2"
+                    }`}
                   >
-                    <div className="flex items-center gap-3">
+                    {/* Live Mini M3 Preview */}
+                    <div
+                      aria-hidden="true"
+                      className="relative flex h-20 w-full overflow-hidden rounded-md p-2.5"
+                      style={{ backgroundColor: item.swatches[0] }}
+                    >
+                      <div className="flex w-10 shrink-0 flex-col gap-1.5 pr-2">
+                        <span
+                          className="h-2.5 w-full rounded-full"
+                          style={{ backgroundColor: item.swatches[1] }}
+                        />
+                        <span
+                          className="h-2 w-3/4 rounded-full opacity-55"
+                          style={{ backgroundColor: item.swatches[2] }}
+                        />
+                        <span
+                          className="h-2 w-4/5 rounded-full opacity-35"
+                          style={{ backgroundColor: item.swatches[2] }}
+                        />
+                      </div>
+                      <div
+                        className="flex flex-1 flex-col justify-between rounded-sm p-2 shadow-sm"
+                        style={{
+                          backgroundColor: item.isDark ? "#1d212a" : "#ffffff",
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-2 w-10 rounded-full opacity-25"
+                            style={{ backgroundColor: item.isDark ? "#e8ecf4" : "#211a16" }}
+                          />
+                          <span
+                            className="ml-auto h-3.5 w-7 rounded-full"
+                            style={{ backgroundColor: item.swatches[2] }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <span
+                            className="h-6 rounded-xs"
+                            style={{ backgroundColor: item.swatches[1] }}
+                          />
+                          <span
+                            className="h-6 rounded-xs opacity-65"
+                            style={{ backgroundColor: item.swatches[1] }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-ink">{item.name}</span>
+                          {item.isDark && (
+                            <span className="rounded-full bg-surface-high px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                              深色
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-ink-muted">{item.description}</p>
+                      </div>
                       <span
                         aria-hidden="true"
-                        className={`grid h-4 w-4 place-items-center rounded-full border ${
-                          isActive ? "border-accent" : "border-line-strong"
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${
+                          isActive ? "bg-accent text-accent-on" : "border border-line-strong/80"
                         }`}
                       >
-                        {isActive && <span className="h-2 w-2 rounded-full bg-accent" />}
+                        {isActive && <Check size={13} strokeWidth={2.5} />}
                       </span>
-                      <div className="flex items-center gap-1" aria-hidden="true">
-                        {item.swatches.map((color) => (
-                          <span
-                            key={color}
-                            className="h-3 w-3 rounded-full border border-black/15"
-                            style={{ backgroundColor: color }}
-                          />
-                        ))}
-                      </div>
-                      <span className="text-sm font-medium text-ink">{item.name}</span>
                     </div>
-                    {item.isDark && <span className="text-xs text-ink-muted">深色</span>}
                   </button>
                 );
               })}
@@ -97,26 +158,29 @@ export function SettingsPage() {
           {/* Workspace Info */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-md font-medium text-ink">工作区与存储</h2>
-              <Button variant="secondary" size="sm" onClick={() => void chooseWorkspace()}>
+              <h2 className="text-md font-semibold text-ink">工作区与存储</h2>
+              <Button variant="tonal" size="sm" onClick={() => void chooseWorkspace()}>
+                <FolderOpen size={14} />
                 切换工作区
               </Button>
             </div>
 
-            <div className="panel divide-y divide-line text-sm">
-              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                <span className="text-ink-muted">当前工作区路径</span>
-                <span className="truncate text-ink">{workspace?.path ?? "尚未选择工作区"}</span>
+            <div className="panel divide-y divide-line/60 text-sm">
+              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-5 py-3.5">
+                <span className="text-xs font-medium text-ink-muted">当前工作区路径</span>
+                <span className="truncate font-medium text-ink">
+                  {workspace?.path ?? "尚未选择工作区"}
+                </span>
               </div>
-              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                <span className="text-ink-muted">SQLite 索引库</span>
-                <span className="break-all text-ink">
+              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-5 py-3.5">
+                <span className="text-xs font-medium text-ink-muted">SQLite 索引库</span>
+                <span className="break-all text-ink-secondary">
                   {databasePath ?? "由本地核心服务在应用数据目录管理"}
                 </span>
               </div>
-              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                <span className="text-ink-muted">素材与导出目录</span>
-                <span className="break-all text-ink">
+              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-5 py-3.5">
+                <span className="text-xs font-medium text-ink-muted">素材与导出目录</span>
+                <span className="break-all text-ink-secondary">
                   {workspace?.path ? `${workspace.path}/assets · exports` : "选择工作区后创建"}
                 </span>
               </div>
@@ -124,16 +188,17 @@ export function SettingsPage() {
           </section>
 
           {/* Local Index */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-md font-medium text-ink">本地索引</h2>
-              <Button variant="secondary" size="sm" onClick={() => void rebuildIndex()}>
-                {rebuilding ? "正在重建..." : "重建本地索引"}
-              </Button>
+          <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
+            <div className="space-y-1">
+              <h2 className="text-md font-semibold text-ink">本地索引</h2>
+              <p className="text-xs text-ink-muted">
+                索引重建只扫描当前工作区内的 Markdown 文件，不修改文章正文或历史版本。
+              </p>
             </div>
-            <p className="text-xs text-ink-muted">
-              索引重建只扫描当前工作区内的 Markdown 文件，不修改文章正文或历史版本。
-            </p>
+            <Button variant="secondary" size="sm" onClick={() => void rebuildIndex()}>
+              <RefreshCw size={14} className={rebuilding ? "animate-spin" : ""} />
+              {rebuilding ? "正在重建..." : "重建本地索引"}
+            </Button>
           </section>
         </div>
       </div>

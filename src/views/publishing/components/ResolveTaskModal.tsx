@@ -16,12 +16,12 @@ export function ResolveTaskModal({
   return (
     resolveTask && (
       <div
-        className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+        className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) setResolveTask(null);
         }}
       >
-        <div className="w-full max-w-lg border border-line-strong bg-surface p-6 shadow-overlay">
+        <div className="m3-dialog w-full max-w-lg p-6">
           <h2 className="text-md font-medium text-ink">核对平台实际结果</h2>
           <p className="mt-2 text-xs text-warn">
             上次请求超时或返回不一致，请到平台后台确认后记录结果。

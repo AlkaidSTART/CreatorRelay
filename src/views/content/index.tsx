@@ -147,9 +147,9 @@ export function ContentPage() {
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
-        {/* Sync Controls (no outer border card) */}
-        <section className="panel space-y-3 p-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-7 pt-2 pb-7">
+        {/* Sync Controls */}
+        <section className="panel space-y-3 p-4.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-md font-medium text-ink">作品同步</h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -205,14 +205,14 @@ export function ContentPage() {
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex w-full max-w-sm items-center">
-            <Search size={14} className="pointer-events-none absolute left-2 text-ink-muted" />
+            <Search size={14} className="pointer-events-none absolute left-3 text-ink-muted" />
             <TextInput
               size="sm"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="按标题、平台、账号或外部 ID 检索"
               aria-label="检索跨平台作品"
-              className="w-full pl-8"
+              className="w-full rounded-full bg-surface pl-9"
             />
           </div>
           <Select

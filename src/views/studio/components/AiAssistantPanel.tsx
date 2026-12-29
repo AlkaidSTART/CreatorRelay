@@ -250,20 +250,20 @@ export function AiAssistantPanel() {
 
       {confirmOpen && request && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setConfirmOpen(false);
           }}
         >
-          <div className="max-h-[88vh] w-[min(640px,100%)] overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay">
+          <div className="m3-dialog max-h-[88vh] w-[min(640px,100%)] overflow-y-auto p-6">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-md font-medium text-ink">确认发送到模型服务商</h3>
+              <h3 className="text-md font-semibold text-ink">确认发送到模型服务商</h3>
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
-                className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted hover:bg-hover hover:text-ink"
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 

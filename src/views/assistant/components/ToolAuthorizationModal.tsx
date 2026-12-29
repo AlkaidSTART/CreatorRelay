@@ -38,7 +38,7 @@ export function ToolAuthorizationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -47,7 +47,7 @@ export function ToolAuthorizationModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="tool-auth-title"
-        className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden border border-line-strong bg-surface p-6 shadow-overlay"
+        className="m3-dialog flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden p-6"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">

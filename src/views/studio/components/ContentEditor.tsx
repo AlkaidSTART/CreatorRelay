@@ -566,8 +566,8 @@ export function ContentEditor({ preview }: { preview: boolean }) {
               )}
 
               {slashOpen && !preview && (
-                <div className="absolute top-2 right-0 z-20 w-48 border border-line-strong bg-surface p-1 shadow-overlay">
-                  <div className="px-2 py-1 text-xs font-medium text-ink-muted">快捷块级命令</div>
+                <div className="m3-menu absolute top-2 right-0 z-20 w-52">
+                  <div className="px-3 py-1.5 text-xs font-medium text-ink-muted">快捷块级命令</div>
                   {[
                     ["二级标题", "## 标题\n"],
                     ["引用块", "> 引用内容\n"],
@@ -578,10 +578,10 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                       key={label}
                       type="button"
                       onClick={() => insertSlash(snippet)}
-                      className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-xs text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+                      className="m3-menu-item justify-between"
                     >
                       {label}
-                      <Plus size={12} />
+                      <Plus size={13} />
                     </button>
                   ))}
                 </div>

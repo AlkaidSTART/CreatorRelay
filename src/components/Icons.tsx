@@ -13,6 +13,7 @@ import {
   Bot as LucideBot,
   Check as LucideCheck,
   CheckCircle2 as LucideCheckCircle2,
+  ChevronDown as LucideChevronDown,
   ChevronRight as LucideChevronRight,
   ChevronsUpDown as LucideChevronsUpDown,
   Clock3 as LucideClock3,
@@ -99,6 +100,7 @@ export const BookOpen = withStroke(LucideBookOpen);
 export const Bot = withStroke(LucideBot);
 export const Check = withStroke(LucideCheck);
 export const CheckCircle2 = withStroke(LucideCheckCircle2);
+export const ChevronDown = withStroke(LucideChevronDown);
 export const ChevronRight = withStroke(LucideChevronRight);
 export const ChevronsUpDown = withStroke(LucideChevronsUpDown);
 export const Clock3 = withStroke(LucideClock3);

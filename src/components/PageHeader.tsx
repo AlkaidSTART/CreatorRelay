@@ -9,13 +9,21 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, actions }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, description, actions }: PageHeaderProps) {
   return (
-    <header className="shrink-0 border-b border-line bg-canvas px-6 py-5">
+    <header className="shrink-0 bg-canvas px-7 pt-5 pb-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="min-w-0 truncate text-[24px] leading-normal font-semibold text-ink">
-          {title}
-        </h1>
+        <div className="min-w-0">
+          {eyebrow && (
+            <div className="mb-1 text-xs font-medium text-ink-muted">{eyebrow}</div>
+          )}
+          <h1 className="min-w-0 truncate text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-1 truncate text-sm text-ink-secondary">{description}</p>
+          )}
+        </div>
         {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>

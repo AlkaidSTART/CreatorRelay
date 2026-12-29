@@ -107,7 +107,7 @@ export function AssistantPage() {
   }
 
   return (
-    <main className="flex h-full min-w-0 flex-col bg-surface">
+    <main className="flex h-full min-w-0 flex-col bg-canvas">
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {threadRailOpen && (
           <AssistantThreadRail
@@ -134,9 +134,9 @@ export function AssistantPage() {
           />
         )}
 
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas">
           {/* Single-row Toolbar with Consolidated Menu */}
-          <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
+          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/50 bg-canvas px-6">
             <div className="flex min-w-0 items-center gap-3">
               <Button
                 variant="secondary"
@@ -178,12 +178,12 @@ export function AssistantPage() {
               {menuOpen && (
                 <div
                   onClick={(event) => event.stopPropagation()}
-                  className="absolute top-full right-0 z-30 mt-1 w-48 border border-line-strong bg-surface p-1 shadow-overlay"
+                  className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-52"
                 >
                   <button
                     type="button"
                     onClick={() => toggleInspector("mcp")}
-                    className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                    className="m3-menu-item justify-between"
                   >
                     <span>MCP Host</span>
                     <span className="text-xs text-ink-muted">{mcp.tools.length}</span>
@@ -191,29 +191,29 @@ export function AssistantPage() {
                   <button
                     type="button"
                     onClick={() => toggleInspector("privacy")}
-                    className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                    className="m3-menu-item justify-between"
                   >
                     <span>发送披露</span>
                     {inspectorTab === "privacy" && (
-                      <span className="text-xs text-accent">已打开</span>
+                      <span className="text-xs font-medium text-accent">已打开</span>
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleInspector("audit")}
-                    className="flex h-7 w-full cursor-pointer items-center justify-between rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                    className="m3-menu-item justify-between"
                   >
                     <span>调用审计</span>
                     <span className="text-xs text-ink-muted">{mcp.audit.length}</span>
                   </button>
-                  <div className="my-1 border-t border-line" />
+                  <div className="my-1 border-t border-line/70" />
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
                       navigate("/settings/ai");
                     }}
-                    className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                    className="m3-menu-item"
                   >
                     模型配置
                   </button>

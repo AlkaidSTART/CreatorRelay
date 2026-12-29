@@ -73,7 +73,7 @@ function ModalShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -83,7 +83,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative max-h-[min(860px,calc(100vh-32px))] w-full overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay"
+        className="m3-dialog relative max-h-[min(860px,calc(100vh-32px))] w-full overflow-y-auto p-6"
         style={{ maxWidth: width }}
       >
         {children}
@@ -91,9 +91,9 @@ function ModalShell({
           type="button"
           onClick={onClose}
           aria-label="关闭"
-          className="absolute top-4 right-4 grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+          className="absolute top-4 right-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
         >
-          <X size={15} />
+          <X size={16} />
         </button>
       </section>
     </div>
@@ -600,15 +600,15 @@ export function PluginManager() {
                           event.stopPropagation();
                           setOpenMenuId(menuOpen ? null : plugin.id);
                         }}
-                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
                       >
-                        <MoreHorizontal size={15} />
+                        <MoreHorizontal size={16} />
                       </button>
 
                       {menuOpen && (
                         <div
                           onClick={(event) => event.stopPropagation()}
-                          className="absolute top-full right-0 z-30 mt-1 w-40 border border-line-strong bg-surface p-1 shadow-overlay"
+                          className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-44"
                         >
                           <button
                             type="button"
@@ -617,7 +617,7 @@ export function PluginManager() {
                               setOpenMenuId(null);
                               openReview(plugin);
                             }}
-                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                            className="m3-menu-item"
                           >
                             {reviewDone ? "查看权限" : "权限审查"}
                           </button>

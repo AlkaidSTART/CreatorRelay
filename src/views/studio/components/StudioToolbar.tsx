@@ -40,10 +40,10 @@ export function StudioToolbar({
   handleSimulateFailure,
 }: Props) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/60 bg-surface px-5">
+      <div className="flex min-w-0 items-center gap-2.5">
         <Button
-          variant="secondary"
+          variant="tonal"
           size="sm"
           onClick={() => setDocListOpen(true)}
           title="打开主稿列表 (⌘K)"
@@ -53,7 +53,7 @@ export function StudioToolbar({
         </Button>
 
         {editor && (
-          <span className="text-xs font-medium text-ink-secondary">
+          <span className="rounded-full bg-surface-high px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
             {contentKindLabel(editor.kind)}
           </span>
         )}
@@ -63,21 +63,29 @@ export function StudioToolbar({
 
       <div className="flex shrink-0 items-center gap-2">
         {(editor?.kind === "article" || editor?.kind === "imageArticle") && (
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant={viewMode === "write" ? "primary" : "ghost"}
+          <div className="m3-segmented">
+            <button
+              type="button"
               onClick={() => setViewMode("write")}
+              className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
+                viewMode === "write"
+                  ? "bg-surface text-ink shadow-elevation-1"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
             >
               编辑
-            </Button>
-            <Button
-              size="sm"
-              variant={viewMode === "preview" ? "primary" : "ghost"}
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode("preview")}
+              className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-all ${
+                viewMode === "preview"
+                  ? "bg-surface text-ink shadow-elevation-1"
+                  : "text-ink-secondary hover:text-ink"
+              }`}
             >
               预览
-            </Button>
+            </button>
           </div>
         )}
 
@@ -129,12 +137,12 @@ export function StudioToolbar({
             onClick={() => setMoreMenuOpen((open) => !open)}
             aria-label="更多操作"
             title="更多操作"
-            className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
           >
-            <MoreHorizontal size={14} />
+            <MoreHorizontal size={15} />
           </button>
           {moreMenuOpen && (
-            <div className="absolute top-full right-0 z-30 mt-1 w-52 border border-line-strong bg-surface p-1 shadow-overlay">
+            <div className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-56">
               {editor && (
                 <>
                   <div className="px-2 py-1 text-xs font-medium text-ink-muted">派生其他形态</div>

@@ -137,15 +137,15 @@ export function AccountList({
                         event.stopPropagation();
                         setOpenMenuId(menuOpen ? null : account.id);
                       }}
-                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
                     >
-                      <MoreHorizontal size={15} />
+                      <MoreHorizontal size={16} />
                     </button>
 
                     {menuOpen && (
                       <div
                         onClick={(event) => event.stopPropagation()}
-                        className="absolute top-full right-0 z-30 mt-1 w-36 border border-line-strong bg-surface p-1 shadow-overlay"
+                        className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-40"
                       >
                         <button
                           type="button"
@@ -154,7 +154,7 @@ export function AccountList({
                             setOpenMenuId(null);
                             void handleCheck(account);
                           }}
-                          className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                          className="m3-menu-item"
                         >
                           检测状态
                         </button>
@@ -164,7 +164,7 @@ export function AccountList({
                             setOpenMenuId(null);
                             openEdit(account);
                           }}
-                          className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                          className="m3-menu-item"
                         >
                           编辑设置
                         </button>
@@ -175,7 +175,7 @@ export function AccountList({
                             setOpenMenuId(null);
                             void handlePreviewDelete(account);
                           }}
-                          className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-err hover:bg-hover disabled:opacity-45"
+                          className="m3-menu-item text-err hover:bg-err-container/60 hover:text-err"
                         >
                           删除账号
                         </button>

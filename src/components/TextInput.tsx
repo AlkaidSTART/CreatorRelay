@@ -7,14 +7,14 @@ export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 }
 
 const SIZE_CLASSES: Record<TextInputSize, string> = {
-  sm: "h-7 px-2",
-  md: "h-8 px-3",
+  sm: "h-8.5 px-3 text-[13px]",
+  md: "h-10 px-3.5 text-sm",
 };
 
 export function TextInput({ size = "md", className = "", ...props }: TextInputProps) {
   return (
     <input
-      className={`rounded-sm border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${SIZE_CLASSES[size]} ${className}`.trim()}
+      className={`rounded-sm border border-line bg-surface-soft text-ink placeholder:text-ink-muted transition-[background-color,border-color,box-shadow] duration-150 hover:border-line-strong focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/18 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${SIZE_CLASSES[size]} ${className}`.trim()}
       {...props}
     />
   );

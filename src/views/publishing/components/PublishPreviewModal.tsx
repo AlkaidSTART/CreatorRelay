@@ -16,12 +16,12 @@ export function PublishPreviewModal({
   return (
     preview && (
       <div
-        className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+        className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) clearPreview();
         }}
       >
-        <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto border border-line-strong bg-surface p-6 shadow-overlay">
+        <div className="m3-dialog max-h-[88vh] w-full max-w-2xl overflow-y-auto p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2 className="text-md font-medium text-ink">{preview.task.title}</h2>

@@ -71,7 +71,7 @@ function MessageTurn({
   if (isUser) {
     return (
       <article className="group flex flex-col items-end gap-1">
-        <div className="max-w-[85%] border border-line bg-subtle px-4 py-3 text-sm text-ink">
+        <div className="max-w-[85%] rounded-panel rounded-tr-xs bg-secondary-container px-4.5 py-3 text-sm text-on-secondary-container">
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
         <span className="text-xs text-ink-faint opacity-0 transition-opacity group-hover:opacity-100">

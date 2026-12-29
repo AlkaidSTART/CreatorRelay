@@ -395,15 +395,15 @@ export function CreatorCentersPanel() {
                         event.stopPropagation();
                         setOpenMenuId(menuOpen ? null : link.platformId);
                       }}
-                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
                     >
-                      <MoreHorizontal size={15} />
+                      <MoreHorizontal size={16} />
                     </button>
 
                     {menuOpen && (
                       <div
                         onClick={(event) => event.stopPropagation()}
-                        className="absolute top-full right-0 z-30 mt-1 w-40 border border-line-strong bg-surface p-1 shadow-overlay"
+                        className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-44"
                       >
                         {changed && (
                           <button
@@ -412,7 +412,7 @@ export function CreatorCentersPanel() {
                               setOpenMenuId(null);
                               void openCenter(link.url);
                             }}
-                            className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink"
+                            className="m3-menu-item"
                           >
                             在系统浏览器打开
                           </button>
@@ -453,7 +453,7 @@ export function CreatorCentersPanel() {
 
       {pendingOpen && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/32 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setPendingOpen(null);
           }}
@@ -466,7 +466,7 @@ export function CreatorCentersPanel() {
                 ? "确认读取当前页面"
                 : "确认打开创作者中心"
             }
-            className="w-full max-w-lg border border-line-strong bg-surface p-6 shadow-overlay"
+            className="m3-dialog w-full max-w-lg p-6"
           >
             <h3 className="text-md font-medium text-ink">
               {pendingOpen.preview.toolName === "creator_browser_read_page"

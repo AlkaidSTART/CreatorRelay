@@ -95,7 +95,8 @@ export function buildOverviewTrendOption(dataset: OverviewTrendDataset): Overvie
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      padding: [10, 12],
+      padding: [10, 14],
+      extraCssText: "border-radius: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);",
       textStyle: {
         color: colors.ink,
         fontSize: 12,
