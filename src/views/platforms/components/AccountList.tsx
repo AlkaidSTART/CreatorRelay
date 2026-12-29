@@ -48,33 +48,40 @@ export function AccountList({
       </Button>
     </div>
   ) : (
-    <div className="space-y-8">
+    <div className="space-y-9">
       {visibleGroups.map((group) => (
         <section key={group.id} className="space-y-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-md font-medium text-ink">{group.label}</h2>
-            <span className="text-xs text-ink-muted">{group.accounts.length}</span>
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+              {group.label}
+            </h2>
+            <span className="text-xs font-medium tabular-nums text-ink-muted">
+              {group.accounts.length}
+            </span>
           </div>
 
-          <div className="panel divide-y divide-line">
+          <div className="divide-y divide-line border-t border-b border-line">
             {group.accounts.map((account) => {
               const status = ACCOUNT_STATUS_META[account.status];
               const disabled = account.enabled === false;
               const busy = busyAccountId === account.id;
               const verifiedIdentity = account.nickname || account.uid;
               const menuOpen = openMenuId === account.id;
+              const hasIssue = Boolean(account.lastError);
 
               return (
                 <div
                   key={account.id}
-                  className="group relative flex flex-wrap items-center gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+                  className={`group relative flex flex-wrap items-center gap-4 py-4 transition-colors hover:bg-hover/35 ${
+                    hasIssue ? "border-l-2 border-err bg-err-container/15 pl-3.5 pr-2" : "px-2"
+                  }`}
                 >
                   {/* Icon + Platform & Alias */}
-                  <div className="flex min-w-[200px] flex-1 items-center gap-3">
+                  <div className="flex min-w-[200px] flex-1 items-center gap-3.5">
                     <PlatformLogo
                       platformId={account.platformId}
                       platformName={account.platformName}
-                      size={24}
+                      size={22}
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -82,7 +89,7 @@ export function AccountList({
                           {account.platformName} · {account.alias}
                         </span>
                         {account.isDefault && (
-                          <span className="text-xs text-accent-deep">默认</span>
+                          <span className="text-xs font-medium text-accent">默认</span>
                         )}
                       </div>
                       {account.lastError && (
@@ -110,8 +117,10 @@ export function AccountList({
                   </div>
 
                   {/* Status */}
-                  <div className="w-28 shrink-0">
-                    <StatusText tone={status.tone}>{status.label}</StatusText>
+                  <div className="w-24 shrink-0">
+                    <StatusText tone={status.tone} variant="plain">
+                      {status.label}
+                    </StatusText>
                   </div>
 
                   {/* Actions */}

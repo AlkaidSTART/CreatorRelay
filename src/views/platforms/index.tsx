@@ -32,11 +32,12 @@ export function PlatformsPage() {
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="平台账号"
+        description="管理已绑定账号会话、授权验证及支持平台目录"
         actions={
           <>
             <Button
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={() => setShowCreatorCenters((value) => !value)}
             >
               {showCreatorCenters ? "返回账号" : "创作者中心与浏览器"}
@@ -44,7 +45,7 @@ export function PlatformsPage() {
             {!showCreatorCenters && (
               <Button
                 variant="primary"
-                size="md"
+                size="sm"
                 onClick={() => {
                   setAddPlatformId(catalog[0]?.id ?? null);
                   setAddAlias("");
@@ -59,13 +60,15 @@ export function PlatformsPage() {
       />
 
       <div
-        className={`${showCreatorCenters ? "hidden " : ""}min-h-0 flex-1 space-y-6 overflow-y-auto px-7 pt-2 pb-7`}
+        className={`${showCreatorCenters ? "hidden " : ""}min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10`}
       >
-        <CategoryFilters {...categoryFilters} />
+        <div className="mx-auto max-w-[1320px] space-y-8">
+          <CategoryFilters {...categoryFilters} />
 
-        <AccountList {...accountList} />
+          <AccountList {...accountList} />
 
-        <PlatformCatalog {...platformCatalog} />
+          <PlatformCatalog {...platformCatalog} />
+        </div>
       </div>
       {showCreatorCenters && <CreatorCentersPanel />}
 

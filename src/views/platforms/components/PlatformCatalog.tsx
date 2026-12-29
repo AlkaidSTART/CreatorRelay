@@ -7,35 +7,37 @@ type Props = ReturnType<typeof usePlatformAccounts>["platformCatalog"];
 export function PlatformCatalog({ setAddPlatformId, setAddAlias, visibleCatalog }: Props) {
   return (
     <section className="space-y-3">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-md font-medium text-ink">支持平台目录</h2>
-        <span className="text-xs text-ink-muted">{visibleCatalog.length}</span>
+      <div className="flex items-baseline gap-2.5">
+        <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">支持平台目录</h2>
+        <span className="text-xs font-medium tabular-nums text-ink-muted">
+          {visibleCatalog.length}
+        </span>
       </div>
 
-      <div className="panel divide-y divide-line">
+      <div className="grid gap-x-8 border-t border-line lg:grid-cols-2">
         {visibleCatalog.map((platform) => {
           const availableMethods = platform.authMethods.filter((method) => method.available);
           return (
             <div
               key={platform.id}
-              className="flex flex-wrap items-center gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+              className="flex items-center justify-between gap-4 border-b border-line px-1 py-4 transition-colors hover:bg-hover/35"
             >
-              <div className="flex min-w-[200px] flex-1 items-center gap-3">
-                <PlatformLogo platformId={platform.id} platformName={platform.name} size={20} />
+              <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                <PlatformLogo platformId={platform.id} platformName={platform.name} size={22} />
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-ink">{platform.name}</div>
-                  <div className="text-xs text-ink-muted">
+                  <div className="truncate text-sm font-medium text-ink">{platform.name}</div>
+                  <div className="mt-0.5 truncate text-xs text-ink-muted">
                     {platform.categoryLabel} · {platform.contentFormats}
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-ink-faint">
+                    {availableMethods.length > 0
+                      ? availableMethods.map((method) => method.label).join("、")
+                      : "暂无可用自动认证方式"}
                   </div>
                 </div>
               </div>
-              <div className="min-w-[220px] flex-1 text-xs text-ink-secondary">
-                {availableMethods.length > 0
-                  ? availableMethods.map((method) => method.label).join("、")
-                  : "暂无可用自动认证方式"}
-              </div>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   setAddPlatformId(platform.id);
