@@ -436,7 +436,6 @@ const createWorkspaceStoreState: StateCreator<WorkspaceStore> = (set, get) => {
           content: items.length ? get().content : "",
           revisions: [],
           saveState: "saved",
-          saveError: "",
         });
         if (items[0]) {
           await get().loadDocument(items[0]);
