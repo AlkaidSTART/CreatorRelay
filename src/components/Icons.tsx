@@ -36,6 +36,7 @@ import {
   LoaderCircle as LucideLoaderCircle,
   type LucideIcon,
   MoreHorizontal as LucideMoreHorizontal,
+  Moon as LucideMoon,
   Palette as LucidePalette,
   PanelLeft as LucidePanelLeft,
   PanelLeftClose as LucidePanelLeftClose,
@@ -56,6 +57,7 @@ import {
   ShieldCheck as LucideShieldCheck,
   Sparkles as LucideSparkles,
   Star as LucideStar,
+  Sun as LucideSun,
   Tags as LucideTags,
   Terminal as LucideTerminal,
   Trash2 as LucideTrash2,
@@ -122,6 +124,7 @@ export const Library = withStroke(LucideLibrary);
 export const Link2 = withStroke(LucideLink2);
 export const LoaderCircle = withStroke(LucideLoaderCircle);
 export const MoreHorizontal = withStroke(LucideMoreHorizontal);
+export const Moon = withStroke(LucideMoon);
 export const Palette = withStroke(LucidePalette);
 export const PanelLeft = withStroke(LucidePanelLeft);
 export const PanelLeftClose = withStroke(LucidePanelLeftClose);
@@ -142,6 +145,7 @@ export const ShieldAlert = withStroke(LucideShieldAlert);
 export const ShieldCheck = withStroke(LucideShieldCheck);
 export const Sparkles = withStroke(LucideSparkles);
 export const Star = withStroke(LucideStar);
+export const Sun = withStroke(LucideSun);
 export const Tags = withStroke(LucideTags);
 export const Terminal = withStroke(LucideTerminal);
 export const Trash2 = withStroke(LucideTrash2);

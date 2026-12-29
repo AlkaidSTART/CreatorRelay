@@ -54,13 +54,15 @@ describe("stores", () => {
     expect(ui.getState().theme).toBe("light");
     ui.getState().setTheme("cobalt");
     expect(ui.getState().theme).toBe("cobalt");
-    ui.getState().setTheme("dark");
-    expect(ui.getState().theme).toBe("dark");
-    ui.getState().setTheme("emerald-dark");
+    ui.getState().setBackgroundTheme("dark");
+    expect(ui.getState().theme).toBe("cobalt-dark");
+    ui.getState().setAccentTheme("emerald");
     expect(ui.getState().theme).toBe("emerald-dark");
-    ui.getState().setTheme("crimson-dark");
+    ui.getState().setAccentTheme("crimson");
     expect(ui.getState().theme).toBe("crimson-dark");
-    ui.getState().setTheme("light");
+    ui.getState().setAccentTheme("neutral");
+    expect(ui.getState().theme).toBe("dark");
+    ui.getState().setBackgroundTheme("light");
     expect(ui.getState().theme).toBe("light");
   });
 

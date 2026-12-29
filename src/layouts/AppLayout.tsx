@@ -3,7 +3,6 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ChevronsUpDown,
   FolderOpen,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -13,6 +12,7 @@ import { NavLink, useLocation, useNavigate, useOutlet } from "react-router";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { TextInput } from "../components/TextInput";
+import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +26,7 @@ import { EMPHASIZED_EASE, SNAPPY_SPRING } from "../lib/motion";
 import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "../routes/navigation";
 import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "../stores";
 import { CONTENT_KIND_META } from "../types/content";
-import { applyThemeToDocument, THEMES } from "../utils/themes";
+import { applyThemeToDocument } from "../utils/themes";
 
 const QUICK_STARTER_TITLES = [
   "一次生产环境的性能调优复盘",
@@ -48,8 +48,6 @@ export function AppLayout() {
   const saveCurrentDocument = useWorkspaceStore((state) => state.saveCurrentDocument);
 
   const theme = useUiStore((state) => state.theme);
-  const setTheme = useUiStore((state) => state.setTheme);
-  const showToast = useUiStore((state) => state.showToast);
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen);
   const showDemoBanner = useUiStore((state) => state.showDemoBanner);
@@ -66,7 +64,6 @@ export function AppLayout() {
 
   const activeRoute = findRouteByPathname(location.pathname);
   const isStudioRoute = location.pathname.startsWith("/studio");
-  const activeTheme = THEMES.find((item) => item.id === theme) ?? THEMES[0];
 
   const navScrollRef = useRef<HTMLDivElement>(null);
   const prevSidebarOpenRef = useRef<boolean | null>(null);
@@ -94,13 +91,6 @@ export function AppLayout() {
     setPillTop(nextTop);
     prevSidebarOpenRef.current = sidebarOpen;
   }, [activeRoute.id, sidebarOpen, loading]);
-
-  function cycleTheme() {
-    const index = THEMES.findIndex((item) => item.id === theme);
-    const next = THEMES[(index + 1) % THEMES.length];
-    setTheme(next.id);
-    showToast(`已切换为「${next.name}」主题`);
-  }
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -353,41 +343,8 @@ export function AppLayout() {
                 )}
               </div>
 
-              {/* Theme Quick-Switch Footer */}
-              <div className="shrink-0 px-3 pt-1 pb-3">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={cycleTheme}
-                      aria-label={`切换外观主题，当前为${activeTheme.name}`}
-                      className={`flex h-9.5 w-full cursor-pointer items-center gap-2.5 rounded-full border border-transparent text-ink-secondary transition-all hover:border-border/80 hover:bg-surface/75 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
-                        sidebarOpen ? "px-3.5" : "justify-center"
-                      }`}
-                    >
-                      <Palette size={16} className="shrink-0 text-accent" />
-                      {sidebarOpen && (
-                        <>
-                          <span className="truncate text-xs font-medium">{activeTheme.name}</span>
-                          <span className="ml-auto flex items-center gap-1" aria-hidden="true">
-                            <span
-                              className="h-3 w-3 rounded-full ring-1 ring-line-strong"
-                              style={{ backgroundColor: activeTheme.swatches[1] }}
-                            />
-                            <span
-                              className="h-3 w-3 rounded-full ring-1 ring-line-strong"
-                              style={{ backgroundColor: activeTheme.swatches[2] }}
-                            />
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  </TooltipTrigger>
-                  {!sidebarOpen && (
-                    <TooltipContent side="right">切换主题：{activeTheme.name}</TooltipContent>
-                  )}
-                </Tooltip>
-              </div>
+              {/* Background & Color Icon Theme Switcher */}
+              <ThemeSwitcher expanded={sidebarOpen} />
             </aside>
 
             {/* Floating Rounded Content Stage with Ambient Glow */}

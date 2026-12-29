@@ -1,18 +1,8 @@
-import {
-  AlertCircle,
-  BookOpen,
-  Clock3,
-  Globe2,
-  Images,
-  Send,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { BookOpen, Images, Send, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
 import { ArrowRight } from "../../components/Icons";
-import { AnimatedCount, StaggerGroup, StaggerItem } from "../../components/MotionPrimitives";
 import { PageHeader } from "../../components/PageHeader";
 import { Select } from "../../components/Select";
 import { StatusText, type StatusTone } from "../../components/StatusText";
@@ -28,6 +18,7 @@ import {
   PUBLISH_STATUS_META,
   workStatusLabel,
 } from "../../utils/operations";
+import { buildDashboardTrendDataset, DashboardTrendChart } from "./components/DashboardTrendChart";
 
 const kindOptions: Array<{ value: "ALL" | ContentKind; label: string }> = [
   { value: "ALL", label: "全部形态" },
@@ -112,44 +103,46 @@ export function DashboardPage() {
     (account) => !platformId || account.platformId === platformId,
   );
 
-  const metrics = [
-    {
-      label: "平台 / 账号",
-      numericValue: null as number | null,
-      value: `${dashboard.platformCount} / ${dashboard.accountCount}`,
-      sub: "已连接渠道",
-      icon: Globe2,
-      valueClass: "text-ink",
-      dotClass: "bg-accent",
-    },
-    {
-      label: "近期发布",
-      numericValue: dashboard.recentPublishCount,
-      value: String(dashboard.recentPublishCount),
-      sub: "当前统计周期",
-      icon: TrendingUp,
-      valueClass: "text-ink",
-      dotClass: "bg-ok",
-    },
-    {
-      label: "待处理任务",
-      numericValue: dashboard.pendingTaskCount,
-      value: String(dashboard.pendingTaskCount),
-      sub: dashboard.pendingTaskCount > 0 ? "建议优先关注" : "全部就绪",
-      icon: Clock3,
-      valueClass: dashboard.pendingTaskCount > 0 ? "text-warn" : "text-ink",
-      dotClass: dashboard.pendingTaskCount > 0 ? "bg-warn" : "bg-ink-faint",
-    },
-    {
-      label: "同步异常",
-      numericValue: dashboard.syncErrorCount,
-      value: String(dashboard.syncErrorCount),
-      sub: dashboard.syncErrorCount > 0 ? "需要排查原因" : "运行正常",
-      icon: AlertCircle,
-      valueClass: dashboard.syncErrorCount > 0 ? "text-err" : "text-ink",
-      dotClass: dashboard.syncErrorCount > 0 ? "bg-err" : "bg-ink-faint",
-    },
-  ];
+  const trendDataset = useMemo(() => {
+    const taskById = new Map(tasks.map((task) => [task.id, task]));
+    for (const task of dashboard.pendingTasks) taskById.set(task.id, task);
+    for (const task of dashboard.recentPublishes) taskById.set(task.id, task);
+
+    const runById = new Map(syncRuns.map((run) => [run.id, run]));
+    for (const run of dashboard.syncRuns) runById.set(run.id, run);
+
+    const base = buildDashboardTrendDataset({
+      tasks: Array.from(taskById.values()),
+      syncRuns: Array.from(runById.values()),
+      range: dashboard.filter.range,
+      to: dashboard.filter.to,
+      platformId: platformId || null,
+      accountId: accountId || null,
+      contentKind: contentKind === "ALL" ? null : contentKind,
+    });
+    return {
+      ...base,
+      totals: {
+        recentPublishCount: dashboard.recentPublishCount,
+        pendingTaskCount: dashboard.pendingTaskCount,
+        syncErrorCount: dashboard.syncErrorCount,
+      },
+    };
+  }, [
+    accountId,
+    contentKind,
+    dashboard.filter.range,
+    dashboard.filter.to,
+    dashboard.pendingTaskCount,
+    dashboard.pendingTasks,
+    dashboard.recentPublishCount,
+    dashboard.recentPublishes,
+    dashboard.syncErrorCount,
+    dashboard.syncRuns,
+    platformId,
+    syncRuns,
+    tasks,
+  ]);
 
   const totalAttention = issueAccounts.length + dashboard.pendingTasks.length;
   const hasFilters = Boolean(platformId || accountId || contentKind !== "ALL" || range !== "7d");
@@ -242,43 +235,23 @@ export function DashboardPage() {
             )}
           </div>
 
-          {/* Seamless Hairline KPI Strip */}
-          <StaggerGroup className="grid grid-cols-2 border-b border-line pb-7 lg:grid-cols-4 lg:divide-x lg:divide-line">
-            {metrics.map((item, index) => {
-              const Icon = item.icon;
-              return (
-                <StaggerItem
-                  key={item.label}
-                  className={`py-2 ${index === 0 ? "lg:pr-7" : "lg:px-7"} ${
-                    index === 2 || index === 3
-                      ? "mt-5 border-t border-line pt-5 lg:mt-0 lg:border-t-0 lg:pt-2"
-                      : ""
-                  } ${index === 1 || index === 3 ? "pl-5 lg:pl-7" : ""}`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-muted">
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${item.dotClass}`}
-                      />
-                      {item.label}
-                    </span>
-                    <Icon size={14} strokeWidth={1.6} className="text-ink-faint" />
-                  </div>
-                  <div
-                    className={`mt-3 text-[34px] leading-none font-semibold tracking-[-0.03em] tabular-nums ${item.valueClass}`}
-                  >
-                    {item.numericValue !== null ? (
-                      <AnimatedCount value={item.numericValue} />
-                    ) : (
-                      item.value
-                    )}
-                  </div>
-                  <div className="mt-2 text-xs text-ink-muted">{item.sub}</div>
-                </StaggerItem>
-              );
-            })}
-          </StaggerGroup>
+          {/* Operational Trend Line Chart */}
+          <section aria-label="运营趋势" className="space-y-3 border-b border-line pb-7">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">运营趋势</h2>
+                <span className="text-xs font-medium tabular-nums text-ink-muted">
+                  已连接 {dashboard.platformCount} 平台 / {dashboard.accountCount} 账号
+                </span>
+              </div>
+            </div>
+
+            <DashboardTrendChart
+              dataset={trendDataset}
+              height={232}
+              ariaLabel="运营趋势折线图（近期发布、待处理任务、同步异常）"
+            />
+          </section>
 
           {/* Asymmetric Editorial Split */}
           <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_280px]">

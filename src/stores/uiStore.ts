@@ -2,7 +2,15 @@ import { create } from "zustand";
 import type { StateCreator } from "zustand";
 import { createStore } from "zustand/vanilla";
 import type { ContentKind } from "../types/plugin";
-import { applyThemeToDocument, getInitialTheme, type ThemeId } from "../utils/themes";
+import {
+  applyThemeToDocument,
+  getInitialTheme,
+  resolveThemeId,
+  splitThemeId,
+  type AccentThemeId,
+  type BackgroundThemeId,
+  type ThemeId,
+} from "../utils/themes";
 
 export type ViewMode = "write" | "preview";
 export type StudioRightPanel = "none" | "info" | "history";
@@ -19,6 +27,8 @@ export interface UiStore {
   viewMode: ViewMode;
   rightPanel: StudioRightPanel;
   setTheme: (theme: ThemeId) => void;
+  setBackgroundTheme: (background: BackgroundThemeId) => void;
+  setAccentTheme: (accent: AccentThemeId) => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   setShowDemoBanner: (show: boolean) => void;
@@ -51,6 +61,20 @@ const createUiStoreState: StateCreator<UiStore> = (set) => ({
     applyThemeToDocument(theme);
     set({ theme });
   },
+  setBackgroundTheme: (background) =>
+    set((state) => {
+      const { accent } = splitThemeId(state.theme);
+      const theme = resolveThemeId(background, accent);
+      applyThemeToDocument(theme);
+      return { theme };
+    }),
+  setAccentTheme: (accent) =>
+    set((state) => {
+      const { background } = splitThemeId(state.theme);
+      const theme = resolveThemeId(background, accent);
+      applyThemeToDocument(theme);
+      return { theme };
+    }),
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setShowDemoBanner: (showDemoBanner) => set({ showDemoBanner }),
