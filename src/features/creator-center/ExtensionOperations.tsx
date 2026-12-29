@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { Select } from "../../components/Select";
 import type { McpAuthorizationPreview, McpCallResult } from "../../types/mcp";
 
 export interface Operations {
@@ -149,9 +150,10 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            <select
+            <Select
+              size="sm"
               aria-label="待人工发布任务"
-              className="max-w-full rounded border border-line bg-surface px-2"
+              className="max-w-full min-w-48"
               value={taskId}
               onChange={(e) => {
                 setTaskId(e.target.value);
@@ -164,7 +166,7 @@ export function ExtensionOperations({ data, refresh }: { data: Operations; refre
                   {t.title} · {t.version.slice(0, 8)}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button
               size="sm"
               disabled={!task || busy || !!task?.noteId}

@@ -321,3 +321,108 @@ fn mcp_requires_single_use_confirmation() {
         1
     );
 }
+
+#[test]
+fn compose_order_click_receipt_and_replay() {
+    for state in ["success", "review", "unknown", "untrusted"] {
+        let mut f = Fixture::new();
+        let dir = f.dir.path();
+        std::fs::create_dir_all(dir.join("contents")).unwrap();
+        let package =
+            content::create_content_package(dir, content::ContentKind::ImageText, "test").unwrap();
+        let media = (1..=2)
+            .map(|i| {
+                content::import_content_asset(
+                    dir,
+                    &package.manifest.id,
+                    "media",
+                    &format!("{i}.png"),
+                    "image/png",
+                    &[137, 80, 78, 71, 13, 10, 26, 10, i],
+                )
+                .unwrap()
+            })
+            .collect();
+        content::save_content_package(
+            dir,
+            &package.manifest.id,
+            content::ContentSaveInput {
+                title: "模拟图文".into(),
+                summary: "测试正文".into(),
+                tags: vec!["旅行".into()],
+                cover: None,
+                media,
+                body: String::new(),
+                base_hash: Some(package.content_hash),
+            },
+        )
+        .unwrap();
+        let task = operations::create_publish_tasks(
+            &mut f.db,
+            dir,
+            &operations::CreatePublishTasksInput {
+                source_id: package.manifest.id,
+                source_type: operations::PublishSourceType::Content,
+                scheduled_at: None,
+                targets: vec![operations::PublishTargetInput {
+                    platform_id: "xiaohongshu".into(),
+                    platform_name: "小红书".into(),
+                    account_id: "a".into(),
+                    account_alias: "demo".into(),
+                    adapter_id: None,
+                }],
+            },
+        )
+        .unwrap()
+        .tasks
+        .remove(0);
+        f.db.execute(
+            "UPDATE publish_tasks SET status='NEEDS_MANUAL_ACTION',confirmed_at='now'",
+            [],
+        )
+        .unwrap();
+
+        let args = json!({"taskId":task.id,"version":task.content_version});
+        let req = compose(&f.db, &args).unwrap()["request"].clone();
+        assert!(compose(&f.db, &args).is_err());
+        let job = f.send(&Value::Null)["job"].clone();
+        assert_eq!(
+            job["post"],
+            json!({"count":2,"title":"模拟图文","body":"测试正文","tags":["旅行"]})
+        );
+        for i in 0..=2 {
+            let pull = json!({"type":"image","version":1,"origin":ORIGIN,"id":id(),"scope":f.scope,"device":f.device,"request":req,"index":i});
+            let image = f.send(&pull)["image"].clone();
+            if i == 2 {
+                assert!(image.is_null())
+            } else {
+                assert_eq!(image["data"], ["iVBORw0KGgoB", "iVBORw0KGgoC"][i])
+            }
+        }
+        let event = json!({"origin":ORIGIN,"version":1,"id":req,"request":req,"type":"observation","device":f.device,"scope":f.scope,"uid":"12345","client":"mac-chrome","pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":chrono::Utc::now().timestamp_millis(),"path":"/publish/publish","result":{"state":if state=="untrusted"{"success"}else{state},"title":"模拟图文","userClick":state!="untrusted","noteId":NOTE}});
+        let result = f.send(&event);
+        if state == "untrusted" {
+            assert_eq!(result["reject"], req)
+        } else {
+            assert_eq!(result["ack"], req);
+            assert_eq!(f.send(&event)["ack"], req)
+        }
+        let current = operations::publish_task(&f.db, &task.id).unwrap();
+        assert_eq!(
+            current.status == operations::PublishTaskStatus::Success,
+            state == "success"
+        );
+        if state == "success" {
+            assert_eq!(current.external_id.as_deref(), Some(NOTE));
+            assert_eq!(
+                f.db.query_row(
+                    "SELECT count(*) FROM external_works WHERE source='browser'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+                1
+            );
+        }
+    }
+}

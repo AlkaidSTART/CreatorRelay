@@ -9,10 +9,15 @@ pub fn complete_manual_publish_task(
     task_id: &str,
     input: &ManualCompletionInput,
 ) -> Result<PublishTask, String> {
-    finish(conn,task_id,input,"manual")
+    finish(conn, task_id, input, "manual")
 }
 
-pub(crate) fn finish(conn:&Connection,task_id:&str,input:&ManualCompletionInput,source:&str)->Result<PublishTask,String>{
+pub(crate) fn finish(
+    conn: &Connection,
+    task_id: &str,
+    input: &ManualCompletionInput,
+    source: &str,
+) -> Result<PublishTask, String> {
     let task = task_record(conn, task_id)?;
     if task.status != PublishTaskStatus::NeedsManualAction {
         return Err("只有待人工发布的务可以标记完成".to_string());
@@ -50,7 +55,11 @@ pub(crate) fn finish(conn:&Connection,task_id:&str,input:&ManualCompletionInput,
     insert_task_event(
         conn,
         task_id,
-        if source=="browser" {"BROWSER_COMPLETED"}else{"MANUAL_COMPLETED"},
+        if source == "browser" {
+            "BROWSER_COMPLETED"
+        } else {
+            "MANUAL_COMPLETED"
+        },
         &format!("externalId={external_id}"),
     )?;
     publish_task(conn, task_id)

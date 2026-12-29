@@ -75,6 +75,8 @@ export function AssistantComposer({
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Element | null;
+      if (target?.closest?.("[data-cr-select-portal]")) return;
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }

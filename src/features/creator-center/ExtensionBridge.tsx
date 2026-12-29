@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState, useEffect } from "react";
 import { Button } from "../../components/Button";
 import { Copy } from "../../components/Icons";
+import { Select } from "../../components/Select";
 import { StatusText } from "../../components/StatusText";
 import { usePlatformStore } from "../../stores";
 import type { PlatformAccountItem } from "../../types/platform";
@@ -154,8 +155,9 @@ export function ExtensionBridge() {
           </div>
           {state.identity.confirmed && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <select
-                className="min-w-48 rounded-md border border-line bg-surface px-2 py-2 text-sm"
+              <Select
+                size="sm"
+                className="min-w-48"
                 value={accountId}
                 onChange={(event) => setAccountId(event.target.value)}
                 aria-label="选择要绑定的小红书账号记录"
@@ -167,7 +169,7 @@ export function ExtensionBridge() {
                     {account.uid ? ` · ${account.uid}` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button
                 size="sm"
                 disabled={!accountId}

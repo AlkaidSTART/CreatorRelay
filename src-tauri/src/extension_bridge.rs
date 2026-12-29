@@ -56,8 +56,8 @@ pub(crate) fn extension_control(
 }
 fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let t = now();
-    if let Some(args)=action.strip_prefix("compose:"){
-        return jobs::compose(db,&serde_json::from_str(args)?);
+    if let Some(args) = action.strip_prefix("compose:") {
+        return jobs::compose(db, &serde_json::from_str(args)?);
     }
     if action == "pair" {
         let secret = id();
@@ -212,8 +212,16 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
         )?;
         if Uuid::parse_str(eid).is_err() || event["origin"] != ORIGIN || event["version"] != 1 {
             out["reject"] = json!(eid);
-        } else if event["type"]=="image" && event["scope"]==out["scope"] && event["device"]==device {
-            out["image"]=jobs::image(&tx,request,event["index"].as_u64().unwrap_or(u64::MAX) as usize).unwrap_or(Value::Null);
+        } else if event["type"] == "image"
+            && event["scope"] == out["scope"]
+            && event["device"] == device
+        {
+            out["image"] = jobs::image(
+                &tx,
+                request,
+                event["index"].as_u64().unwrap_or(u64::MAX) as usize,
+            )
+            .unwrap_or(Value::Null);
         } else if event["type"] == "observation" {
             jobs::receive(&tx, &ws, device, event, &mut out)?;
         } else if other_workspace {

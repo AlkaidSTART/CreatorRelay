@@ -58,28 +58,58 @@ pub(crate) fn check_manual_snapshot(
 }
 
 // The extension can only address a confirmed task's media by position.
-pub(crate) fn image_post(conn:&Connection, workspace:&Path, task_id:&str, index:Option<usize>) -> Result<serde_json::Value,String>{
+pub(crate) fn image_post(
+    conn: &Connection,
+    workspace: &Path,
+    task_id: &str,
+    index: Option<usize>,
+) -> Result<serde_json::Value, String> {
     use base64::Engine as _;
     use serde_json::json;
-    let task=publish::task_record(conn,task_id)?;
-    let source=publish::validate_source_unchanged(workspace,&task)?;
-    if task.content_kind.as_str()!="imageText" || source.tags!=task.tags()? || task.title.trim().is_empty() || task.body.trim().is_empty(){
+    let task = publish::task_record(conn, task_id)?;
+    let source = publish::validate_source_unchanged(workspace, &task)?;
+    if task.content_kind.as_str() != "imageText"
+        || source.tags != task.tags()?
+        || task.title.trim().is_empty()
+        || task.body.trim().is_empty()
+    {
         return Err("请检查图文标题、正文和话题，重新生成任务".into());
     }
-    let media=task.media()?;
-    if media.is_empty() || media.iter().any(|a| !matches!(a.mime_type.as_str(),"image/png"|"image/jpeg"|"image/webp") || a.byte_size>16*1024*1024) || media.iter().map(|a|a.byte_size).sum::<u64>()>64*1024*1024 {
+    let media = task.media()?;
+    if media.is_empty()
+        || media.iter().any(|a| {
+            !matches!(
+                a.mime_type.as_str(),
+                "image/png" | "image/jpeg" | "image/webp"
+            ) || a.byte_size > 16 * 1024 * 1024
+        })
+        || media.iter().map(|a| a.byte_size).sum::<u64>() > 64 * 1024 * 1024
+    {
         return Err("请选择 PNG、JPEG 或 WebP 图片，单张限 16 MiB，合计限 64 MiB".into());
     }
-    if let Some(i)=index{
-        let a=media.get(i).ok_or("图片序号无效")?;
-        let file=match task.source_type {
-            PublishSourceType::Content=>content::read_content_asset(workspace,&task.content_id,&a.id),
-            PublishSourceType::PlatformDraft=>content::read_platform_draft_asset(workspace,&task.source_id,&a.id)
+    if let Some(i) = index {
+        let a = media.get(i).ok_or("图片序号无效")?;
+        let file = match task.source_type {
+            PublishSourceType::Content => {
+                content::read_content_asset(workspace, &task.content_id, &a.id)
+            }
+            PublishSourceType::PlatformDraft => {
+                content::read_platform_draft_asset(workspace, &task.source_id, &a.id)
+            }
         }?;
-        if file.mime_type!=a.mime_type || file.bytes.len() as u64!=a.byte_size || file.bytes.is_empty(){return Err("图片已变化".into())}
-        return Ok(json!({"index":i,"mime":file.mime_type,"data":base64::engine::general_purpose::STANDARD.encode(file.bytes)}));
+        if file.mime_type != a.mime_type
+            || file.bytes.len() as u64 != a.byte_size
+            || file.bytes.is_empty()
+        {
+            return Err("图片已变化".into());
+        }
+        return Ok(
+            json!({"index":i,"mime":file.mime_type,"data":base64::engine::general_purpose::STANDARD.encode(file.bytes)}),
+        );
     }
-    Ok(json!({"title":task.title.trim(),"body":task.body.trim(),"tags":source.tags,"count":media.len()}))
+    Ok(
+        json!({"title":task.title.trim(),"body":task.body.trim(),"tags":source.tags,"count":media.len()}),
+    )
 }
 
 pub(crate) use publish::finish;
