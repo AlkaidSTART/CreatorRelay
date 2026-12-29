@@ -73,55 +73,56 @@ export function DiagnosticsPage() {
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="运行时诊断"
+        description="查看本地核心状态、数据库完整性、日志路径与诊断探针"
         actions={
-          <Button variant="secondary" size="md" onClick={() => void refreshDiagnostics()}>
-            <RefreshCw size={14} />
+          <Button variant="secondary" size="sm" onClick={() => void refreshDiagnostics()}>
+            <RefreshCw size={13} />
             刷新状态
           </Button>
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-7">
-        <div className="max-w-4xl space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-md font-medium text-ink">运行时状态</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
+        <div className="max-w-4xl space-y-10">
+          <section className="space-y-4">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">运行时状态</h2>
 
             {diagnostics ? (
-              <div className="panel divide-y divide-line text-sm">
-                <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                  <span className="text-ink-muted">应用版本与时长</span>
-                  <span className="text-ink">
+              <div className="divide-y divide-line border-t border-b border-line text-sm">
+                <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
+                  <span className="text-xs font-medium text-ink-muted">应用版本与时长</span>
+                  <span className="tabular-nums text-ink">
                     {diagnostics.appVersion} · {diagnostics.uptimeSeconds}s
                   </span>
                 </div>
-                <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                  <span className="text-ink-muted">Schema / 完整性</span>
-                  <StatusText tone="ok">
+                <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
+                  <span className="text-xs font-medium text-ink-muted">Schema / 完整性</span>
+                  <StatusText tone="ok" variant="plain">
                     v{diagnostics.schemaVersion} / v{diagnostics.targetSchemaVersion} ·{" "}
                     {diagnostics.databaseIntegrity}
                   </StatusText>
                 </div>
-                <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                  <span className="text-ink-muted">数据库路径</span>
-                  <span className="break-all text-ink">{diagnostics.databasePath}</span>
+                <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
+                  <span className="text-xs font-medium text-ink-muted">数据库路径</span>
+                  <span className="break-all text-ink-secondary">{diagnostics.databasePath}</span>
                 </div>
-                <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                  <span className="text-ink-muted">脱敏日志</span>
-                  <span className="break-all text-ink">
+                <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
+                  <span className="text-xs font-medium text-ink-muted">脱敏日志</span>
+                  <span className="break-all text-ink-secondary">
                     {diagnostics.logPath} ({diagnostics.logAvailable ? "可用" : "未生成"})
                   </span>
                 </div>
-                <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-3 py-3">
-                  <span className="text-ink-muted">数据目录 / 工作区</span>
-                  <span className="break-all text-ink">
+                <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
+                  <span className="text-xs font-medium text-ink-muted">数据目录 / 工作区</span>
+                  <span className="break-all text-ink-secondary">
                     {diagnostics.dataDir} · {diagnostics.workspacePath ?? "未设置工作区"}
                   </span>
                 </div>
               </div>
             ) : diagnosticsError ? (
-              <p className="border-y border-line py-3 text-sm text-err">{diagnosticsError}</p>
+              <p className="border-y border-line py-4 text-sm text-err">{diagnosticsError}</p>
             ) : (
-              <p className="border-y border-line py-3 text-sm text-ink-muted">
+              <p className="border-y border-line py-4 text-sm text-ink-muted">
                 {isTauri() ? "正在读取运行时诊断..." : "浏览器预览不连接本地数据库和日志。"}
               </p>
             )}
@@ -154,10 +155,14 @@ export function DiagnosticsPage() {
             </div>
           </section>
 
-          <section className="space-y-3">
+          <section className="space-y-2 border-t border-line pt-7">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-md font-medium text-ink">外部 MCP 扩展</h2>
-              <StatusText tone="muted">规划中</StatusText>
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                外部 MCP 扩展
+              </h2>
+              <StatusText tone="muted" variant="plain">
+                规划中
+              </StatusText>
             </div>
             <p className="text-xs text-ink-muted">
               内置 MCP 工具与安全审计可在「AI 助手」页面使用，外部自定义 MCP Server 将在后续开放。
