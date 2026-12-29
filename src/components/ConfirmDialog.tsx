@@ -76,11 +76,7 @@ export function ConfirmDialog({
             variant="primary"
             size="sm"
             disabled={confirmDisabled}
-            className={
-              tone === "danger"
-                ? "!bg-err !text-white hover:!bg-err/90"
-                : undefined
-            }
+            className={tone === "danger" ? "!bg-err !text-white hover:!bg-err/90" : undefined}
             onClick={onConfirm}
           >
             {confirmLabel}

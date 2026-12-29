@@ -1,4 +1,12 @@
-import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../lib/utils";
 import { Button } from "./Button";
@@ -75,11 +83,7 @@ export function parseDateTimeLocal(value: string): LocalDateTimeParts | null {
   const minute = Number(match[5]);
   if (month < 0 || month > 11 || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
   const probe = new Date(year, month, day, hour, minute);
-  if (
-    probe.getFullYear() !== year ||
-    probe.getMonth() !== month ||
-    probe.getDate() !== day
-  ) {
+  if (probe.getFullYear() !== year || probe.getMonth() !== month || probe.getDate() !== day) {
     return null;
   }
   return { year, month, day, hour, minute };

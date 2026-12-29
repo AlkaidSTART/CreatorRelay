@@ -10,6 +10,13 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-29 · 小红书图文辅助发布
+
+- 范围及实现状态为 partial。小红书图文辅助发布。见 `browser-extension/compose.js`、`worker.js` 和 `src-tauri/src/extension_bridge/jobs.rs`。 已接入按序传图、文案和话题填写、本人提交后的回执处理。
+- [本地模拟与回归验证](verification/M8-verification-2026-12-29.md)通过。真实站点兼容性未验证，按用户要求不进行真实发布。
+- M6 前置条件仍阻塞验收。未验收，验收报告未创建。后续在另行授权的环境核对真实编辑器、话题和回执。
+
+
 ### 2026-12-27 · 人工发布任务入口修复
 
 - **范围：** 修复发布任务的人工发布和回传入口可发现性。`src/views/publishing/components/PublishTaskList.tsx` 将“开始人工发布”和“回传结果”放到待处理任务行；`src/views/publishing/hooks/usePublishing.ts` 先导出素材包并打开文件夹，再直达平台；`src/utils/operations.ts` 将小红书入口指向发布编辑页；`ManualCompleteModal.tsx` 说明回传含义及人工确认边界。
