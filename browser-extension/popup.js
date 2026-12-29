@@ -1,5 +1,32 @@
 chrome.runtime.sendMessage({ wake: true }).catch(() => {});
 
+const THEME_KEY = "creatorrelay:bridge-theme";
+function applyBridgeTheme(next) {
+  if (next === "light" || next === "dark") {
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+}
+try {
+  const savedTheme = localStorage.getItem(THEME_KEY);
+  if (savedTheme === "light" || savedTheme === "dark") applyBridgeTheme(savedTheme);
+} catch {
+  // Ignore storage access errors.
+}
+const themeToggle = document.querySelector("#theme-toggle");
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    const current =
+      document.documentElement.dataset.theme ||
+      (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyBridgeTheme(current === "dark" ? "light" : "dark");
+  });
+}
+
 const statusText = document.querySelector("#status");
 const detailText = document.querySelector("#detail");
 const statusDot = document.querySelector("#dot");
@@ -77,8 +104,11 @@ async function refresh() {
         ? "请确认桌面端正在运行"
         : "在桌面端生成配对码后粘贴到下方";
   statusDot.classList.toggle("online", online);
+  statusDot.classList.toggle("warn", !online && Boolean(data.revoked || data.secret));
   document.querySelector("#pending").textContent = pending;
-  document.querySelector("#rejected").textContent = rejected;
+  const rejectedEl = document.querySelector("#rejected");
+  rejectedEl.textContent = rejected;
+  rejectedEl.dataset.nonzero = rejected > 0 ? "true" : "false";
   connectButton.disabled = online;
   renderJob(data, online);
   const reasons = {
