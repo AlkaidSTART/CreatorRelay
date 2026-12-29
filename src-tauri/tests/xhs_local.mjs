@@ -2,15 +2,26 @@
 // permitted document from memory so the unmodified origin guards still run.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-const [profile,ext]=process.argv.slice(2);
-const context=await chromium.launchPersistentContext(profile,{
- executablePath:process.env.BRIDGE_BROWSER,headless:true,ignoreDefaultArgs:["--disable-extensions"],
- args:["--headless=new","--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1","--disable-background-networking","--load-extension="+ext,"--disable-extensions-except="+ext]
+const [profile, ext] = process.argv.slice(2);
+const context = await chromium.launchPersistentContext(profile, {
+  executablePath: process.env.BRIDGE_BROWSER,
+  headless: true,
+  ignoreDefaultArgs: ["--disable-extensions"],
+  args: [
+    "--headless=new",
+    "--no-proxy-server",
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    "--disable-background-networking",
+    "--load-extension=" + ext,
+    "--disable-extensions-except=" + ext,
+  ],
 });
-const origin="https://creator.xiaohongshu.com";
-const note="1234567890abcdef12345678";
-const home="<meta charset=utf-8><p>本地模拟</p><p>小红书账号：12345</p>";
-const editor=home+`
+const origin = "https://creator.xiaohongshu.com";
+const note = "1234567890abcdef12345678";
+const home = "<meta charset=utf-8><p>本地模拟</p><p>小红书账号：12345</p>";
+const editor =
+  home +
+  `
 <main id="offline-xhs">
 <input id="images" type="file" accept="image/png" multiple>
 <section hidden>
@@ -42,45 +53,83 @@ const editor=home+`
    root.insertAdjacentHTML("beforeend",'<div role="status">发布成功！<a href="https://www.xiaohongshu.com/explore/${note}">作品</a></div>');
  };
 </script>`;
-let homes=0,editors=0;
-try{
- context.setDefaultTimeout(25000);
- await context.route("**/*",route=>{
-   const req=route.request(), url=new URL(req.url());
-   if(url.origin!==origin||req.method()!=="GET"||req.resourceType()!=="document")return route.abort();
-   if(url.pathname==="/new/home"){homes++;return route.fulfill({contentType:"text/html",body:home})}
-   if(url.pathname==="/publish/publish"){editors++;return route.fulfill({contentType:"text/html",body:editor})}
-   return route.abort();
- });
- const popup=context.pages()[0];
- await popup.goto("chrome-extension://bbeinblkgohaajkchbhmioakcdchdlfm/popup.html");
- await popup.fill("#pair-code",process.env.TEST_PAIR);
- await popup.click("#connect");
- await popup.waitForFunction(()=>document.querySelector("#status").innerText.includes("已连接"));
- const probe=await context.waitForEvent("page",{predicate:p=>p.url().includes("probe.html")}).catch(()=>context.pages().find(p=>p.url().includes("probe.html")));
- assert.ok(probe);
- const account=await context.newPage();
- await account.goto(origin+"/new/home");
- await account.bringToFront();
- await popup.evaluate(()=>document.querySelector("#identify").click());
- await popup.waitForFunction(()=>document.querySelector("#identity-result").innerText.includes("已收到"));
- console.log("paired and identified local account");
- const page=context.pages().find(p=>p.url().includes("/publish/publish"))||await context.waitForEvent("page",{predicate:p=>p.url().includes("/publish/publish")});
- await page.waitForSelector('#offline-xhs[data-topic="旅行"]');
- await page.waitForTimeout(800);
- const state=await page.locator("#offline-xhs").evaluate(el=>({
- uploads:el.dataset.uploads,clicks:el.dataset.clicks||"0",widths:[...el.querySelectorAll("img")].map(i=>i.naturalWidth),
- title:el.querySelector("[placeholder]").value,body:el.querySelector(".ProseMirror").innerText.replace(/\s+/g," ")
- }));
- console.log("before local confirmation",state);
- assert.deepEqual(state,{uploads:"1",clicks:"0",widths:[1,2],title:"模拟图文",body:"测试正文 #旅行"});
- assert.equal(editors,1);
- await page.locator("#offline-xhs button").click();
- await popup.waitForFunction(async()=> (await chrome.storage.local.get("jobTransfer")).jobTransfer?.status==="received");
- assert.equal(await page.locator("#offline-xhs").getAttribute("data-clicks"),"1");
- assert.ok(homes>=4);
- console.log("local receipt acknowledged", {homes,editors});
-} catch(e){
- for(const p of context.pages())console.error(p.url().split("#")[0],await p.locator("body").innerText({timeout:1000}).catch(()=>"closed"));
- throw e;
-} finally {await context.close()}
+let homes = 0,
+  editors = 0;
+try {
+  context.setDefaultTimeout(25000);
+  await context.route(/^https?:/, (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    if (url.origin !== origin || req.method() !== "GET" || req.resourceType() !== "document")
+      return route.abort();
+    if (url.pathname === "/new/home") {
+      homes++;
+      return route.fulfill({ contentType: "text/html", body: home });
+    }
+    if (url.pathname === "/publish/publish") {
+      editors++;
+      return route.fulfill({ contentType: "text/html", body: editor });
+    }
+    return route.abort();
+  });
+  const popup = context.pages()[0];
+  popup.on("pageerror",e=>console.error(e.message));
+  await popup.goto("chrome-extension://bbeinblkgohaajkchbhmioakcdchdlfm/popup.html");
+  await popup.waitForFunction(()=>document.querySelector("#status").innerText.includes("尚未配对"));
+  await popup.fill("#pair-code", process.env.TEST_PAIR);
+  await popup.click("#connect");
+  await popup.waitForFunction(() => document.querySelector("#status").innerText.includes("已连接"));
+  console.log("connected");
+  await popup.waitForFunction(async()=>Object.keys(await chrome.storage.local.get(null)).some(k=>k.startsWith("tab:"))|| (await chrome.tabs.query({})).some(t=>t.url?.includes("probe.html")),null,{polling:200});
+  console.log("probe opened");
+  const account = await context.newPage();
+  await account.goto(origin + "/new/home");
+  await account.bringToFront();
+  await popup.evaluate(() => document.querySelector("#identify").click());
+  await popup.waitForFunction(() =>
+    document.querySelector("#identity-result").innerText.includes("已收到"),null,{polling:200},
+  );
+  console.log("paired and identified local account");
+  const page =
+    context.pages().find((p) => p.url().includes("/publish/publish")) ||
+    (await context.waitForEvent("page", {
+      predicate: (p) => p.url().includes("/publish/publish"),
+    }));
+  await page.waitForSelector('#offline-xhs[data-topic="旅行"]');
+  await page.waitForTimeout(800);
+  const state = await page.locator("#offline-xhs").evaluate((el) => ({
+    uploads: el.dataset.uploads,
+    clicks: el.dataset.clicks || "0",
+    widths: [...el.querySelectorAll("img")].map((i) => i.naturalWidth),
+    title: el.querySelector("[placeholder]").value,
+    body: el.querySelector(".ProseMirror").innerText.replace(/\s+/g, " "),
+  }));
+  console.log("before local confirmation", state);
+  assert.deepEqual(state, {
+    uploads: "1",
+    clicks: "0",
+    widths: [1, 2],
+    title: "模拟图文",
+    body: "测试正文 #旅行",
+  });
+  assert.equal(editors, 1);
+  await page.locator("#offline-xhs button").click();
+  await popup.waitForFunction(
+    async () => (await chrome.storage.local.get("jobTransfer")).jobTransfer?.status === "received",null,{polling:200},
+  );
+  assert.equal(await page.locator("#offline-xhs").getAttribute("data-clicks"), "1");
+  assert.ok(homes >= 4);
+  console.log("local receipt acknowledged", { homes, editors });
+} catch (e) {
+  for (const p of context.pages())
+    console.error(
+      p.url().split("#")[0],
+      await p
+        .locator("body")
+        .innerText({ timeout: 1000 })
+        .catch(() => "closed"),
+    );
+  throw e;
+} finally {
+  await context.close();
+}

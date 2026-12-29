@@ -35,6 +35,8 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 ## 第一次使用
 
+[查看完整操作 SOP｜从一份主稿到多账号发布](./docs/CreatorRelay-SOP.md)
+
 从 [GitHub Releases](https://github.com/AlkaidSTART/CreatorRelay/releases) 选择 macOS 通用版 `.dmg`（Apple Silicon / Intel）或 Windows 安装包 `.exe`，可用同一版本的 `SHA256SUMS.txt` 校验文件。也可以[从源码启动](#本地开发)。
 
 **先用一篇短文试试版本保护。** 前三步只操作本地稿件，无需对外发布。

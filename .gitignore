@@ -24,6 +24,7 @@ dist-ssr
 *.sw?
 /progress/*
 docs/*
+!docs/CreatorRelay-SOP.md
 !docs/platform-accounts.md
 !docs/m1-desktop-foundation.md
 !docs/mcp-agent.md

@@ -15,16 +15,7 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        let mut db = Connection::open_in_memory().unwrap();
-        crate::database::migrate(&mut db).unwrap();
-        init(&db).unwrap();
-        db.execute(
-            "INSERT INTO app_settings VALUES('workspace_path',?)",
-            [dir.path().to_str().unwrap()],
-        )
-        .unwrap();
-        db.execute_batch("INSERT INTO platform_accounts(id,platform_id,alias,status,profile_id,credential_ref,created_at,updated_at) VALUES('a','xiaohongshu','demo','NEEDS_REAUTH','sample','reference','now','now')").unwrap();
+        let (mut db, dir) = test_workspace();
         let key = control(&db, "pair").unwrap()["code"]
             .as_str()
             .unwrap()
@@ -326,92 +317,8 @@ fn mcp_requires_single_use_confirmation() {
 fn compose_order_click_receipt_and_replay() {
     for state in ["success", "review", "unknown", "untrusted"] {
         let mut f = Fixture::new();
-        let dir = f.dir.path();
-        std::fs::create_dir_all(dir.join("contents")).unwrap();
-        let package =
-            content::create_content_package(dir, content::ContentKind::ImageText, "test").unwrap();
-        let media: Vec<_> = (1..=2)
-            .map(|i| {
-                content::import_content_asset(
-                    dir,
-                    &package.manifest.id,
-                    "media",
-                    &format!("{i}.png"),
-                    "image/png",
-                    &[137, 80, 78, 71, 13, 10, 26, 10, i],
-                )
-                .unwrap()
-            })
-            .collect();
-        content::save_content_package(
-            dir,
-            &package.manifest.id,
-            content::ContentSaveInput {
-                title: "模拟图文".into(),
-                summary: "测试正文".into(),
-                tags: vec!["旅行".into()],
-                cover: Some(media[0].clone()),
-                media,
-                body: String::new(),
-                base_hash: Some(package.content_hash),
-            },
-        )
-        .unwrap();
-        let (source_id, source_type) = if state == "success" {
-            let draft = content::create_platform_drafts(
-                dir,
-                &package.manifest.id,
-                &[content::DraftTarget {
-                    platform_id: "xiaohongshu".into(),
-                    platform_name: "小红书".into(),
-                    account_id: "a".into(),
-                    account_alias: "demo".into(),
-                    adapter_id: None,
-                }],
-            )
-            .unwrap()
-            .remove(0);
-            (draft.id, operations::PublishSourceType::PlatformDraft)
-        } else {
-            (package.manifest.id, operations::PublishSourceType::Content)
-        };
-        let task = operations::create_publish_tasks(
-            &mut f.db,
-            dir,
-            &operations::CreatePublishTasksInput {
-                source_id,
-                source_type,
-                scheduled_at: None,
-                targets: vec![operations::PublishTargetInput {
-                    platform_id: "xiaohongshu".into(),
-                    platform_name: "小红书".into(),
-                    account_id: "a".into(),
-                    account_alias: "demo".into(),
-                    adapter_id: None,
-                }],
-            },
-        )
-        .unwrap()
-        .tasks
-        .remove(0);
-        let runtime = crate::plugins::PluginRuntime::new(
-            dir.join("plugins"),
-            dir.into(),
-            dir.join("test.db"),
-            std::env::current_exe().unwrap(),
-        )
-        .unwrap();
-        let preview = operations::prepare_publish_task(&mut f.db, &runtime, dir, &task.id).unwrap();
-        assert!(preview.validation.ok, "{:?}", preview.validation.issues);
-        operations::confirm_publish_task(
-            &mut f.db,
-            &runtime,
-            dir,
-            &task.id,
-            preview.confirmation_token.as_deref().unwrap(),
-        )
-        .unwrap();
-        let args = json!({"taskId":task.id,"version":task.content_version});
+        let args = confirmed_post(&mut f.db, f.dir.path(), state == "success");
+        let task_id = args["taskId"].as_str().unwrap();
         let req = compose(&f.db, &args).unwrap()["request"].clone();
         assert!(compose(&f.db, &args).is_err());
         let job = f.send(&Value::Null)["job"].clone();
@@ -425,7 +332,7 @@ fn compose_order_click_receipt_and_replay() {
             if i == 2 {
                 assert!(image.is_null())
             } else {
-                assert_eq!(image["data"], ["iVBORw0KGgoB", "iVBORw0KGgoC"][i])
+                assert_eq!(image["data"], PNGS[i])
             }
         }
         let event = json!({"origin":ORIGIN,"version":1,"id":req,"request":req,"type":"observation","device":f.device,"scope":f.scope,"uid":"12345","client":"mac-chrome","pageOrigin":"https://creator.xiaohongshu.com","platform":"xiaohongshu","observed":chrono::Utc::now().timestamp_millis(),"path":"/publish/publish","result":{"state":if state=="untrusted"{"success"}else{state},"title":"模拟图文","userClick":state!="untrusted","noteId":NOTE}});
@@ -436,7 +343,7 @@ fn compose_order_click_receipt_and_replay() {
             assert_eq!(result["ack"], req);
             assert_eq!(f.send(&event)["ack"], req)
         }
-        let current = operations::publish_task(&f.db, &task.id).unwrap();
+        let current = operations::publish_task(&f.db, task_id).unwrap();
         assert_eq!(
             current.status == operations::PublishTaskStatus::Success,
             state == "success"
@@ -454,4 +361,214 @@ fn compose_order_click_receipt_and_replay() {
             );
         }
     }
+}
+
+const PNGS: [&str; 2] = [
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGP4z8AARAAI/gH/xp559wAAAABJRU5ErkJggg==",
+];
+fn confirmed_post(db: &mut Connection, dir: &std::path::Path, draft: bool) -> Value {
+    use base64::Engine as _;
+
+    std::fs::create_dir_all(dir.join("contents")).unwrap();
+    let package =
+        content::create_content_package(dir, content::ContentKind::ImageText, "test").unwrap();
+    let media: Vec<_> = (1..=2)
+        .map(|i| {
+            content::import_content_asset(
+                dir,
+                &package.manifest.id,
+                "media",
+                &format!("{i}.png"),
+                "image/png",
+                &base64::engine::general_purpose::STANDARD
+                    .decode(PNGS[i - 1])
+                    .unwrap(),
+            )
+            .unwrap()
+        })
+        .collect();
+    content::save_content_package(
+        dir,
+        &package.manifest.id,
+        content::ContentSaveInput {
+            title: "模拟图文".into(),
+            summary: "测试正文".into(),
+            tags: vec!["旅行".into()],
+            cover: Some(media[0].clone()),
+            media,
+            body: String::new(),
+            base_hash: Some(package.content_hash),
+        },
+    )
+    .unwrap();
+    let (source_id, source_type) = if draft {
+        let draft = content::create_platform_drafts(
+            dir,
+            &package.manifest.id,
+            &[content::DraftTarget {
+                platform_id: "xiaohongshu".into(),
+                platform_name: "小红书".into(),
+                account_id: "a".into(),
+                account_alias: "demo".into(),
+                adapter_id: None,
+            }],
+        )
+        .unwrap()
+        .remove(0);
+        (draft.id, operations::PublishSourceType::PlatformDraft)
+    } else {
+        (package.manifest.id, operations::PublishSourceType::Content)
+    };
+    let task = operations::create_publish_tasks(
+        db,
+        dir,
+        &operations::CreatePublishTasksInput {
+            source_id,
+            source_type,
+            scheduled_at: None,
+            targets: vec![operations::PublishTargetInput {
+                platform_id: "xiaohongshu".into(),
+                platform_name: "小红书".into(),
+                account_id: "a".into(),
+                account_alias: "demo".into(),
+                adapter_id: None,
+            }],
+        },
+    )
+    .unwrap()
+    .tasks
+    .remove(0);
+    let runtime = crate::plugins::PluginRuntime::new(
+        dir.join("plugins"),
+        dir.into(),
+        dir.join("test.db"),
+        std::env::current_exe().unwrap(),
+    )
+    .unwrap();
+    let preview = operations::prepare_publish_task(db, &runtime, dir, &task.id).unwrap();
+    assert!(preview.validation.ok, "{:?}", preview.validation.issues);
+    operations::confirm_publish_task(
+        db,
+        &runtime,
+        dir,
+        &task.id,
+        preview.confirmation_token.as_deref().unwrap(),
+    )
+    .unwrap();
+    json!({"taskId":task.id,"version":task.content_version})
+}
+
+fn test_workspace() -> (Connection, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = Connection::open_in_memory().unwrap();
+    crate::database::migrate(&mut db).unwrap();
+    init(&db).unwrap();
+    db.execute(
+        "INSERT INTO app_settings VALUES('workspace_path',?)",
+        [dir.path().to_str().unwrap()],
+    )
+    .unwrap();
+    db.execute_batch("INSERT INTO platform_accounts(id,platform_id,alias,status,profile_id,credential_ref,created_at,updated_at) VALUES('a','xiaohongshu','demo','NEEDS_REAUTH','sample','reference','now','now')").unwrap();
+    (db, dir)
+}
+
+#[test]
+#[ignore = "requires BRIDGE_BROWSER with unpacked extensions and playwright-core"]
+fn local_xhs_browser() {
+    use crate::extension_bridge::serve;
+    use std::{
+        fs,
+        net::TcpListener,
+        process::Command,
+        sync::{Arc, Mutex},
+        thread,
+        time::{Duration, Instant},
+    };
+    let (db, dir) = test_workspace();
+    let pair = control(&db, "pair").unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let ext = dir.path().canonicalize().unwrap().join("extension");
+    fs::create_dir(&ext).unwrap();
+    for item in fs::read_dir("../browser-extension").unwrap().flatten() {
+        if item.path().is_file() {
+            fs::copy(item.path(), ext.join(item.file_name())).unwrap();
+        }
+    }
+    let worker = ext.join("worker.js");
+    let script = fs::read_to_string(&worker).unwrap();
+    assert_eq!(script.matches("127.0.0.1:47631").count(), 1);
+    fs::write(
+        worker,
+        script.replace(
+            "127.0.0.1:47631",
+            &listener.local_addr().unwrap().to_string(),
+        ),
+    )
+    .unwrap();
+    let mut child = Command::new("node")
+        .arg("tests/xhs_local.mjs")
+        .arg(dir.path().join("profile"))
+        .arg(ext)
+        .env("TEST_PAIR", pair["code"].as_str().unwrap())
+        .spawn()
+        .unwrap();
+    let db = Arc::new(Mutex::new(db));
+    let mut probe = false;
+    let mut task = None;
+    let start = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            assert!(status.success());
+            break;
+        }
+        if start.elapsed() > Duration::from_secs(95) {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("local browser timeout");
+        }
+        if let Ok((socket, _)) = listener.accept() {
+            let conn = db.clone();
+            thread::spawn(move || {
+                let _ = serve(None, &conn, socket);
+            });
+        }
+        let mut lock = db.lock().unwrap();
+        let state = control(&lock, "status").unwrap();
+        if !probe && state["online"] == true {
+            control(&lock, "probe").unwrap();
+            probe = true;
+        }
+        if task.is_none() && state["verified"].is_number() && state["identity"]["uid"] == "12345" {
+            control(
+                &lock,
+                &format!("confirm_identity:12345:{}", state["identity"]["seen"]),
+            )
+            .unwrap();
+            control(&lock, "bind_identity:12345:a").unwrap();
+            let args = confirmed_post(&mut lock, dir.path(), true);
+            control(&lock, &format!("compose:{args}")).unwrap();
+            task = Some(args["taskId"].as_str().unwrap().to_owned());
+        }
+        drop(lock);
+        thread::sleep(Duration::from_millis(100));
+    }
+    let lock = db.lock().unwrap();
+    let result = operations::publish_task(&lock, &task.unwrap()).unwrap();
+    assert_eq!(result.status, operations::PublishTaskStatus::Success);
+    assert_eq!(result.external_id.as_deref(), Some(NOTE));
+    assert_eq!(
+        result.external_url.unwrap(),
+        format!("https://www.xiaohongshu.com/explore/{NOTE}")
+    );
+    assert_eq!(
+        lock.query_row(
+            "SELECT count(*) FROM external_works WHERE source='browser' AND external_id=?",
+            [NOTE],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
 }
