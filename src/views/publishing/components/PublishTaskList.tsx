@@ -23,6 +23,7 @@ export function PublishTaskList({
   resumeAccountTasks,
   setManualTask,
   setResolveTask,
+  setExtensionTask,
   setScheduleTask,
   setScheduleValue,
   setExternalId,
@@ -53,7 +54,13 @@ export function PublishTaskList({
               const canCancel = !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
               const isManualPending =
                 task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
-              const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
+              const isXhsExtensionEligible =
+                task.platformId === "xiaohongshu" &&
+                task.status === "NEEDS_MANUAL_ACTION" &&
+                !task.paused &&
+                task.executionMode === "manual";
+              const hasMenu =
+                task.status === "CREATED" || isManualPending || isXhsExtensionEligible || canCancel;
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -153,6 +160,18 @@ export function PublishTaskList({
                           上传图文到小红书
                         </Button>
                       )}
+                    {isManualPending &&
+                      task.platformId === "xiaohongshu" &&
+                      task.contentKind !== "imageText" &&
+                      !task.externalId && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setExtensionTask(task)}
+                        >
+                          扩展填稿
+                        </Button>
+                      )}
                     {task.status === "NEEDS_MANUAL_ACTION" &&
                       (task.paused ? (
                         <Button
@@ -232,6 +251,11 @@ export function PublishTaskList({
                               定时发布
                             </DropdownMenuItem>
                           )}
+                          {isXhsExtensionEligible && (
+                            <DropdownMenuItem onSelect={() => setExtensionTask(task)}>
+                              扩展填稿与核对
+                            </DropdownMenuItem>
+                          )}
                           {isManualPending && (
                             <>
                               <DropdownMenuItem onSelect={() => void handleOpenPlatform(task)}>
@@ -248,9 +272,10 @@ export function PublishTaskList({
                               </DropdownMenuItem>
                             </>
                           )}
-                          {canCancel && (task.status === "CREATED" || isManualPending) && (
-                            <DropdownMenuSeparator />
-                          )}
+                          {canCancel &&
+                            (task.status === "CREATED" ||
+                              isManualPending ||
+                              isXhsExtensionEligible) && <DropdownMenuSeparator />}
                           {canCancel && (
                             <DropdownMenuItem
                               onSelect={async () => {

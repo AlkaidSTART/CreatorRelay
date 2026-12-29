@@ -2,13 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
+import { useExtensionBridge } from "../../../features/creator-center/extensionBridge";
 import { useOperationsStore, useUiStore } from "../../../stores";
-import type {
-  PublishTask,
-  PublishTaskStatus,
-  ResolveUncertainInput,
-} from "../../../types/operations";
+import type { PublishTask, ResolveUncertainInput } from "../../../types/operations";
 import { platformHomeUrl } from "../../../utils/operations";
+import { type TaskFilter, matchesTaskFilter } from "../model";
 
 export function usePublishing() {
   const navigate = useNavigate();
@@ -39,9 +37,11 @@ export function usePublishing() {
   const resolveUncertainTask = useOperationsStore((state) => state.resolveUncertainTask);
   const resumeAccountTasks = useOperationsStore((state) => state.resumeAccountTasks);
   const clearPreview = useOperationsStore((state) => state.clearPreview);
-  const [filter, setFilter] = useState<"ALL" | PublishTaskStatus>("ALL");
+  const { status: extensionStatus, refresh: refreshExtension } = useExtensionBridge(3000);
+  const [filter, setFilter] = useState<TaskFilter>("ALL");
   const [manualTask, setManualTask] = useState<PublishTask | null>(null);
   const [resolveTask, setResolveTask] = useState<PublishTask | null>(null);
+  const [extensionTask, setExtensionTask] = useState<PublishTask | null>(null);
   const [scheduleTask, setScheduleTask] = useState<PublishTask | null>(null);
   const [scheduleValue, setScheduleValue] = useState("");
   const [externalId, setExternalId] = useState("");
@@ -56,9 +56,20 @@ export function usePublishing() {
   }, [initialize, loadTasks]);
 
   const visibleTasks = useMemo(
-    () => (filter === "ALL" ? tasks : tasks.filter((task) => task.status === filter)),
+    () => tasks.filter((task) => matchesTaskFilter(task, filter)),
     [filter, tasks],
   );
+
+  const extensionNotices = useMemo(() => {
+    const recent = extensionStatus?.operations?.recent ?? [];
+    return recent
+      .filter((job) => job.outcome === "unknown" || job.outcome === "waiting" || job.outcome === "rejected")
+      .slice(0, 3)
+      .map((job) => ({
+        job,
+        task: job.taskId ? tasks.find((task) => task.id === job.taskId) : undefined,
+      }));
+  }, [extensionStatus, tasks]);
 
   async function handlePreview(task: PublishTask) {
     setWorking(true);
@@ -184,6 +195,7 @@ export function usePublishing() {
       resumeAccountTasks,
       setManualTask,
       setResolveTask,
+      setExtensionTask,
       setScheduleTask,
       setScheduleValue,
       setExternalId,
@@ -224,6 +236,17 @@ export function usePublishing() {
       setExternalUrl,
       handleResolve,
     },
+    extensionTaskModal: {
+      task: extensionTask,
+      status: extensionStatus,
+      onClose: () => setExtensionTask(null),
+      onRefresh: () => void refreshExtension(),
+      onOpenPlatforms: () => {
+        setExtensionTask(null);
+        navigate("/platforms");
+      },
+    },
+    extensionNotices,
     scheduleModal: {
       showToast,
       updateTaskSchedule,

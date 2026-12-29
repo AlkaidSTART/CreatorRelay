@@ -9,6 +9,7 @@ import { Select } from "../../components/Select";
 import { StatusText } from "../../components/StatusText";
 import { TextInput } from "../../components/TextInput";
 import { useOperationsStore, usePlatformStore, usePluginStore, useUiStore } from "../../stores";
+import { ExtensionSyncRow } from "./components/ExtensionSyncRow";
 import type { ContentKind } from "../../types/content";
 import type { SyncRunResult } from "../../types/operations";
 import {
@@ -214,6 +215,10 @@ export function ContentPage() {
                 {lastSync.errors.length > 0 ? ` · ${lastSync.errors.join("；")}` : ""}
               </StatusText>
             )}
+
+            <ExtensionSyncRow
+              hasXhsAccount={accounts.some((account) => account.platformId === "xiaohongshu")}
+            />
           </section>
 
           {/* Filter Bar */}

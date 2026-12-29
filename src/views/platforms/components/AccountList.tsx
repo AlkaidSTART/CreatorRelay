@@ -68,7 +68,11 @@ export function AccountList({
               const busy = busyAccountId === account.id;
               const verifiedIdentity = account.nickname || account.uid;
               const menuOpen = openMenuId === account.id;
-              const hasIssue = Boolean(account.lastError);
+              const isXhsMissingOsCred =
+                account.platformId === "xiaohongshu" &&
+                account.authMode === "manual" &&
+                Boolean(account.lastError?.includes("未找到安全的平台会话凭据"));
+              const hasIssue = Boolean(account.lastError) && !isXhsMissingOsCred;
 
               return (
                 <div
@@ -93,8 +97,14 @@ export function AccountList({
                           <span className="text-xs font-medium text-accent">默认</span>
                         )}
                       </div>
-                      {account.lastError && (
-                        <p className="mt-1 truncate text-xs text-err">{account.lastError}</p>
+                      {isXhsMissingOsCred ? (
+                        <p className="mt-1 truncate text-xs text-ink-muted">
+                          无 OS 会话凭据 · 小红书通过下方浏览器插件人工流程协作
+                        </p>
+                      ) : (
+                        account.lastError && (
+                          <p className="mt-1 truncate text-xs text-err">{account.lastError}</p>
+                        )
                       )}
                     </div>
                   </div>
@@ -119,8 +129,11 @@ export function AccountList({
 
                   {/* Status */}
                   <div className="w-24 shrink-0">
-                    <StatusText tone={status.tone} variant="plain">
-                      {status.label}
+                    <StatusText
+                      tone={isXhsMissingOsCred ? "muted" : status.tone}
+                      variant="plain"
+                    >
+                      {isXhsMissingOsCred ? "插件协作" : status.label}
                     </StatusText>
                   </div>
 
@@ -129,12 +142,12 @@ export function AccountList({
                     {!disabled && account.status !== "ACTIVE" ? (
                       account.platformId === "xiaohongshu" ? (
                         <Button
-                          variant="primary"
+                          variant={account.uid ? "secondary" : "primary"}
                           size="sm"
                           disabled={busy}
                           onClick={() => handleConnectExtension(account)}
                         >
-                          连接插件
+                          {account.uid ? "管理插件" : "连接插件"}
                         </Button>
                       ) : (
                         <Button

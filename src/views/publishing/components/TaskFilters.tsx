@@ -1,5 +1,5 @@
 import { useSlidingIndicator } from "../../../components/MotionPrimitives";
-import { filterOptions } from "../model";
+import { filterOptions, matchesTaskFilter } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["taskFilters"];
@@ -20,10 +20,7 @@ export function TaskFilters({ tasks, filter, setFilter }: Props) {
         className="cr-tab-indicator pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full bg-accent"
       />
       {filterOptions.map((option) => {
-        const count =
-          option.id === "ALL"
-            ? tasks.length
-            : tasks.filter((task) => task.status === option.id).length;
+        const count = tasks.filter((task) => matchesTaskFilter(task, option.id)).length;
         const selected = filter === option.id;
         return (
           <button

@@ -1,11 +1,18 @@
 import { Button } from "../../components/Button";
 import { Play, Plus } from "../../components/Icons";
 import { PageHeader } from "../../components/PageHeader";
+import { StatusText } from "../../components/StatusText";
+import {
+  extensionOperationLabel,
+  extensionOutcomeLabel,
+  extensionOutcomeTone,
+} from "../../features/creator-center/extensionBridge";
 import { TaskFilters } from "./components/TaskFilters";
 import { PublishTaskList } from "./components/PublishTaskList";
 import { PublishPreviewModal } from "./components/PublishPreviewModal";
 import { ManualCompleteModal } from "./components/ManualCompleteModal";
 import { ResolveTaskModal } from "./components/ResolveTaskModal";
+import { ExtensionTaskModal } from "./components/ExtensionTaskModal";
 import { ScheduleModal } from "./components/ScheduleModal";
 import { usePublishing } from "./hooks/usePublishing";
 
@@ -19,6 +26,8 @@ export function PublishingPage() {
     publishPreviewModal,
     manualCompleteModal,
     resolveTaskModal,
+    extensionTaskModal,
+    extensionNotices,
     scheduleModal,
   } = usePublishing();
   return (
@@ -55,6 +64,43 @@ export function PublishingPage() {
         <div className="mx-auto max-w-[1320px] space-y-6">
           <TaskFilters {...taskFilters} />
 
+          {extensionNotices.length > 0 && (
+            <div className="space-y-1.5 rounded-md border border-line bg-surface-soft/40 px-4 py-3 text-xs text-ink-secondary">
+              {extensionNotices.map(({ job, task }) => (
+                <div key={job.request} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <StatusText tone={extensionOutcomeTone(job.outcome)} variant="plain">
+                      {extensionOutcomeLabel(job.outcome)}
+                    </StatusText>
+                    <span>
+                      {extensionOperationLabel(job.operation)} · {job.request.slice(0, 8)}
+                      {task ? ` · ${task.title}` : ""}
+                    </span>
+                  </span>
+                  {job.operation === "sync" ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer font-medium text-accent hover:underline"
+                      onClick={() => navigate("/content")}
+                    >
+                      去内容中心处理
+                    </button>
+                  ) : (
+                    task && (
+                      <button
+                        type="button"
+                        className="cursor-pointer font-medium text-accent hover:underline"
+                        onClick={() => publishTaskList.setExtensionTask(task)}
+                      >
+                        打开扩展核对
+                      </button>
+                    )
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           <PublishTaskList {...publishTaskList} />
         </div>
       </div>
@@ -64,6 +110,8 @@ export function PublishingPage() {
       <ManualCompleteModal {...manualCompleteModal} />
 
       <ResolveTaskModal {...resolveTaskModal} />
+
+      <ExtensionTaskModal {...extensionTaskModal} />
 
       <ScheduleModal {...scheduleModal} />
     </main>
