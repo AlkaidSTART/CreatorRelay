@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "@/utils/operations";
-import { STATUS_TONE, formatTime, isUncertain } from "../model";
+import { STATUS_TONE, formatTime, isUncertain, xhsUploadGuide } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["publishTaskList"];
@@ -74,10 +74,11 @@ export function PublishTaskList({
                 : undefined;
               const waiting = upload?.state === "waiting";
               const timeout = upload?.state === "timeout";
-              const blocked = ["unknown", "rejected", "review"].includes(upload?.state ?? "");
-              const progress = waiting
-                ? extensionStatus?.online ? upload.stage || "等待扩展接收" : "扩展已离线，等待重新连接"
-                : timeout ? "请求超时，请核对小红书笔记、草稿和已打开的发布页" : undefined;
+              const guide = isManualPending && task.platformId === "xiaohongshu" && task.contentKind === "imageText"
+                ? xhsUploadGuide(task.nextAction, upload, !!extensionStatus?.online, !!task.externalId)
+                : undefined;
+              const blocked = guide?.lock;
+              const progress = guide?.detail;
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -113,7 +114,7 @@ export function PublishTaskList({
                       </div>
                       {task.platformId === "xiaohongshu" &&
                         (progress || (task.nextAction && /[一-龥]/.test(task.nextAction))) && (
-                          <p className="mt-1 text-xs text-ink-muted">{progress || task.nextAction}</p>
+                          <p className={`mt-1 break-words text-xs leading-5 ${guide?.failed ? "text-err" : "text-ink-muted"}`}>{progress || task.nextAction}</p>
                         )}
                       {timeout && (
                         <label className="mt-2 flex items-center gap-2 text-xs">
@@ -130,8 +131,8 @@ export function PublishTaskList({
 
                   {/* Fixed Status Column */}
                   <div className="shrink-0">
-                    <StatusText tone={tone} variant="plain">
-                      {waiting ? "图文处理中" : timeout ? "超时待核对" : upload?.state === "failed" ? "图文准备失败" : meta.label}
+                    <StatusText tone={guide?.failed ? "err" : tone} variant="plain">
+                      {guide?.label ?? meta.label}
                     </StatusText>
                   </div>
 
@@ -178,7 +179,7 @@ export function PublishTaskList({
                         disabled={working || waiting || blocked || (timeout && checked !== upload.request)}
                         onClick={() => void handleCompose(task, timeout ? upload.request : undefined)}
                       >
-                        {waiting ? "处理中…" : blocked ? "请先核对结果" : timeout || upload?.state === "failed" ? "重新上传图文" : "上传图文到小红书"}
+                        {waiting ? "请勿重复上传" : blocked ? "请先核对结果" : timeout || guide?.failed ? "重新上传图文" : "上传图文到小红书"}
                       </Button>
                     )}
                     {isManualPending &&

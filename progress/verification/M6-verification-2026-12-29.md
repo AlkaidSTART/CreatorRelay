@@ -53,3 +53,17 @@
 - `cd src-tauri && BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib local_xhs_browser -- --ignored --nocapture` 1 通过，20.14 秒。隔离模拟页两张图片顺序、文案、模拟回执通过。
 - `sqlite3 -readonly ~/Library/Application\ Support/com.allure.creatorrelay/creatorrelay.sqlite3 "select datetime(created,'unixepoch','localtime'),outcome from bridge_jobs"` 21:03:38 请求先为 waiting，后为 failed。Chrome 详情初见 0.1.0，随后为 0.2.0，发布页停在上传图片、草稿箱 0。重新加载后确认 0.2.1，刷新创作者首页。`sqlite3 -readonly ~/Library/Application\ Support/com.allure.creatorrelay/creatorrelay.sqlite3 "select capable,unixepoch()-seen from bridge_runtime join bridge_pair using(device)"` 返回 1|2。
 - AC 快照：模拟图文流程 pass，真实连接与能力声明 pass，双端实际进度显示 partial，真实上传与发布回执 not verified。原失败原因无法追溯，未重传或提交。
+
+## 小红书图文任务指引
+
+2026-12-29，基线 HEAD `6cfa642`，变更为未提交工作区中的发布中心列表、页面、model 和 uploadGuide.test.ts。只读观察到同名图文任务分别具有默认人工操作提示和“账号已变化”提示，后者有两次失败记录。未操作平台或更改任务。
+
+| 范围 | 结果 | 依据 |
+| --- | --- | --- |
+| 任务状态与下一步提示 | partial | uploadGuide.test.ts 覆盖待上传、账号变化、扩展进度、离线、超时和结果核对。桌面端视觉检查未执行 |
+| 真实上传、本人提交及回传 | not verified | 未向平台发送内容 |
+| 其他 M6 条件 | not verified | 本轮未复验，M2 前置阻塞保留 |
+
+- `pnpm test` 通过，18 个文件、69 项测试，Node 提示 localStorage 不可用。
+- `pnpm build` 通过，存在分包大小与动态导入警告。
+- `git diff --check` 通过。

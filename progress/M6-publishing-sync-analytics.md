@@ -10,6 +10,11 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-29 · 小红书图文任务指引
+
+- 实现状态 partial。已在 `src/views/publishing/` 细分上传阶段，显示失败原因和下一步，更新列表顶部提示。
+- [验证记录](verification/M6-verification-2026-12-29.md#小红书图文任务指引)记录前端回归与构建。真实平台操作和 M2 前置条件仍未完成。未验收，报告未创建。下一步在真实任务中核对阶段变化与平台回执。
+
 ### 2026-12-29 · 图文进度与超时处理
 
 - 实现状态 partial。已在 `browser-extension/`、`src-tauri/src/extension_bridge.rs` 和 `src/views/publishing/` 增加上传能力检查、双端进度、失败原因和核对后重试。Chrome 已加载 0.2.1。
