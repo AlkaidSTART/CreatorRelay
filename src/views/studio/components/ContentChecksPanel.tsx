@@ -14,18 +14,22 @@ function ReportView({ report }: { report: CheckReport }) {
   const unchecked = report.items.filter((item) => item.level === "unchecked");
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2 border-y border-line py-3 text-center">
+      <div className="grid grid-cols-3 divide-x divide-line border-y border-line py-3 text-center">
         <div>
-          <div className="text-md font-medium text-err">{report.errorCount}</div>
-          <div className="text-xs text-ink-muted">错误</div>
+          <div className="text-[20px] font-semibold tabular-nums text-err">{report.errorCount}</div>
+          <div className="mt-0.5 text-xs text-ink-muted">错误</div>
         </div>
         <div>
-          <div className="text-md font-medium text-warn">{report.warningCount}</div>
-          <div className="text-xs text-ink-muted">警告</div>
+          <div className="text-[20px] font-semibold tabular-nums text-warn">
+            {report.warningCount}
+          </div>
+          <div className="mt-0.5 text-xs text-ink-muted">警告</div>
         </div>
         <div>
-          <div className="text-md font-medium text-ink-secondary">{report.uncheckedCount}</div>
-          <div className="text-xs text-ink-muted">未检查</div>
+          <div className="text-[20px] font-semibold tabular-nums text-ink-secondary">
+            {report.uncheckedCount}
+          </div>
+          <div className="mt-0.5 text-xs text-ink-muted">未检查</div>
         </div>
       </div>
 
@@ -33,7 +37,7 @@ function ReportView({ report }: { report: CheckReport }) {
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-medium text-ink">{report.targetLabel}</span>
           {report.verified && (
-            <StatusText tone={report.errorCount === 0 ? "ok" : "err"}>
+            <StatusText tone={report.errorCount === 0 ? "ok" : "err"} variant="plain">
               {report.errorCount === 0 ? "通过" : "失败"}
             </StatusText>
           )}

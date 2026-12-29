@@ -41,28 +41,33 @@ export function StudioToolbar({
   handleSimulateFailure,
 }: Props) {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/60 bg-surface px-5">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Button
-          variant="tonal"
-          size="sm"
+    <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-line px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
           onClick={() => setDocListOpen(true)}
           title="打开主稿列表 (⌘K)"
+          className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-2.5 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-hover/70 hover:text-ink"
         >
-          <Search size={13} />
-          <span className="hidden sm:inline">主稿 ({packages.length})</span>
-        </Button>
+          <Search size={14} className="text-ink-muted" />
+          <span className="hidden sm:inline">主稿</span>
+          <span className="tabular-nums text-xs text-ink-muted">{packages.length}</span>
+        </button>
 
         {editor && (
-          <span className="rounded-full bg-surface-high px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
-            {contentKindLabel(editor.kind)}
-          </span>
+          <>
+            <span aria-hidden="true" className="h-3.5 w-px bg-line" />
+            <span className="text-xs font-medium text-ink-muted">
+              {contentKindLabel(editor.kind)}
+            </span>
+            <StatusText tone={saveMeta.tone} variant="plain">
+              {saveMeta.label}
+            </StatusText>
+          </>
         )}
-
-        {editor && <StatusText tone={saveMeta.tone}>{saveMeta.label}</StatusText>}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2.5">
         {(editor?.kind === "article" || editor?.kind === "imageArticle") && (
           <SegmentedTabs
             items={[
@@ -78,33 +83,38 @@ export function StudioToolbar({
         )}
 
         {editor && (
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              variant={rightTab === "drafts" ? "primary" : "secondary"}
-              onClick={() => toggleRightTab("drafts")}
-            >
-              <Send size={13} />
-              <span>平台稿</span>
-              {drafts.length > 0 && <span>{drafts.length}</span>}
-            </Button>
-            <Button
-              size="sm"
-              variant={rightTab === "ai" ? "primary" : "secondary"}
-              onClick={() => toggleRightTab("ai")}
-            >
-              <Sparkles size={13} />
-              <span className="hidden sm:inline">AI</span>
-            </Button>
-            <Button
-              size="sm"
-              variant={rightTab === "checks" ? "primary" : "secondary"}
-              onClick={() => toggleRightTab("checks")}
-            >
-              <Check size={13} />
-              <span className="hidden sm:inline">检查</span>
-            </Button>
-          </div>
+          <nav
+            className="flex items-center gap-0.5 border-r border-line pr-2.5"
+            aria-label="文档工具"
+          >
+            {(
+              [
+                { id: "drafts" as const, label: "平台稿", icon: Send, count: drafts.length },
+                { id: "ai" as const, label: "AI", icon: Sparkles, count: 0 },
+                { id: "checks" as const, label: "检查", icon: Check, count: 0 },
+              ] as const
+            ).map(({ id, label, icon: Icon, count }) => {
+              const active = rightTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => toggleRightTab(id)}
+                  className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium transition-colors ${
+                    active
+                      ? "bg-secondary-container text-on-secondary-container"
+                      : "text-ink-secondary hover:bg-hover/70 hover:text-ink"
+                  }`}
+                >
+                  <Icon size={13} className={active ? "text-accent" : "text-ink-muted"} />
+                  <span className={id === "drafts" ? "" : "hidden sm:inline"}>{label}</span>
+                  {count > 0 && (
+                    <span className="text-xs tabular-nums text-ink-muted">{count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         )}
 
         {editor && (
@@ -125,9 +135,9 @@ export function StudioToolbar({
             onClick={() => setMoreMenuOpen((open) => !open)}
             aria-label="更多操作"
             title="更多操作"
-            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-secondary transition-colors hover:bg-hover/70 hover:text-ink"
           >
-            <MoreHorizontal size={15} />
+            <MoreHorizontal size={16} />
           </button>
           {moreMenuOpen && (
             <div className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-56">

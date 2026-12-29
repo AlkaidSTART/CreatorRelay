@@ -15,7 +15,6 @@ import {
   Video,
   X,
 } from "../../../components/Icons";
-import { TextInput } from "../../../components/TextInput";
 import { MarkdownPreview } from "./MarkdownPreview";
 import { MediaThumb } from "./MediaAsset";
 
@@ -182,8 +181,8 @@ export function ContentEditor({ preview }: { preview: boolean }) {
     <div className="h-full w-full overflow-y-auto bg-surface">
       {fileInputs}
 
-      <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col px-8 py-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+      <div className="mx-auto flex min-h-full w-full max-w-[780px] flex-col px-8 py-8">
+        <div className="mb-5 flex flex-wrap items-center gap-1 text-xs text-ink-muted">
           <Button
             variant="ghost"
             size="sm"
@@ -227,13 +226,13 @@ export function ContentEditor({ preview }: { preview: boolean }) {
 
         {/* Cover Banner */}
         {editor.cover && (
-          <div className="group relative mb-4 overflow-hidden border border-line bg-subtle">
+          <div className="group relative mb-6 overflow-hidden rounded-md bg-subtle">
             <MediaThumb
               source={{ kind: "content", packageId: editor.id }}
               asset={editor.cover}
-              className="max-h-[220px] w-full object-cover"
+              className="max-h-[260px] w-full object-cover"
             />
-            <div className="absolute right-2 bottom-2 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+            <div className="absolute right-3 bottom-3 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
               <Button variant="secondary" size="sm" onClick={() => coverInput.current?.click()}>
                 更换封面
               </Button>
@@ -241,7 +240,7 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                 type="button"
                 onClick={() => updateEditor({ cover: null })}
                 aria-label="清除封面"
-                className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm bg-black/75 text-white hover:bg-black"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-black/75 text-white hover:bg-black"
               >
                 <X size={12} />
               </button>
@@ -255,11 +254,11 @@ export function ContentEditor({ preview }: { preview: boolean }) {
           onChange={(event) => updateEditor({ title: event.target.value })}
           aria-label="内容标题"
           placeholder="无标题内容..."
-          className="w-full border-0 bg-transparent text-lg font-semibold text-ink placeholder:text-ink-faint focus:outline-none"
+          className="w-full border-0 bg-transparent text-[30px] leading-tight font-semibold tracking-[-0.025em] text-ink placeholder:text-ink-faint focus:outline-none"
         />
 
         {/* Inline Metadata Row */}
-        <div className="mt-3 flex flex-col gap-2 border-b border-line pb-4 sm:flex-row sm:items-center sm:gap-4">
+        <div className="mt-4 flex flex-col gap-2.5 border-b border-line pb-5 sm:flex-row sm:items-center sm:gap-5">
           <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
             <Tags size={13} className="shrink-0 text-ink-faint" />
             <input
@@ -386,7 +385,7 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                     </Button>
                   </div>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
                     {images.map((asset, index) => (
                       <div
                         key={asset.id}
@@ -399,44 +398,43 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                           if (dragAssetId.current) reorderMedia(dragAssetId.current, asset.id);
                           dragAssetId.current = "";
                         }}
-                        className={`border bg-canvas/50 p-2 transition-colors ${
-                          editor.cover?.id === asset.id
-                            ? "border-accent"
-                            : "border-line hover:border-line-strong"
-                        }`}
+                        className="group flex flex-col border-b border-line pb-3 transition-colors"
                       >
-                        <div className="relative overflow-hidden">
+                        <div
+                          className={`relative overflow-hidden rounded-sm ${
+                            editor.cover?.id === asset.id ? "ring-2 ring-accent" : ""
+                          }`}
+                        >
                           <MediaThumb
                             source={{ kind: "content", packageId: editor.id }}
                             asset={asset}
-                            className="h-28 w-full object-cover"
+                            className="h-32 w-full object-cover"
                           />
-                          <span className="absolute top-1 left-1 rounded-sm bg-black/75 px-2 py-0 text-xs text-white">
+                          <span className="absolute top-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white">
                             {index + 1}
                           </span>
                           {editor.cover?.id === asset.id && (
-                            <span className="absolute top-1 right-1 rounded-sm bg-accent px-2 py-0 text-xs font-medium text-accent-on">
+                            <span className="absolute top-1.5 right-1.5 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-on">
                               封面
                             </span>
                           )}
                         </div>
-                        <TextInput
-                          size="sm"
+                        <input
                           value={asset.caption}
                           onChange={(event) =>
                             updateMedia(asset.id, { caption: event.target.value })
                           }
-                          placeholder="图片说明..."
-                          className="mt-2 w-full"
+                          placeholder="添加图片说明..."
+                          className="mt-2.5 w-full bg-transparent text-xs text-ink placeholder:text-ink-faint focus:outline-none"
                         />
                         <div className="mt-2 flex items-center justify-between">
-                          <div className="flex gap-1">
+                          <div className="flex gap-0.5">
                             <button
                               type="button"
                               aria-label="上移图片"
                               disabled={index === 0}
                               onClick={() => moveMedia(asset.id, -1)}
-                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-ink disabled:opacity-30"
+                              className="grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-full text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-30"
                             >
                               <ArrowUp size={12} />
                             </button>
@@ -445,20 +443,24 @@ export function ContentEditor({ preview }: { preview: boolean }) {
                               aria-label="下移图片"
                               disabled={index === images.length - 1}
                               onClick={() => moveMedia(asset.id, 1)}
-                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-ink disabled:opacity-30"
+                              className="grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-full text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-30"
                             >
                               <ArrowDown size={12} />
                             </button>
                           </div>
-                          <div className="flex gap-1">
-                            <Button variant="secondary" size="sm" onClick={() => setCover(asset)}>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setCover(asset)}
+                              className="cursor-pointer rounded-full px-2 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink"
+                            >
                               设为封面
-                            </Button>
+                            </button>
                             <button
                               type="button"
                               aria-label="删除图片"
                               onClick={() => removeMedia(asset.id)}
-                              className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted hover:text-err"
+                              className="grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-full text-ink-muted hover:bg-hover hover:text-err"
                             >
                               <Trash2 size={12} />
                             </button>
@@ -492,47 +494,42 @@ export function ContentEditor({ preview }: { preview: boolean }) {
           {isArticleKind && (
             <div className="relative flex min-h-0 flex-1 flex-col">
               {editor.kind === "imageArticle" && images.length > 0 && (
-                <div className="mb-4 border border-line bg-subtle/50 p-3">
-                  <div className="mb-2 flex items-center justify-between text-xs text-ink-muted">
+                <div className="mb-6 border-b border-line pb-4">
+                  <div className="mb-3 flex items-center justify-between text-xs text-ink-muted">
                     <span className="font-medium text-ink-secondary">
                       内联图片素材 ({images.length})
                     </span>
                     <span>点击可插入正文光标处</span>
                   </div>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
+                  <div className="flex gap-4 overflow-x-auto pb-1">
                     {images.map((asset) => (
-                      <div
-                        key={asset.id}
-                        className="flex w-44 shrink-0 flex-col border border-line bg-surface p-2"
-                      >
+                      <div key={asset.id} className="flex w-44 shrink-0 flex-col">
                         <MediaThumb
                           source={{ kind: "content", packageId: editor.id }}
                           asset={asset}
-                          className="h-20 w-full object-cover"
+                          className="h-22 w-full rounded-sm object-cover"
                         />
-                        <TextInput
-                          size="sm"
+                        <input
                           value={asset.caption}
                           onChange={(event) =>
                             updateMedia(asset.id, { caption: event.target.value })
                           }
-                          placeholder="图片说明"
-                          className="mt-2 w-full"
+                          placeholder="图片说明..."
+                          className="mt-2 w-full bg-transparent text-xs text-ink placeholder:text-ink-faint focus:outline-none"
                         />
-                        <div className="mt-2 flex items-center gap-1">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="flex-1"
+                        <div className="mt-1.5 flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            className="cursor-pointer text-xs font-medium text-accent transition-colors hover:text-accent-hover"
                             onClick={() => insertMediaReference(asset)}
                           >
                             插入正文
-                          </Button>
+                          </button>
                           <button
                             type="button"
                             aria-label="删除图片"
                             onClick={() => removeMedia(asset.id)}
-                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-sm text-ink-muted hover:text-err"
+                            className="grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-full text-ink-muted hover:bg-hover hover:text-err"
                           >
                             <Trash2 size={12} />
                           </button>

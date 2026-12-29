@@ -215,13 +215,13 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
           {draftEditor.media.length > 0 && (
             <div>
               <span className="text-xs text-ink-muted">素材快照 ({draftEditor.media.length})</span>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-3 gap-2.5">
                 {draftEditor.media.slice(0, 6).map((asset) => (
-                  <div key={asset.id} className="border border-line p-1">
+                  <div key={asset.id}>
                     <MediaThumb
                       source={{ kind: "draft", draftId: draftEditor.id }}
                       asset={asset}
-                      className="h-14 w-full"
+                      className="h-14 w-full rounded-sm object-cover"
                     />
                     <span className="mt-1 block truncate text-xs text-ink-muted">
                       {asset.order}. {asset.originalName}
