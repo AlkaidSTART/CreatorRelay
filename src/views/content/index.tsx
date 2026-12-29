@@ -139,207 +139,230 @@ export function ContentPage() {
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="内容中心"
+        description="检索跨平台外部作品，查看原始指标快照与同步记录"
         actions={
-          <Button variant="secondary" size="md" onClick={() => void loadWorks()}>
-            <RefreshCw size={14} />
+          <Button variant="secondary" size="sm" onClick={() => void loadWorks()}>
+            <RefreshCw size={13} />
             刷新
           </Button>
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-7 pt-2 pb-7">
-        {/* Sync Controls */}
-        <section className="panel space-y-3 p-4.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-md font-medium text-ink">作品同步</h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                size="sm"
-                value={syncAccountId}
-                onChange={(event) => setSyncAccountId(event.target.value)}
-                aria-label="选择同步账号"
-                className="min-w-44"
-              >
-                <option value="">选择平台账号</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.platformName} · {account.alias} ·{" "}
-                    {ACCOUNT_STATUS_LABEL[account.status] ?? account.status}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                size="sm"
-                value={syncAdapterId}
-                onChange={(event) => setSyncAdapterId(event.target.value)}
-                aria-label="选择读取适配器"
-                className="min-w-48"
-              >
-                <option value="">选择读取适配器</option>
-                {enabledAdapters.map((adapter) => (
-                  <option key={adapter.id} value={adapter.id}>
-                    {adapter.name}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={syncing || !syncAccountId || !syncAdapterId}
-                onClick={() => void handleSync()}
-              >
-                <RefreshCw size={13} className={syncing ? "animate-spin" : ""} />
-                {syncing ? "同步中" : "同步作品与指标"}
-              </Button>
-            </div>
-          </div>
-
-          {lastSync && (
-            <StatusText tone={lastSync.status === "SUCCESS" ? "ok" : "warn"}>
-              {lastSync.status} · {lastSync.message}
-              {lastSync.errors.length > 0 ? ` · ${lastSync.errors.join("；")}` : ""}
-            </StatusText>
-          )}
-        </section>
-
-        {/* Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex w-full max-w-sm items-center">
-            <Search size={14} className="pointer-events-none absolute left-3 text-ink-muted" />
-            <TextInput
-              size="sm"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="按标题、平台、账号或外部 ID 检索"
-              aria-label="检索跨平台作品"
-              className="w-full rounded-full bg-surface pl-9"
-            />
-          </div>
-          <Select
-            size="sm"
-            value={platformId}
-            onChange={(event) => {
-              setPlatformId(event.target.value);
-              setAccountId("");
-            }}
-          >
-            <option value="">全部平台</option>
-            {Array.from(
-              new Map(accounts.map((account) => [account.platformId, account.platformName])),
-            ).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            size="sm"
-            value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
-          >
-            <option value="">全部账号</option>
-            {visibleAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.alias}
-              </option>
-            ))}
-          </Select>
-          <Select
-            size="sm"
-            value={contentKind}
-            onChange={(event) => setContentKind(event.target.value as typeof contentKind)}
-          >
-            {KIND_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-          <Select
-            size="sm"
-            value={status}
-            onChange={(event) => setStatus(event.target.value as typeof status)}
-          >
-            <option value="ALL">全部状态</option>
-            <option value="published">已发布</option>
-            <option value="manual">人工发布</option>
-            <option value="synced">已同步</option>
-          </Select>
-          <Select
-            size="sm"
-            value={range}
-            onChange={(event) => setRange(event.target.value as typeof range)}
-          >
-            <option value="ALL">全部时间</option>
-            <option value="7d">近 7 天</option>
-            <option value="30d">近 30 天</option>
-            <option value="90d">近 90 天</option>
-          </Select>
-        </div>
-
-        {/* Works Table (no outer card border, full row clickable) */}
-        <section>
-          <div className="panel divide-y divide-line">
-            <div className="grid grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(180px,1.2fr)] gap-4 px-3 py-2 text-xs font-medium text-ink-muted">
-              <span>作品</span>
-              <span>平台 · 账号 · 形态</span>
-              <span className="text-right">主指标</span>
-            </div>
-
-            {filtered.map((item) => {
-              const metric = primaryMetric(item);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectWork(item)}
-                  className="grid w-full cursor-pointer grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(180px,1.2fr)] items-center gap-4 px-3 py-3 text-left transition-colors hover:bg-hover/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
+        <div className="mx-auto max-w-[1320px] space-y-7">
+          {/* Open Inline Sync Bar */}
+          <section className="space-y-3 border-b border-line pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="text-[13px] font-semibold tracking-[0.04em] text-ink-muted">
+                  作品同步
+                </h2>
+                <span className="text-xs text-ink-muted">从已连接平台拉取最新作品与指标快照</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  size="sm"
+                  value={syncAccountId}
+                  onChange={(event) => setSyncAccountId(event.target.value)}
+                  aria-label="选择同步账号"
+                  className="min-w-44"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-ink">{item.title}</div>
-                    <div className="mt-1 truncate text-xs text-ink-muted">
-                      {item.externalId} · {formatDate(item.publishedAt)} · {workStatusLabel(item)}
-                    </div>
-                  </div>
+                  <option value="">选择平台账号</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.platformName} · {account.alias} ·{" "}
+                      {ACCOUNT_STATUS_LABEL[account.status] ?? account.status}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  size="sm"
+                  value={syncAdapterId}
+                  onChange={(event) => setSyncAdapterId(event.target.value)}
+                  aria-label="选择读取适配器"
+                  className="min-w-48"
+                >
+                  <option value="">选择读取适配器</option>
+                  {enabledAdapters.map((adapter) => (
+                    <option key={adapter.id} value={adapter.id}>
+                      {adapter.name}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={syncing || !syncAccountId || !syncAdapterId}
+                  onClick={() => void handleSync()}
+                >
+                  <RefreshCw size={13} className={syncing ? "animate-spin" : ""} />
+                  {syncing ? "同步中" : "同步作品与指标"}
+                </Button>
+              </div>
+            </div>
 
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-sm text-ink-secondary">
-                      <PlatformLogo platformName={item.platformName} size={16} />
-                      <span className="truncate">
-                        {item.platformName} · {contentKindText(item.contentKind)}
-                      </span>
-                    </div>
-                    <div className="mt-1 truncate text-xs text-ink-muted">
-                      {item.accountAlias}
-                      {item.contentKind === "unknown" ? ` · ${item.originalContentType}` : ""}
-                    </div>
-                  </div>
+            {lastSync && (
+              <StatusText tone={lastSync.status === "SUCCESS" ? "ok" : "warn"} variant="plain">
+                {lastSync.status} · {lastSync.message}
+                {lastSync.errors.length > 0 ? ` · ${lastSync.errors.join("；")}` : ""}
+              </StatusText>
+            )}
+          </section>
 
-                  <div className="text-right">
-                    {metric ? (
-                      <>
-                        <div className="text-sm font-medium tabular-nums text-ink">
-                          {formatMetricNumber(metric.value)} {metric.unit}
-                        </div>
-                        <div className="mt-1 text-xs text-ink-muted">
-                          {metric.metricName} · {formatDate(metric.capturedAt)}
-                        </div>
-                      </>
-                    ) : (
-                      <span className="text-xs text-ink-muted">暂无指标</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+          {/* Filter Bar */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex w-full max-w-xs items-center">
+              <Search size={14} className="pointer-events-none absolute left-3 text-ink-muted" />
+              <TextInput
+                size="sm"
+                value={keyword}
+                onChange={(event) => setKeyword(event.target.value)}
+                placeholder="按标题、平台、账号或 ID 检索"
+                aria-label="检索跨平台作品"
+                className="w-full rounded-full bg-surface pl-9"
+              />
+            </div>
+            <Select
+              size="sm"
+              aria-label="筛选平台"
+              value={platformId}
+              onChange={(event) => {
+                setPlatformId(event.target.value);
+                setAccountId("");
+              }}
+            >
+              <option value="">全部平台</option>
+              {Array.from(
+                new Map(accounts.map((account) => [account.platformId, account.platformName])),
+              ).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              size="sm"
+              aria-label="筛选账号"
+              value={accountId}
+              onChange={(event) => setAccountId(event.target.value)}
+            >
+              <option value="">全部账号</option>
+              {visibleAccounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.alias}
+                </option>
+              ))}
+            </Select>
+            <Select
+              size="sm"
+              aria-label="筛选内容形态"
+              value={contentKind}
+              onChange={(event) => setContentKind(event.target.value as typeof contentKind)}
+            >
+              {KIND_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+            <Select
+              size="sm"
+              aria-label="筛选作品状态"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as typeof status)}
+            >
+              <option value="ALL">全部状态</option>
+              <option value="published">已发布</option>
+              <option value="manual">人工发布</option>
+              <option value="synced">已同步</option>
+            </Select>
+            <Select
+              size="sm"
+              aria-label="筛选时间范围"
+              value={range}
+              onChange={(event) => setRange(event.target.value as typeof range)}
+            >
+              <option value="ALL">全部时间</option>
+              <option value="7d">近 7 天</option>
+              <option value="30d">近 30 天</option>
+              <option value="90d">近 90 天</option>
+            </Select>
+            <span className="ml-auto text-xs tabular-nums text-ink-muted">
+              {filtered.length} 条记录
+            </span>
           </div>
 
-          {!filtered.length && (
-            <div className="py-8 text-sm text-ink-muted">
-              当前筛选条件下没有作品，请先同步账号作品或调整筛选条件。
-            </div>
-          )}
-        </section>
+          {/* Open Works Ledger */}
+          <section>
+            {filtered.length > 0 ? (
+              <div className="border-t border-line">
+                <div className="hidden grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(140px,1fr)] gap-4 border-b border-line/70 px-2 py-2.5 text-[11px] font-medium tracking-[0.04em] text-ink-muted md:grid">
+                  <span>作品</span>
+                  <span>平台 · 账号 · 形态</span>
+                  <span className="text-right">主指标</span>
+                </div>
+
+                <div className="divide-y divide-line">
+                  {filtered.map((item) => {
+                    const metric = primaryMetric(item);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => selectWork(item)}
+                        className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-2 py-4 text-left transition-colors hover:bg-hover/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent md:grid-cols-[minmax(220px,2fr)_minmax(180px,1.2fr)_minmax(140px,1fr)]"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-ink">{item.title}</div>
+                          <div className="mt-1 truncate text-xs text-ink-muted">
+                            {item.externalId} · {formatDate(item.publishedAt)} ·{" "}
+                            {workStatusLabel(item)}
+                          </div>
+                        </div>
+
+                        <div className="hidden min-w-0 md:block">
+                          <div className="flex items-center gap-2 text-sm text-ink-secondary">
+                            <PlatformLogo
+                              platformId={item.platformId}
+                              platformName={item.platformName}
+                              size={18}
+                            />
+                            <span className="truncate">
+                              {item.platformName} · {contentKindText(item.contentKind)}
+                            </span>
+                          </div>
+                          <div className="mt-1 truncate text-xs text-ink-muted">
+                            {item.accountAlias}
+                            {item.contentKind === "unknown" ? ` · ${item.originalContentType}` : ""}
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          {metric ? (
+                            <>
+                              <div className="text-sm font-semibold tabular-nums text-ink">
+                                {formatMetricNumber(metric.value)} {metric.unit}
+                              </div>
+                              <div className="mt-1 text-xs text-ink-muted">
+                                {metric.metricName} · {formatDate(metric.capturedAt)}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-xs text-ink-muted">暂无指标</span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="border-t border-line py-10 text-sm text-ink-muted">
+                当前筛选条件下没有作品，请先同步账号作品或调整筛选条件。
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       {selectedWork && (
