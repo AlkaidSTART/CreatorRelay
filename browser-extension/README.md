@@ -46,3 +46,14 @@ macOS arm64，本轮 Edge 隔离测试连续两次通过首个 ACK 丢失后的 
 4. 五分钟内在原页亲自点发布，保持页面和桌面端开启。扩展只在捕获本人点击后读取成功提示或成功页，再核对账号并回传。仅有提交或审核提示时保留待核对状态。未返回作品 ID 时不推测链接。超时、换页或结果不明，先到平台核实，再用「回传结果」，请勿重复提交。
 
 此入口独立于 MCP 的 fill。仅处理 PNG、JPEG、WebP，每张上限 16 MiB，合计 64 MiB。真实站点控件和回执兼容性待验证。运行 `pnpm test:extension` 使用本地模拟页面和 PNG，不访问平台。
+
+### 本地浏览器联调
+
+macOS 安装 Chrome、Edge、Node、OpenSSL 和项目依赖后，在仓库根目录执行以下命令。请保持 `CREATORRELAY_LIVE_BROWSER_TEST` 未设置。
+
+```sh
+cd src-tauri
+BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib local_xhs_browser -- --ignored --nocapture
+```
+
+用例使用临时浏览器配置、扩展副本、临时工作区和内存数据库。测试进程将创作者域名解析到回环 HTTPS 服务，其他外部域名无法解析。临时证书只用于该测试进程。模拟页在本地解码两张 PNG，确认按钮只在页面内生成回执。测试通过桌面端 Rust 服务创建平台稿和任务，检查扩展确认及数据库归档，不启动桌面窗口。

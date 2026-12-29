@@ -37,7 +37,11 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function CreatorCentersPanel() {
+interface CreatorCentersPanelProps {
+  embedded?: boolean;
+}
+
+export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelProps) {
   const links = useCreatorCenterStore((state) => state.links);
   const loading = useCreatorCenterStore((state) => state.loading);
   const error = useCreatorCenterStore((state) => state.error);
@@ -227,32 +231,52 @@ export function CreatorCentersPanel() {
     }
   }
 
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
-      <div className="mx-auto max-w-[1320px] space-y-9">
-        {/* Single-line warning with details toggle */}
-        <div className="border-l-2 border-warn bg-warn-container/20 px-4 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <StatusText tone="warn" variant="plain">
-              专用浏览器仅打开已配置页面并读取可见文本，不自动发布或读取隐藏凭据
+  const content = (
+    <div
+      id="creator-centers-section"
+      className={embedded ? "scroll-mt-4 space-y-9" : "mx-auto max-w-[1320px] space-y-9"}
+    >
+      {isTauri() ? (
+        <ExtensionBridge />
+      ) : (
+        <section id="extension-bridge" className="scroll-mt-4 space-y-2 border-b border-line pb-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                浏览器插件连接
+              </h2>
+              <p className="mt-1 max-w-xl text-xs leading-5 text-ink-secondary">
+                将 Chrome 或 Edge 扩展连接到 CreatorRelay；小红书暂无法通过 OS 获取登录状态，需通过浏览器插件配对并确认账号。
+              </p>
+            </div>
+            <StatusText tone="muted" variant="plain">
+              桌面版可用
             </StatusText>
-            <button
-              type="button"
-              onClick={() => setBoundaryDetailsOpen((open) => !open)}
-              className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink"
-            >
-              {boundaryDetailsOpen ? "收起详情" : "详情"}
-            </button>
           </div>
-          {boundaryDetailsOpen && (
-            <p className="mt-2 text-xs text-ink-secondary">
-              独立 Chrome
-              配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
-            </p>
-          )}
-        </div>
+        </section>
+      )}
 
-        {isTauri() && <ExtensionBridge />}
+      {/* Single-line warning with details toggle */}
+      <div className="border-l-2 border-warn bg-warn-container/20 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <StatusText tone="warn" variant="plain">
+            专用浏览器仅打开已配置页面并读取可见文本，不自动发布或读取隐藏凭据
+          </StatusText>
+          <button
+            type="button"
+            onClick={() => setBoundaryDetailsOpen((open) => !open)}
+            className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink"
+          >
+            {boundaryDetailsOpen ? "收起详情" : "详情"}
+          </button>
+        </div>
+        {boundaryDetailsOpen && (
+          <p className="mt-2 text-xs text-ink-secondary">
+            独立 Chrome
+            配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
+          </p>
+        )}
+      </div>
 
         {/* Isolated Browser Status */}
         <section className="space-y-3 border-b border-line pb-7">

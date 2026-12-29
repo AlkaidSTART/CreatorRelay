@@ -19,5 +19,25 @@
 
 - M8-AC-07/09 涉及的人工提交和图文形态为 partial。其余 AC 本轮未逐项复核，not verified。
 - [模拟页面测试](../../browser-extension/compose.test.cjs) 在 Node VM 中执行扩展后台和内容脚本。两张 PNG、标题、富文本、话题去重与匹配、模拟本人点击和成功链接均已断言。账号不符、已有稿件、上传报错停止。无真实网络上传。
-- [后端测试](../../src-tauri/src/extension_bridge/jobs/tests.rs) 使用临时工作区、SQLite 和模拟事件。覆盖平台稿、预览确认、两张素材按序读取、越界拒绝、重复请求、成功归档、审核中、未知、缺少本人点击及重复回执。两组测试独立运行，未进行真实浏览器与桌面端联调。
+- [后端测试](../../src-tauri/src/extension_bridge/jobs/tests.rs) 使用临时工作区、SQLite 和模拟事件。覆盖平台稿、预览确认、两张素材按序读取、越界拒绝、重复请求、成功归档、审核中、未知、缺少本人点击及重复回执。首轮两组测试独立运行。后续联调见下文。
 - 按用户要求未登录、上传或发布。真实控件、图片到账顺序、话题实体、跨页回执及审核后状态未验证。匹配不到候选时仅写入话题文本。成功提示无唯一 ID 时不生成作品链接。M6 前置条件仍未解除。
+
+
+## 追加验证 · 2026-12-29 真实浏览器与本地模拟页
+
+基线 6d499fb，复测时 HEAD d39b28e 加工作区中的联调脚本修订。仅计入扩展测试、模拟页及说明。排除同期 DateTimePicker、SOP 和忽略规则等修改。未创建验收报告。
+
+在 src-tauri 目录执行。BRIDGE_BROWSER 指向 Edge，独立表单测试使用系统 Chrome。
+
+| 命令 | 结果 |
+| --- | --- |
+| `BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib -- --ignored --test-threads=1 --nocapture` | 增加新用例前执行。原 3 项通过，46.17 秒。隔离 Chrome 文件和表单操作、扩展重启与工作区隔离、重复标签页拒绝和丢 ACK 重发均通过。模拟断线出现连接重置日志。 |
+| `cargo test --lib compose_order` | 共用平台稿与图片测试数据后 1 项通过。 |
+| `BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib local_xhs_browser -- --ignored --nocapture` | 最终 1 通过，19.45 秒。初次测试拦截扩展资源、后台页解析失败、标签页出现时序及异步等待过早结束。修正测试环境并显式轮询 ACK 后通过。 |
+| `BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib -- --include-ignored --test-threads=3` | 100 通过，0 失败，0 忽略，32.57 秒，含上述 4 个浏览器测试。真实站点探测由环境变量控制，未启用。 |
+
+[旧测试](../../src-tauri/src/extension_bridge/tests.rs) 的临时副本插桩已匹配图片拉取后的发送语句。[新用例](../../src-tauri/src/extension_bridge/jobs/tests.rs) 使用真实 Rust 服务、WebSocket、内存 SQLite 和临时扩展副本，仅替换桥接端口。[本地 HTTPS 页面](../../src-tauri/tests/xhs_local.mjs) 在隔离 Edge 内映射至回环地址，禁止外部域名解析，临时证书仅在测试进程生效。
+
+- pass · 配对、测试页、模拟账号 12345 识别绑定、生成平台稿、预览确认和传图。编辑页 1 次，上传事件 1 次，解码宽度依次 1、2，标题“模拟图文”，正文“测试正文 #旅行”，话题候选选中。确认前点击 0 次，未收到任务回执。
+- pass · 模拟按钮仅触发本地 DOM 变化。确认点击 1 次，账号页累计 4 次，扩展收到 ACK。数据库任务 Success，作品 ID `1234567890abcdef12345678` 及对应链接匹配，浏览器来源作品仅 1 条。
+- M8-AC-07/09 本批本地路径通过，整体仍 partial。未操作 Tauri 窗口，未登录真实账号，未向平台上传或发布，真实平台兼容性及审核后状态 not verified。

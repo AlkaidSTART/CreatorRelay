@@ -3,19 +3,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const [profile, ext] = process.argv.slice(2);
-const context = await chromium.launchPersistentContext(profile, {
-  executablePath: process.env.BRIDGE_BROWSER,
-  headless: true,
-  ignoreDefaultArgs: ["--disable-extensions"],
-  args: [
-    "--headless=new",
-    "--no-proxy-server",
-    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
-    "--disable-background-networking",
-    "--load-extension=" + ext,
-    "--disable-extensions-except=" + ext,
-  ],
-});
 const origin = "https://creator.xiaohongshu.com";
 const note = "1234567890abcdef12345678";
 const home = "<meta charset=utf-8><p>本地模拟</p><p>小红书账号：12345</p>";
@@ -55,46 +42,104 @@ const editor =
 </script>`;
 let homes = 0,
   editors = 0;
+import { createServer } from "node:https";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createHash, X509Certificate } from "node:crypto";
+const keyFile = profile + ".key";
+const cert = execFileSync(
+  "openssl",
+  [
+    "req",
+    "-x509",
+    "-newkey",
+    "rsa:2048",
+    "-nodes",
+    "-days",
+    "1",
+    "-subj",
+    "/CN=localhost",
+    "-keyout",
+    keyFile,
+  ],
+  { stdio: ["ignore", "pipe", "ignore"] },
+);
+const pin = createHash("sha256")
+  .update(new X509Certificate(cert).publicKey.export({ type: "spki", format: "der" }))
+  .digest("base64");
+const server = createServer({ cert, key: readFileSync(keyFile) }, (req, res) => {
+  const path = req.url.split("?")[0];
+  if (req.method !== "GET" || !["/new/home", "/publish/publish"].includes(path)) {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
+  res.writeHead(200, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy":
+      "default-src 'none'; script-src 'unsafe-inline'; img-src blob:; form-action 'none'",
+  });
+  if (path === "/new/home") {
+    homes++;
+    res.end(home);
+  } else {
+    editors++;
+    res.end(editor);
+  }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+server.unref();
+const context = await chromium.launchPersistentContext(profile, {
+  executablePath: process.env.BRIDGE_BROWSER,
+  headless: true,
+  ignoreDefaultArgs: ["--disable-extensions"],
+  args: [
+    "--headless=new",
+    "--no-proxy-server",
+    "--host-resolver-rules=MAP creator.xiaohongshu.com 127.0.0.1:" +
+      server.address().port +
+      ", MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    "--ignore-certificate-errors-spki-list=" + pin,
+    "--disable-background-networking",
+    "--load-extension=" + ext,
+    "--disable-extensions-except=" + ext,
+  ],
+});
 try {
   context.setDefaultTimeout(25000);
-  await context.route(/^https?:/, (route) => {
-    const req = route.request(),
-      url = new URL(req.url());
-    if (url.origin !== origin || req.method() !== "GET" || req.resourceType() !== "document")
-      return route.abort();
-    if (url.pathname === "/new/home") {
-      homes++;
-      return route.fulfill({ contentType: "text/html", body: home });
-    }
-    if (url.pathname === "/publish/publish") {
-      editors++;
-      return route.fulfill({ contentType: "text/html", body: editor });
-    }
-    return route.abort();
-  });
   const popup = context.pages()[0];
-  popup.on("pageerror",e=>console.error(e.message));
+  popup.on("pageerror", (e) => console.error(e.message));
   await popup.goto("chrome-extension://bbeinblkgohaajkchbhmioakcdchdlfm/popup.html");
-  await popup.waitForFunction(()=>document.querySelector("#status").innerText.includes("尚未配对"));
+  await popup.waitForFunction(() =>
+    document.querySelector("#status").innerText.includes("尚未配对"),
+  );
+  async function until(check) {
+    const end = Date.now() + 25000;
+    while (Date.now() < end) {
+      const result = await check();
+      if (result) return result;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    throw Error("Timed out: " + check.toString());
+  }
   await popup.fill("#pair-code", process.env.TEST_PAIR);
   await popup.click("#connect");
   await popup.waitForFunction(() => document.querySelector("#status").innerText.includes("已连接"));
   console.log("connected");
-  await popup.waitForFunction(async()=>Object.keys(await chrome.storage.local.get(null)).some(k=>k.startsWith("tab:"))|| (await chrome.tabs.query({})).some(t=>t.url?.includes("probe.html")),null,{polling:200});
+  await until(() => context.pages().find((p) => p.url().includes("probe.html")));
   console.log("probe opened");
   const account = await context.newPage();
   await account.goto(origin + "/new/home");
   await account.bringToFront();
   await popup.evaluate(() => document.querySelector("#identify").click());
-  await popup.waitForFunction(() =>
-    document.querySelector("#identity-result").innerText.includes("已收到"),null,{polling:200},
+  await popup.waitForFunction(
+    () => document.querySelector("#identity-result").innerText.includes("已收到"),
+    null,
+    { polling: 200 },
   );
   console.log("paired and identified local account");
-  const page =
-    context.pages().find((p) => p.url().includes("/publish/publish")) ||
-    (await context.waitForEvent("page", {
-      predicate: (p) => p.url().includes("/publish/publish"),
-    }));
+  const page = await until(() => context.pages().find((p) => p.url().includes("/publish/publish")));
   await page.waitForSelector('#offline-xhs[data-topic="旅行"]');
   await page.waitForTimeout(800);
   const state = await page.locator("#offline-xhs").evaluate((el) => ({
@@ -113,12 +158,14 @@ try {
     body: "测试正文 #旅行",
   });
   assert.equal(editors, 1);
+  const transfer = () =>
+    popup.evaluate(async () => (await chrome.storage.local.get("jobTransfer")).jobTransfer);
+  assert.equal(await transfer(), null);
+  assert.equal(homes, 3);
   await page.locator("#offline-xhs button").click();
-  await popup.waitForFunction(
-    async () => (await chrome.storage.local.get("jobTransfer")).jobTransfer?.status === "received",null,{polling:200},
-  );
+  await until(async () => (await transfer())?.status === "received");
   assert.equal(await page.locator("#offline-xhs").getAttribute("data-clicks"), "1");
-  assert.ok(homes >= 4);
+  assert.equal(homes, 4);
   console.log("local receipt acknowledged", { homes, editors });
 } catch (e) {
   for (const p of context.pages())
@@ -132,4 +179,5 @@ try {
   throw e;
 } finally {
   await context.close();
+  server.close();
 }

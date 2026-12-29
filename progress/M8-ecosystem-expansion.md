@@ -13,7 +13,8 @@
 ### 2026-12-29 · 小红书图文辅助发布
 
 - 范围及实现状态为 partial。小红书图文辅助发布。见 `browser-extension/compose.js`、`worker.js` 和 `src-tauri/src/extension_bridge/jobs.rs`。 已接入按序传图、文案和话题填写、本人提交后的回执处理。
-- [本地模拟与回归验证](verification/M8-verification-2026-12-29.md)通过。真实站点兼容性未验证，按用户要求不进行真实发布。
+- 已完成桌面端 Rust 服务与隔离浏览器扩展的本地联调，覆盖图片顺序、话题、模拟确认及回传归档。用例见 `src-tauri/tests/xhs_local.mjs`。
+- [本地模拟、浏览器联调与回归验证](verification/M8-verification-2026-12-29.md)通过。真实站点兼容性未验证，按用户要求不进行真实发布。
 - M6 前置条件仍阻塞验收。未验收，验收报告未创建。后续在另行授权的环境核对真实编辑器、话题和回执。
 
 
