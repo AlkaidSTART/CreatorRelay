@@ -1,38 +1,62 @@
 import { describe, expect, it } from "vitest";
 import {
-  ECOSYSTEM_ROUTES,
+  ASSIST_ROUTES,
   findRouteByPathname,
+  GOVERNANCE_ROUTES,
+  INTEGRATION_ROUTES,
   NAV_GROUPS,
   PRD_ROUTES,
+  SOP_ROUTES,
   SYSTEM_ROUTES,
-  WORKSPACE_ROUTES,
 } from "./navigation";
 
 describe("PRD route navigation definitions", () => {
-  it("defines all 13 independent routes across 3 sidebar groups with unique paths", () => {
+  it("defines all 13 independent routes across 5 sidebar groups with unique paths", () => {
     const ids = PRD_ROUTES.map((route) => route.id);
     const paths = PRD_ROUTES.map((route) => route.path);
 
     expect(ids).toEqual([
-      "dashboard",
+      "platforms",
       "studio",
       "publishing",
       "content",
       "analytics",
+      "dashboard",
       "assistant",
-      "platforms",
-      "adapters",
       "creator-centers",
+      "adapters",
       "ecosystem",
+      "settings-diagnostics",
       "settings",
       "settings-ai",
-      "settings-diagnostics",
     ]);
     expect(new Set(paths).size).toBe(13);
-    expect(NAV_GROUPS.map((group) => group.id)).toEqual(["workspace", "ecosystem", "system"]);
-    expect(WORKSPACE_ROUTES.length + ECOSYSTEM_ROUTES.length + SYSTEM_ROUTES.length).toBe(
-      PRD_ROUTES.length,
-    );
+    expect(NAV_GROUPS.map((group) => group.id)).toEqual([
+      "sop",
+      "assist",
+      "integration",
+      "governance",
+      "system",
+    ]);
+    expect(
+      SOP_ROUTES.length +
+        ASSIST_ROUTES.length +
+        INTEGRATION_ROUTES.length +
+        GOVERNANCE_ROUTES.length +
+        SYSTEM_ROUTES.length,
+    ).toBe(PRD_ROUTES.length);
+  });
+
+  it("orders the core publishing SOP sequentially from step 1 to 5", () => {
+    expect(SOP_ROUTES.map((route) => ({ id: route.id, step: route.step }))).toEqual([
+      { id: "platforms", step: 1 },
+      { id: "studio", step: 2 },
+      { id: "publishing", step: 3 },
+      { id: "content", step: 4 },
+      { id: "analytics", step: 5 },
+    ]);
+    expect(NAV_GROUPS[0].label).toBe("创作发布流程");
+    expect(NAV_GROUPS[0].badge).toBe("SOP");
   });
 
   it("resolves active route metadata from pathname including nested settings routes", () => {

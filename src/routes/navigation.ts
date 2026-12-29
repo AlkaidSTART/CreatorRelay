@@ -30,7 +30,7 @@ export type RouteId =
   | "settings-ai"
   | "settings-diagnostics";
 
-export type NavGroup = "workspace" | "ecosystem" | "system";
+export type NavGroup = "sop" | "assist" | "integration" | "governance" | "system";
 export type RouteAvailability = "available" | "development" | "planned";
 
 export interface RouteMeta {
@@ -44,109 +44,149 @@ export interface RouteMeta {
   milestone: string;
   exact?: boolean;
   badge?: string;
+  step?: number;
+  hint?: string;
+}
+
+export interface NavGroupMeta {
+  id: NavGroup;
+  label: string;
+  badge?: string;
+  routes: RouteMeta[];
 }
 
 export const PRD_ROUTES: RouteMeta[] = [
+  // 核心创作发布 SOP（按执行顺序 1 -> 5）
   {
-    id: "dashboard",
-    path: "/dashboard",
-    label: "运营总览",
+    id: "platforms",
+    path: "/platforms",
+    label: "平台账号",
     priority: "P0",
-    group: "workspace",
-    icon: LayoutDashboard,
+    group: "sop",
+    icon: Globe2,
     availability: "available",
-    milestone: "M6",
+    milestone: "M3",
+    step: 1,
+    hint: "绑定目标平台账号并校验会话状态",
   },
   {
     id: "studio",
     path: "/studio",
     label: "内容工作室",
     priority: "P0",
-    group: "workspace",
+    group: "sop",
     icon: BookOpen,
     availability: "available",
     milestone: "M2 / M5",
+    step: 2,
+    hint: "撰写内容主稿、派生多平台适配稿并创建发布任务",
   },
   {
     id: "publishing",
     path: "/publishing",
     label: "发布中心",
     priority: "P0/P1",
-    group: "workspace",
+    group: "sop",
     icon: Send,
     availability: "available",
     milestone: "M6",
+    step: 3,
+    hint: "执行自动与人工发布队列、定时调度及结果回传",
   },
   {
     id: "content",
     path: "/content",
     label: "内容中心",
     priority: "P0",
-    group: "workspace",
+    group: "sop",
     icon: Library,
     availability: "available",
     milestone: "M6",
+    step: 4,
+    hint: "同步并检索已发布的跨平台作品与快照",
   },
   {
     id: "analytics",
     path: "/analytics",
     label: "数据分析",
     priority: "P0",
-    group: "workspace",
+    group: "sop",
     icon: BarChart3,
     availability: "available",
     milestone: "M6",
+    step: 5,
+    hint: "对比跨平台流量趋势与原始指标进行复盘",
+  },
+  // 日常辅助
+  {
+    id: "dashboard",
+    path: "/dashboard",
+    label: "运营总览",
+    priority: "P0",
+    group: "assist",
+    icon: LayoutDashboard,
+    availability: "available",
+    milestone: "M6",
+    hint: "查看跨平台发布状态、风险队列与近期作品表现",
   },
   {
     id: "assistant",
     path: "/assistant",
     label: "AI 助手",
     priority: "P1",
-    group: "workspace",
+    group: "assist",
     icon: Bot,
     availability: "available",
     milestone: "M7",
+    hint: "对话式改写、工具调用与浏览器协助",
   },
+  // 平台接入
   {
-    id: "platforms",
-    path: "/platforms",
-    label: "平台账号",
-    priority: "P0",
-    group: "ecosystem",
-    icon: Globe2,
+    id: "creator-centers",
+    path: "/creator-centers",
+    label: "创作者中心",
+    priority: "P1",
+    group: "integration",
+    icon: Link2,
     availability: "available",
-    milestone: "M3",
+    milestone: "M7",
+    hint: "管理各平台后台入口、隔离浏览器与日常浏览器回传",
   },
   {
     id: "adapters",
     path: "/adapters",
     label: "适配器与插件",
     priority: "P0",
-    group: "ecosystem",
+    group: "integration",
     icon: Plug,
     availability: "available",
     milestone: "M4",
+    hint: "管理适配器安装、权限审查、能力探测与载荷校验",
   },
-  {
-    id: "creator-centers",
-    path: "/creator-centers",
-    label: "创作者中心",
-    priority: "P1",
-    group: "ecosystem",
-    icon: Link2,
-    availability: "available",
-    milestone: "M7",
-  },
+  // 治理与诊断
   {
     id: "ecosystem",
     path: "/ecosystem",
     label: "生态治理",
     priority: "P1",
-    group: "ecosystem",
+    group: "governance",
     icon: ShieldCheck,
     availability: "available",
     milestone: "M8",
+    hint: "审查平台准入矩阵、账号级能力降级与合约兼容性",
   },
+  {
+    id: "settings-diagnostics",
+    path: "/settings/diagnostics",
+    label: "运行时诊断",
+    priority: "P1",
+    group: "governance",
+    icon: Terminal,
+    availability: "available",
+    milestone: "M1",
+    hint: "查看本地核心状态、数据库完整性、日志路径与探针",
+  },
+  // 系统设置
   {
     id: "settings",
     path: "/settings",
@@ -157,6 +197,7 @@ export const PRD_ROUTES: RouteMeta[] = [
     availability: "available",
     milestone: "M1",
     exact: true,
+    hint: "设置背景主题、颜色图标主题及本地工作区存储",
   },
   {
     id: "settings-ai",
@@ -167,34 +208,36 @@ export const PRD_ROUTES: RouteMeta[] = [
     icon: Sparkles,
     availability: "available",
     milestone: "M5",
-  },
-  {
-    id: "settings-diagnostics",
-    path: "/settings/diagnostics",
-    label: "运行时诊断",
-    priority: "P1",
-    group: "system",
-    icon: Terminal,
-    availability: "available",
-    milestone: "M1",
+    hint: "管理 OpenAI 兼容模型供应商、密钥钥匙串及默认模型",
   },
 ];
 
-export const WORKSPACE_ROUTES = PRD_ROUTES.filter((route) => route.group === "workspace");
-export const ECOSYSTEM_ROUTES = PRD_ROUTES.filter((route) => route.group === "ecosystem");
+export const SOP_ROUTES = PRD_ROUTES.filter((route) => route.group === "sop");
+export const ASSIST_ROUTES = PRD_ROUTES.filter((route) => route.group === "assist");
+export const INTEGRATION_ROUTES = PRD_ROUTES.filter((route) => route.group === "integration");
+export const GOVERNANCE_ROUTES = PRD_ROUTES.filter((route) => route.group === "governance");
 export const SYSTEM_ROUTES = PRD_ROUTES.filter((route) => route.group === "system");
 
-export const NAV_GROUPS: Array<{ id: NavGroup; label: string; routes: RouteMeta[] }> = [
-  { id: "workspace", label: "创作运营", routes: WORKSPACE_ROUTES },
-  { id: "ecosystem", label: "平台与扩展", routes: ECOSYSTEM_ROUTES },
-  { id: "system", label: "系统", routes: SYSTEM_ROUTES },
+export const NAV_GROUPS: NavGroupMeta[] = [
+  { id: "sop", label: "创作发布流程", badge: "SOP", routes: SOP_ROUTES },
+  { id: "assist", label: "日常辅助", routes: ASSIST_ROUTES },
+  { id: "integration", label: "平台接入", routes: INTEGRATION_ROUTES },
+  { id: "governance", label: "治理与诊断", routes: GOVERNANCE_ROUTES },
+  { id: "system", label: "系统设置", routes: SYSTEM_ROUTES },
 ];
 
-export const PRIMARY_ROUTES = WORKSPACE_ROUTES;
-export const SECONDARY_ROUTES = [...ECOSYSTEM_ROUTES, ...SYSTEM_ROUTES];
+export const PRIMARY_ROUTES = SOP_ROUTES;
+export const SECONDARY_ROUTES = [
+  ...ASSIST_ROUTES,
+  ...INTEGRATION_ROUTES,
+  ...GOVERNANCE_ROUTES,
+  ...SYSTEM_ROUTES,
+];
 export const PLANNED_ROUTES = PRD_ROUTES.filter((route) => route.availability === "planned");
 
 const ROUTES_BY_SPECIFICITY = [...PRD_ROUTES].sort((a, b) => b.path.length - a.path.length);
+const DEFAULT_FALLBACK_ROUTE =
+  PRD_ROUTES.find((route) => route.id === "studio") ?? PRD_ROUTES[0];
 
 export function routeAvailabilityLabel(route: RouteMeta) {
   if (route.availability === "available") return "可用";
@@ -206,6 +249,6 @@ export function findRouteByPathname(pathname: string): RouteMeta {
   return (
     ROUTES_BY_SPECIFICITY.find(
       (route) => pathname === route.path || pathname.startsWith(`${route.path}/`),
-    ) ?? PRD_ROUTES[1]
+    ) ?? DEFAULT_FALLBACK_ROUTE
   );
 }

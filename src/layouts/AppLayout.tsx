@@ -253,26 +253,38 @@ export function AppLayout() {
                   ref={pillRef}
                   aria-hidden="true"
                   className={`cr-nav-pill pointer-events-none absolute top-0 rounded-full border border-accent-border bg-secondary-container ${
-                    sidebarOpen ? "left-3 right-3 h-9.5" : "left-1/2 -ml-6 h-8.5 w-12"
+                    sidebarOpen ? "left-3 right-3 h-9" : "left-1/2 -ml-6 h-8.5 w-12"
                   }`}
                   style={{ opacity: 0 }}
                 />
                 {sidebarOpen ? (
-                  <div className="relative space-y-4">
-                    {NAV_GROUPS.map((group) => (
-                      <section key={group.id}>
-                        <div className="mb-1 px-3.5 text-[11px] font-semibold tracking-[0.04em] text-ink-muted/90">
-                          {group.label}
+                  <div className="relative space-y-3.5">
+                    {NAV_GROUPS.map((group, groupIndex) => (
+                      <section
+                        key={group.id}
+                        className={groupIndex === 1 ? "border-t border-border/70 pt-3.5" : undefined}
+                      >
+                        <div className="mb-1 flex items-center justify-between px-3.5 text-[11px] font-semibold tracking-[0.04em] text-ink-muted/90">
+                          <span>{group.label}</span>
+                          {group.badge && (
+                            <span className="rounded-full bg-surface-high/90 px-1.5 py-px text-[10px] font-semibold tracking-[0.04em] text-accent">
+                              {group.badge}
+                            </span>
+                          )}
                         </div>
                         <nav className="flex flex-col gap-0.5" aria-label={group.label}>
                           {group.routes.map((item) => {
                             const Icon = item.icon;
+                            const stepTitle = item.step
+                              ? `第 ${item.step} 步 · ${item.hint ?? item.label}`
+                              : item.hint;
                             return (
                               <NavLink
                                 key={item.id}
                                 data-route-id={item.id}
                                 to={item.path}
                                 end={item.exact}
+                                title={stepTitle}
                                 onClick={(event) => {
                                   if (
                                     event.button === 0 &&
@@ -285,7 +297,7 @@ export function AppLayout() {
                                   }
                                 }}
                                 className={({ isActive }) =>
-                                  `group relative flex h-9.5 items-center gap-3 rounded-full px-3.5 text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                                  `group relative flex h-9 items-center gap-3 rounded-full px-3.5 text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
                                     isActive
                                       ? "font-semibold text-on-secondary-container"
                                       : "font-medium text-ink-secondary hover:bg-hover/70 hover:text-ink"
@@ -304,6 +316,18 @@ export function AppLayout() {
                                       }`}
                                     />
                                     <span className="relative z-10 truncate">{item.label}</span>
+                                    {item.step !== undefined && item.availability === "available" && (
+                                      <span
+                                        aria-label={`步骤 ${item.step}`}
+                                        className={`relative z-10 ml-auto grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full px-1 text-[10.5px] font-semibold tabular-nums transition-colors ${
+                                          isActive
+                                            ? "bg-accent/15 text-accent"
+                                            : "bg-surface-high/80 text-ink-muted group-hover:text-ink-secondary"
+                                        }`}
+                                      >
+                                        {item.step}
+                                      </span>
+                                    )}
                                     {item.availability !== "available" && (
                                       <span
                                         className={`relative z-10 ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -335,6 +359,7 @@ export function AppLayout() {
                       >
                         {group.routes.map((item) => {
                           const Icon = item.icon;
+                          const tooltipText = item.step ? `${item.step}. ${item.label}` : item.label;
                           return (
                             <Tooltip key={item.id}>
                               <TooltipTrigger asChild>
@@ -342,7 +367,7 @@ export function AppLayout() {
                                   data-route-id={item.id}
                                   to={item.path}
                                   end={item.exact}
-                                  aria-label={item.label}
+                                  aria-label={tooltipText}
                                   onClick={(event) => {
                                     if (
                                       event.button === 0 &&
@@ -371,7 +396,7 @@ export function AppLayout() {
                                   )}
                                 </NavLink>
                               </TooltipTrigger>
-                              <TooltipContent side="right">{item.label}</TooltipContent>
+                              <TooltipContent side="right">{tooltipText}</TooltipContent>
                             </Tooltip>
                           );
                         })}
