@@ -92,7 +92,9 @@ export function AiProviderSettings() {
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-md font-medium text-ink">自带模型供应商（BYOK）</h2>
+        <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+          自带模型供应商（BYOK）
+        </h2>
         <Button
           variant="primary"
           size="sm"
@@ -108,7 +110,7 @@ export function AiProviderSettings() {
       </div>
 
       {providers.length === 0 ? (
-        <div className="flex items-center justify-between border-y border-line py-4 text-sm text-ink-muted">
+        <div className="flex items-center justify-between border-y border-line py-5 text-sm text-ink-muted">
           <span>尚未配置模型供应商。</span>
           <Button
             variant="secondary"
@@ -123,17 +125,19 @@ export function AiProviderSettings() {
           </Button>
         </div>
       ) : (
-        <div className="panel divide-y divide-line">
+        <div className="divide-y divide-line border-t border-b border-line">
           {providers.map((provider) => (
             <div
               key={provider.id}
-              className="flex flex-wrap items-center justify-between gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
+              className="flex flex-wrap items-center justify-between gap-4 px-1 py-4 transition-colors hover:bg-hover/35"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="truncate text-sm font-medium text-ink">{provider.name}</span>
-                  {provider.isDefault && <span className="text-xs text-accent-deep">默认</span>}
-                  <StatusText tone={provider.configured ? "ok" : "warn"}>
+                  <span className="truncate text-sm font-semibold text-ink">{provider.name}</span>
+                  {provider.isDefault && (
+                    <span className="text-xs font-medium text-accent">默认</span>
+                  )}
+                  <StatusText tone={provider.configured ? "ok" : "warn"} variant="plain">
                     {provider.configured ? "钥匙串已配置" : "缺少 API Key"}
                   </StatusText>
                 </div>
@@ -187,7 +191,7 @@ export function AiProviderSettings() {
 
       {testResult && (
         <div>
-          <StatusText tone={testResult.ok ? "ok" : "err"}>
+          <StatusText tone={testResult.ok ? "ok" : "err"} variant="plain">
             {testResult.message}
             {testResult.ok ? ` · ${testResult.latencyMs}ms` : ""}
           </StatusText>
@@ -197,19 +201,18 @@ export function AiProviderSettings() {
       {editing && (
         <form
           onSubmit={(event) => void handleSubmit(event)}
-          className="space-y-4 border-t border-line pt-6"
+          className="space-y-4 border-t border-line pt-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-md font-medium text-ink">
+            <h3 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
               {form.id ? "编辑供应商" : "添加供应商"}
             </h3>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((preset) => (
-                <Button
+                <button
                   key={preset.label}
-                  variant="ghost"
-                  size="sm"
-                  className="border border-line"
+                  type="button"
+                  className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-hover/70 hover:text-ink"
                   onClick={() =>
                     setForm((current) => ({
                       ...current,
@@ -220,7 +223,7 @@ export function AiProviderSettings() {
                   }
                 >
                   {preset.label}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
