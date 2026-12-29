@@ -224,11 +224,11 @@ export function AssistantComposer({
                     </option>
                   ))}
                 </Select>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   {SCOPE_ITEMS.map((item) => (
                     <label
                       key={item.key}
-                      className="flex cursor-pointer items-center gap-2 border border-line px-2 py-1 text-xs text-ink-secondary"
+                      className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-ink-secondary transition-colors hover:bg-hover/60"
                     >
                       <input
                         type="checkbox"
@@ -236,6 +236,7 @@ export function AssistantComposer({
                         onChange={(event) =>
                           onScopeChange({ ...scope, [item.key]: event.target.checked })
                         }
+                        className="accent-[var(--accent-primary)]"
                       />
                       {item.label}
                     </label>

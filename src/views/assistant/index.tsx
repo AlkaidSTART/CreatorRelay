@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "../../components/Button";
 import { MoreHorizontal, Search } from "../../components/Icons";
 import { StatusText } from "../../components/StatusText";
 import {
@@ -136,18 +135,19 @@ export function AssistantPage() {
 
         <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-transparent">
           {/* Single-row Toolbar with Consolidated Menu */}
-          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-transparent px-6">
+          <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-line bg-transparent px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <Button
-                variant="secondary"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => setThreadRailOpen(true)}
                 title="打开会话列表"
+                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-2.5 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-hover/70 hover:text-ink"
               >
-                <Search size={13} />
+                <Search size={14} className="text-ink-muted" />
                 <span className="hidden sm:inline">会话</span>
-              </Button>
-              <h1 className="truncate text-sm font-medium text-ink">
+              </button>
+              <span aria-hidden="true" className="h-3.5 w-px bg-line" />
+              <h1 className="truncate text-sm font-semibold text-ink">
                 {mcp.activeThread?.thread.title ?? "AI 助手"}
               </h1>
               <span className="hidden truncate text-xs text-ink-muted md:inline">
@@ -156,17 +156,21 @@ export function AssistantPage() {
               </span>
             </div>
 
-            <div className="relative flex shrink-0 items-center gap-2">
-              <StatusText tone={isHealthy ? "ok" : "err"}>
+            <div className="relative flex shrink-0 items-center gap-3">
+              <StatusText tone={isHealthy ? "ok" : "err"} variant="plain">
                 MCP {isHealthy ? `${mcp.tools.length}` : "未就绪"}
               </StatusText>
 
               <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="sm" aria-label="工具与配置菜单">
-                    <MoreHorizontal size={14} />
+                  <button
+                    type="button"
+                    aria-label="工具与配置菜单"
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-hover/70 hover:text-ink data-[state=open]:bg-hover/70 data-[state=open]:text-ink"
+                  >
+                    <MoreHorizontal size={15} />
                     <span>检查与配置</span>
-                  </Button>
+                  </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
                   <DropdownMenuItem
