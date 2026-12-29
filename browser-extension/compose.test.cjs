@@ -144,7 +144,11 @@ async function simulate({ uid = "12345", existing = false, failed = false } = {}
     `context={device:"d",scope:"w"};job={request:"abc",uid:"12345",operation:"compose",expires:Date.now()/1000+300,post:{title:"模拟图文",body:"记录 #日常",tags:["日常","旅行","#旅行"],count:2}};advanceCompose`,
     worker,
   );
+  const progress = () => vm.runInContext("heartbeat().progress", worker);
   await advance({});
+  assert.equal(progress().stage, "接收图片 0/2");
+  assert.equal(progress().request, "abc");
+  assert.equal(progress().post, undefined);
   for (let index = 0; index < 2; index++)
     await advance({ image: { index, mime: "image/png", data: png } });
   return {
@@ -152,6 +156,7 @@ async function simulate({ uid = "12345", existing = false, failed = false } = {}
     body,
     input,
     uploads,
+    progress,
     chosen,
     data,
     click(isTrusted) {
@@ -174,6 +179,7 @@ async function simulate({ uid = "12345", existing = false, failed = false } = {}
 test("local mock: ordered PNGs, editor, exact topic, trusted gesture and receipt", async () => {
   const s = await simulate();
   assert.equal(s.uploads, 1);
+  assert.match(s.progress().stage, /亲自发布/);
   assert.equal(s.input.files.map((f) => f.name).join(","), "1.png,2.png");
   assert.equal(Buffer.from(await s.input.files[0].arrayBuffer()).toString("base64"), png);
   assert.equal(s.title.value, "模拟图文");
@@ -183,6 +189,7 @@ test("local mock: ordered PNGs, editor, exact topic, trusted gesture and receipt
   s.click(false);
   assert.equal(s.timer, undefined);
   s.click(true);
+  assert.equal(s.progress().stage, "等待平台回执");
   assert.equal(s.data["event:abc"], undefined);
   s.success();
   await new Promise((resolve) => setImmediate(resolve));

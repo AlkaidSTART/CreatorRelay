@@ -36,6 +36,7 @@ export interface ExtensionIdentity {
 }
 
 export interface ExtensionBridgeStatus {
+  uploads?: { task: string; request: string; state: string; stage: string | null }[];
   operations?: ExtensionOperationsData | null;
   paired: boolean;
   online: boolean;
@@ -69,6 +70,7 @@ export const EXTENSION_OUTCOMES: Record<string, string> = {
 };
 
 export function extensionOperationLabel(operation: string): string {
+  if (operation === "compose") return "上传图文";
   return EXTENSION_OPERATIONS[operation as ExtensionOp] ?? operation;
 }
 

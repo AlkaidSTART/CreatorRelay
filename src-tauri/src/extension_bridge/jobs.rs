@@ -123,6 +123,11 @@ pub(super) fn compose(db: &Connection, args: &Value) -> Result<Value> {
     if tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE workspace=? AND device=? AND outcome='waiting' AND created>?)",params![o.ws,o.device,now()-300],|r|r.get::<_,bool>(0))?{
         return Err("扩展已有进行中的请求，请勿重复上传".into())
     }
+    if let Some(previous) = args["retryAfterCheck"].as_str() {
+        if tx.execute("UPDATE bridge_jobs SET outcome='superseded' WHERE request=? AND workspace=? AND device=? AND account=? AND task=? AND version=? AND operation='compose' AND outcome='waiting' AND created<=? AND event IS NULL",params![previous,o.ws,o.device,o.account,task,version,now()-300])? != 1 {
+            return Err("请求状态已变化，请重新核对".into());
+        }
+    }
     if tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE workspace=? AND task=? AND operation='compose' AND outcome IN ('review','unknown','rejected','waiting'))",params![o.ws,task],|r|r.get::<_,bool>(0))?{
         return Err("上次发布结果尚未核实，请先核对小红书作品，避免重复上传".into())
     }
@@ -132,7 +137,7 @@ pub(super) fn compose(db: &Connection, args: &Value) -> Result<Value> {
         &tx,
         task,
         "compose",
-        "小红书正在准备图文，请在五分钟内确认发布。超时请核对平台结果",
+        "等待扩展接收图文请求，五分钟内未收到结果请核对小红书",
         &chrono::Utc::now().to_rfc3339(),
     )?;
     tx.commit()?;
@@ -492,7 +497,10 @@ fn apply(db: &Connection, ws: &str, device: &str, e: &Value) -> Result<()> {
                 &task,
                 outcome,
                 if outcome == "failed" {
-                    "小红书图文准备失败，请核对登录账号、已有草稿和图片"
+                    result["reason"]
+                        .as_str()
+                        .filter(|s| !s.is_empty() && s.len() <= 180)
+                        .unwrap_or("小红书图文准备失败，请核对登录账号、已有草稿和图片")
                 } else {
                     label
                 },

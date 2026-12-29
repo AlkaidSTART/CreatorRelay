@@ -38,6 +38,7 @@ test("identity delivery waits for matching workspace and isolates old pairings",
     }
   }
   vm.runInNewContext(fs.readFileSync(require.resolve("./worker.js"), "utf8"), {
+    navigator: { userAgent: "Macintosh", userAgentData: { brands: [{ brand: "Google Chrome" }] } },
     WebSocket,
     crypto: webcrypto,
     TextEncoder,
@@ -57,16 +58,16 @@ test("identity delivery waits for matching workspace and isolates old pairings",
   await receive({
     proof: createHmac("sha256", secret).update(`server:${nonce}:${device}:${salt}`).digest("hex"),
   });
-  assert.deepEqual(sent.shift(), {});
+  assert.deepEqual(sent.shift(), { composeProtocol: 1 });
   await receive({ scope: "two" });
   await receive({ poll: true });
-  assert.deepEqual(sent.shift(), {});
+  assert.deepEqual(sent.shift(), { composeProtocol: 1 });
   assert.equal(data.identityPaused, "current");
   assert.ok(data["rejected:old"]);
   assert.ok(!data["event:old"]);
   await receive({ scope: "one" });
   await receive({ poll: true });
-  assert.deepEqual(sent.shift(), { event });
+  assert.deepEqual(sent.shift(), { composeProtocol: 1, event });
   await receive({ scope: "one", ack: event.id });
   assert.ok(!data["event:current"]);
   assert.equal(data.identityPaused, null);

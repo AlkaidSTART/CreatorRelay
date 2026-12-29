@@ -205,7 +205,7 @@ async function connect() {
               request: run.request,
             }
           : undefined;
-      ws.send(JSON.stringify({ event: event || pull }));
+      ws.send(JSON.stringify({ ...heartbeat(), event: event || pull }));
       watchdog();
     }
   }
@@ -226,7 +226,7 @@ async function connect() {
       ready = true;
       retry = 1000;
       // Learn the active workspace before replaying any queued identities.
-      ws.send("{}");
+      ws.send(JSON.stringify(heartbeat()));
       watchdog();
       return;
     }
@@ -262,7 +262,7 @@ async function connect() {
       if (event) {
         if (event.type === "observation") {
           await store.set({
-            jobTransfer: { request: event.request, status: msg.ack ? "received" : "rejected" },
+            jobTransfer: { request: event.request, error: event.result?.reason, status: msg.ack ? "received" : "rejected" },
           });
         }
         if (
@@ -306,7 +306,11 @@ async function connect() {
 }
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   async function handle() {
-    if (msg.composeClick || msg.composeReceipt) {
+    if (sender.url === chrome.runtime.getURL("popup.html") && msg.progress) {
+      const progress = heartbeat().progress;
+      return progress ? { ...progress, title: run.post.title, expires: run.expires } : null;
+    }
+    if (msg.composeClick || msg.composeReceipt || msg.writing) {
       const r = run;
       if (
         !r ||
@@ -314,10 +318,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         sender.tab?.id !== r.tab ||
         sender.frameId !== 0 ||
         sender.url?.split("?")[0] !== creator + "/publish/publish" ||
-        (msg.composeClick || msg.composeReceipt) !== r.request
+        (msg.composeClick || msg.composeReceipt || msg.writing) !== r.request
       )
         return false;
-      if (msg.composeClick) r.clicked = Date.now();
+      if (msg.writing) r.stage = "填写标题、正文和话题";
+      else if (msg.composeClick) r.clicked = Date.now();
       else await confirmReceipt(r, msg.result);
       return true;
     }
@@ -429,6 +434,13 @@ connect();
 // One fresh editor per desktop request. Heartbeats pull one ordered image at
 // a time. Never persist image data or replay a file input after a reconnect.
 let run;
+function heartbeat() {
+  if (!clientName()) return {};
+  const progress = run && current(run) ? {
+    request: run.request, stage: run.done ? "正在回传结果" : run.clicked ? "等待平台回执" : run.stage,
+  } : undefined;
+  return { composeProtocol: 1, progress };
+}
 function current(r) {
   return (
     run === r &&
@@ -474,7 +486,9 @@ async function report(r, result) {
 async function startEditor(r) {
   const tab = await chrome.tabs.create({ url: creator + "/publish/publish?target=image" });
   r.tab = tab.id;
-  if (tab.incognito || (await currentIdentity(tab))?.uid !== r.uid) throw Error("账号不匹配");
+  r.stage = "核对小红书账号";
+  if (tab.incognito || (await currentIdentity(tab))?.uid !== r.uid) throw Error("账号不匹配或未识别，请在创作者首页重新识别账号");
+  r.stage = "等待发布页加载";
   for (let i = 0; i < 80 && current(r); i++) {
     const editor = await chrome.tabs.get(tab.id);
     if (
@@ -485,6 +499,7 @@ async function startEditor(r) {
         job: { request: r.request, uid: r.uid, expires: r.expires, post: r.post },
       });
       r.index = 0;
+      r.stage = "接收图片 0/" + r.post.count;
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -511,7 +526,7 @@ async function advanceCompose(msg) {
     return;
   }
   if (run?.request !== job.request) {
-    const r = (run = { ...job, ...context });
+    const r = (run = { ...job, ...context, stage: "打开小红书发布页" });
     const data = await store.get(["composeStarted", "event:" + r.request]);
     if (!current(r) || data["event:" + r.request]) return;
     if (data.composeStarted === r.request) return report(r, { state: "unknown" });
@@ -537,11 +552,14 @@ async function advanceCompose(msg) {
   r.busy = true;
   if (msg.image?.index !== r.index) throw Error("图片读取失败");
   await sendEditor(r, "image", { image: msg.image });
-  if (++r.index === r.post.count) {
+  r.stage = "接收图片 " + (++r.index) + "/" + r.post.count;
+  if (r.index === r.post.count) {
     r.index = null;
     if ((await currentIdentity(await chrome.tabs.get(r.tab)))?.uid !== r.uid)
       throw Error("账号已变化");
+    r.stage = "上传图片，共 " + r.post.count + " 张";
     await sendEditor(r, "prepare");
+    r.stage = "图文已填写，请在小红书核对并亲自发布";
   }
   r.busy = false;
 }

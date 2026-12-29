@@ -129,12 +129,12 @@ export function usePublishing() {
     }
   }
 
-  async function handleCompose(task: PublishTask) {
+  async function handleCompose(task: PublishTask, retryAfterCheck?: string) {
     try {
       await invoke("extension_control", {
-        action: "compose:" + JSON.stringify({ taskId: task.id, version: task.contentVersion }),
+        action: "compose:" + JSON.stringify({ taskId: task.id, version: task.contentVersion, retryAfterCheck }),
       });
-      showToast("正在打开小红书并上传图文，请核对后亲自发布。保持桌面端和发布页开启。");
+      showToast("已创建请求，等待扩展接收。请保持桌面端开启。");
       await loadTasks();
     } catch (error) {
       showToast(String(error));
@@ -234,6 +234,7 @@ export function usePublishing() {
     runDueTasks,
     taskFilters: { tasks, filter, setFilter },
     publishTaskList: {
+      extensionStatus,
       navigate,
       showToast,
       cancelTask,

@@ -572,3 +572,44 @@ fn local_xhs_browser() {
         1
     );
 }
+
+#[test]
+fn compose_capability_progress_and_checked_timeout_retry() {
+    let mut f = Fixture::new();
+    let mut args = confirmed_post(&mut f.db, f.dir.path(), true);
+    let action = format!("compose:{args}");
+    assert!(
+        control(&f.db, &action)
+            .unwrap_err()
+            .to_string()
+            .contains("0.2.1")
+    );
+    let beat = |f: &mut Fixture, request: &Value| {
+        crate::extension_bridge::heartbeat(
+            &mut f.db,
+            &f.key,
+            &f.device,
+            &json!({"composeProtocol":1,"progress":{"request":request,"stage":"接收图片 1/2"}}),
+        )
+        .unwrap();
+    };
+    beat(&mut f, &Value::Null);
+    let req = control(&f.db, &action).unwrap()["request"].clone();
+    beat(&mut f, &req);
+    assert_eq!(
+        control(&f.db, "status").unwrap()["uploads"][0]["stage"],
+        "接收图片 1/2"
+    );
+    args["retryAfterCheck"] = req;
+    let retry = format!("compose:{args}");
+    assert!(control(&f.db, &retry).is_err());
+    f.db.execute("UPDATE bridge_jobs SET created=created-301", [])
+        .unwrap();
+    assert_eq!(
+        control(&f.db, "status").unwrap()["uploads"][0]["state"],
+        "timeout"
+    );
+    assert!(control(&f.db, &action).is_err());
+    control(&f.db, &retry).unwrap();
+    assert!(control(&f.db, &retry).is_err());
+}

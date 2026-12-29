@@ -70,6 +70,7 @@
     const title = await waitFor(() => unique(titles()), 60000);
     const body = await waitFor(() => unique(bodies()));
     if (editorText(title) || editorText(body)) throw Error("页面已有内容，未覆盖");
+    chrome.runtime.sendMessage({ writing: active.request });
     setEditorText(title, post.title);
     const tags = topicList(post.tags, post.body);
     if (body.isContentEditable) {

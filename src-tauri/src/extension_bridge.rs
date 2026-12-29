@@ -28,6 +28,7 @@ fn now() -> i64 {
 }
 fn init(db: &Connection) -> rusqlite::Result<()> {
     jobs::init(db)?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_runtime(slot INTEGER PRIMARY KEY,device TEXT,capable INTEGER,request TEXT,stage TEXT);")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_pair(slot INTEGER PRIMARY KEY CHECK(slot=1),secret TEXT,expires INTEGER,device TEXT,seen INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS bridge_probe(request TEXT PRIMARY KEY,workspace TEXT,device TEXT,marker TEXT,created INTEGER,event TEXT UNIQUE,verified INTEGER);")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS bridge_identity(workspace TEXT NOT NULL,device TEXT NOT NULL,uid TEXT NOT NULL,nickname TEXT NOT NULL,seen INTEGER NOT NULL,confirmed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(workspace,device));")?;
@@ -57,6 +58,9 @@ pub(crate) fn extension_control(
 fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let t = now();
     if let Some(args) = action.strip_prefix("compose:") {
+        if !db.query_row("SELECT EXISTS(SELECT 1 FROM bridge_runtime r JOIN bridge_pair p ON p.device=r.device WHERE r.capable=1 AND p.seen>?)",[t-15],|r|r.get::<_,bool>(0))? {
+            return Err("请连接并重新加载 CreatorRelay Bridge 0.2.1 或兼容新版，使用 Mac Chrome 或 Edge".into());
+        }
         return jobs::compose(db, &serde_json::from_str(args)?);
     }
     if action == "pair" {
@@ -176,12 +180,28 @@ fn control(db: &Connection, action: &str) -> Result<Value, Box<dyn std::error::E
             },
         )
         .ok();
+    let mut q=db.prepare("SELECT j.task,j.request,j.created,j.outcome,r.stage FROM bridge_jobs j LEFT JOIN bridge_runtime r ON r.device=j.device AND r.request=j.request WHERE j.workspace=? AND j.device=? AND j.operation='compose' AND j.rowid=(SELECT max(b.rowid) FROM bridge_jobs b WHERE b.task=j.task AND b.workspace=j.workspace AND b.operation='compose') ORDER BY j.rowid DESC")?;
+    let uploads=q.query_map(params![ws,device],|r|{
+        let expired=r.get::<_,i64>(2)?+300<=t;
+        let state=r.get::<_,String>(3)?;
+        Ok(json!({"task":r.get::<_,String>(0)?,"request":r.get::<_,String>(1)?,"state":if state=="waiting" && expired {"timeout"} else {&state},"stage":r.get::<_,Option<String>>(4)?}))
+    })?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(
-        json!({"operations":if identity.is_some(){jobs::status(db).ok()}else{None},"online":online,"paired":!device.is_empty(),"verified":verified,"pending":pending,"expired":expired,"identity":identity}),
+        json!({"uploads":uploads,"operations":if identity.is_some(){jobs::status(db).ok()}else{None},"online":online,"paired":!device.is_empty(),"verified":verified,"pending":pending,"expired":expired,"identity":identity}),
     )
 }
 
+#[cfg(test)]
 fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusqlite::Result<Value> {
+    heartbeat(db, secret, device, &json!({"event":event}))
+}
+fn heartbeat(
+    db: &mut Connection,
+    secret: &str,
+    device: &str,
+    msg: &Value,
+) -> rusqlite::Result<Value> {
+    let event = &msg["event"];
     let tx = db.transaction()?;
     let t = now();
     let matched = tx.execute(
@@ -192,6 +212,16 @@ fn tick(db: &mut Connection, secret: &str, device: &str, event: &Value) -> rusql
     if matched != 1 {
         return Ok(json!({"error":"revoked"}));
     }
+    let progress = &msg["progress"];
+    tx.execute(
+        "INSERT OR REPLACE INTO bridge_runtime VALUES(1,?,?,?,?)",
+        params![
+            device,
+            msg["composeProtocol"] == 1,
+            progress["request"].as_str().filter(|x| x.len() == 36),
+            progress["stage"].as_str().filter(|x| x.len() <= 180)
+        ],
+    )?;
     let ws = active_workspace(&tx)
         .ok()
         .flatten()
@@ -368,12 +398,7 @@ fn serve(
     ))?;
     loop {
         let msg: Value = serde_json::from_str(socket.read()?.to_text()?)?;
-        let result = tick(
-            &mut *db.lock().map_err(|_| "db")?,
-            &secret,
-            &device,
-            &msg["event"],
-        )?;
+        let result = heartbeat(&mut *db.lock().map_err(|_| "db")?, &secret, &device, &msg)?;
         #[cfg(test)]
         if let Some(trace) = trace {
             if msg["duplicateRejected"] == true {

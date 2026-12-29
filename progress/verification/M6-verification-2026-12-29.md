@@ -41,3 +41,15 @@
 - pass · 配对、测试页、模拟账号 12345 识别绑定、生成平台稿、预览确认和传图。编辑页 1 次，上传事件 1 次，解码宽度依次 1、2，标题“模拟图文”，正文“测试正文 #旅行”，话题候选选中。确认前点击 0 次，未收到任务回执。
 - pass · 模拟按钮仅触发本地 DOM 变化。确认点击 1 次，账号页累计 4 次，扩展收到 ACK。数据库任务 Success，作品 ID `1234567890abcdef12345678` 及对应链接匹配，浏览器来源作品仅 1 条。
 - M6-AC-03/04/05 本批本地路径通过，整体仍 partial。未操作 Tauri 窗口，未登录真实账号，未向平台上传或发布，真实平台兼容性及审核后状态 not verified。
+
+## 图文进度与超时处理
+
+2026-12-29，核对时 HEAD 为 266d5e1，工作区增量，排除无关 .github 图片。M6 partial，未验收。
+
+- `node --test browser-extension/*.test.cjs` 首次 8 通过、1 项错误文案断言失败，补充账号不匹配提示并增加进度断言后 9 通过。
+- `cd src-tauri && cargo test extension_bridge` 最终 12 通过，3 忽略。覆盖旧客户端拦截、请求进度、过期核对、重复请求。
+- `pnpm exec vitest run src/views/publishing src/features/creator-center` 无匹配测试，退出 1。改跑 `pnpm exec vitest run`，17 文件 63 通过。无专门的发布中心渲染测试。
+- `pnpm build` 通过，有动态和静态导入并存的警告。`git diff --check` 通过。
+- `cd src-tauri && BRIDGE_BROWSER="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" cargo test --lib local_xhs_browser -- --ignored --nocapture` 1 通过，20.14 秒。隔离模拟页两张图片顺序、文案、模拟回执通过。
+- `sqlite3 -readonly ~/Library/Application\ Support/com.allure.creatorrelay/creatorrelay.sqlite3 "select datetime(created,'unixepoch','localtime'),outcome from bridge_jobs"` 21:03:38 请求先为 waiting，后为 failed。Chrome 详情初见 0.1.0，随后为 0.2.0，发布页停在上传图片、草稿箱 0。重新加载后确认 0.2.1，刷新创作者首页。`sqlite3 -readonly ~/Library/Application\ Support/com.allure.creatorrelay/creatorrelay.sqlite3 "select capable,unixepoch()-seen from bridge_runtime join bridge_pair using(device)"` 返回 1|2。
+- AC 快照：模拟图文流程 pass，真实连接与能力声明 pass，双端实际进度显示 partial，真实上传与发布回执 not verified。原失败原因无法追溯，未重传或提交。

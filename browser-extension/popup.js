@@ -77,6 +77,15 @@ connectButton.addEventListener("click", async () => {
 
 async function refresh() {
   const data = await chrome.storage.local.get(null);
+  const progress = await chrome.runtime.sendMessage({ progress: true }).catch(() => null);
+  const upload = document.querySelector("#upload");
+  upload.hidden = !progress;
+  jobResult.hidden = Boolean(progress);
+  if (progress) {
+    upload.querySelector("strong").textContent = "小红书 · " + progress.title;
+    const seconds = Math.max(0, progress.expires - Math.floor(Date.now()/1000));
+    upload.querySelector("p").textContent = progress.stage + " · 剩余 " + seconds + " 秒";
+  }
   const transfer = data.identityTransfer;
   const rejectedEvent = transfer && data["rejected:" + transfer.id];
   if (!transfer && data.revoked) identityResult.textContent = "";
@@ -161,7 +170,7 @@ function renderJob(data, online) {
     lastTransfer = transfer.request + transfer.status;
     jobResult.textContent = {
       pending: "已入队，等待桌面端",
-      received: "桌面端已保存，请回到任务核对结果",
+      received: transfer.error ? "准备失败 · " + transfer.error : "桌面端已保存，请回到任务核对结果",
       rejected: "已隔离，请重新核对账号、任务和页面",
     }[transfer.status];
   }

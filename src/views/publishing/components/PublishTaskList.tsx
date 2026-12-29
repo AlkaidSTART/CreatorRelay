@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/Button";
 import { MoreHorizontal } from "@/components/Icons";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
@@ -16,6 +17,7 @@ import type { usePublishing } from "../hooks/usePublishing";
 type Props = ReturnType<typeof usePublishing>["publishTaskList"];
 
 export function PublishTaskList({
+  extensionStatus,
   navigate,
   showToast,
   cancelTask,
@@ -38,6 +40,7 @@ export function PublishTaskList({
   handleCompose,
   handleOpenResult,
 }: Props) {
+  const [checked, setChecked] = useState<string>();
   return (
     <section>
       {visibleTasks.length > 0 && (
@@ -66,6 +69,15 @@ export function PublishTaskList({
                 task.platformId === "xiaohongshu" &&
                 task.contentKind === "imageText" &&
                 !task.externalId;
+              const upload = hasXhsAutoCompose
+                ? extensionStatus?.uploads?.find((item) => item.task === task.id)
+                : undefined;
+              const waiting = upload?.state === "waiting";
+              const timeout = upload?.state === "timeout";
+              const blocked = ["unknown", "rejected", "review"].includes(upload?.state ?? "");
+              const progress = waiting
+                ? extensionStatus?.online ? upload.stage || "等待扩展接收" : "扩展已离线，等待重新连接"
+                : timeout ? "请求超时，请核对小红书笔记、草稿和已打开的发布页" : undefined;
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -100,10 +112,16 @@ export function PublishTaskList({
                         {task.externalId ? ` · ID ${task.externalId}` : ""}
                       </div>
                       {task.platformId === "xiaohongshu" &&
-                        task.nextAction &&
-                        /[一-龥]/.test(task.nextAction) && (
-                          <p className="mt-1 text-xs text-ink-muted">{task.nextAction}</p>
+                        (progress || (task.nextAction && /[一-龥]/.test(task.nextAction))) && (
+                          <p className="mt-1 text-xs text-ink-muted">{progress || task.nextAction}</p>
                         )}
+                      {timeout && (
+                        <label className="mt-2 flex items-center gap-2 text-xs">
+                          <input type="checkbox" checked={checked === upload.request}
+                            onChange={(e) => setChecked(e.target.checked ? upload.request : undefined)} />
+                          已核对，确认未提交且没有待发布的图文
+                        </label>
+                      )}
                       {hasIssue && (
                         <p className="mt-1 truncate text-xs text-err">{taskActionSummary(task)}</p>
                       )}
@@ -113,7 +131,7 @@ export function PublishTaskList({
                   {/* Fixed Status Column */}
                   <div className="shrink-0">
                     <StatusText tone={tone} variant="plain">
-                      {meta.label}
+                      {waiting ? "图文处理中" : timeout ? "超时待核对" : upload?.state === "failed" ? "图文准备失败" : meta.label}
                     </StatusText>
                   </div>
 
@@ -157,9 +175,10 @@ export function PublishTaskList({
                       <Button
                         variant="primary"
                         size="sm"
-                        onClick={() => void handleCompose(task)}
+                        disabled={working || waiting || blocked || (timeout && checked !== upload.request)}
+                        onClick={() => void handleCompose(task, timeout ? upload.request : undefined)}
                       >
-                        上传图文到小红书
+                        {waiting ? "处理中…" : blocked ? "请先核对结果" : timeout || upload?.state === "failed" ? "重新上传图文" : "上传图文到小红书"}
                       </Button>
                     )}
                     {isManualPending &&
