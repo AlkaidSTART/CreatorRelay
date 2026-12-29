@@ -87,7 +87,9 @@ export function ContentPage() {
   );
 
   useEffect(() => {
-    if (!syncAdapterId && enabledAdapters[0]) setSyncAdapterId(enabledAdapters[0].id);
+    if (!enabledAdapters.some((item) => item.id === syncAdapterId)) {
+      setSyncAdapterId(enabledAdapters[0]?.id ?? "");
+    }
   }, [enabledAdapters, syncAdapterId]);
 
   const filtered = useMemo(
@@ -198,6 +200,11 @@ export function ContentPage() {
                   <RefreshCw size={13} className={syncing ? "animate-spin" : ""} />
                   {syncing ? "同步中" : "同步作品与指标"}
                 </Button>
+                {enabledAdapters.length === 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    暂无可用读取适配器。请在桌面端「适配器与插件」检查读取能力和启用状态。
+                  </span>
+                )}
               </div>
             </div>
 

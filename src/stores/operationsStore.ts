@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { useStudioStore } from "./studioStore";
 import { create } from "zustand";
 import type { StateCreator } from "zustand";
 import { createStore } from "zustand/vanilla";
@@ -272,22 +273,42 @@ const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => 
         }
       } else {
         const now = new Date().toISOString();
+        const { current, drafts } = useStudioStore.getState();
+        const draft =
+          input.sourceType === "platformDraft"
+            ? drafts.find((item) => item.id === input.sourceId)
+            : null;
+        const source = input.sourceType === "platformDraft" ? draft : current;
+        if (
+          !current ||
+          !source ||
+          source.id !== input.sourceId ||
+          (draft &&
+            (draft.contentId !== current.id ||
+              input.targets.some(
+                (target) =>
+                  target.platformId !== draft.platformId || target.accountId !== draft.accountId,
+              )))
+        ) {
+          throw new Error("稿件与发布目标不匹配，请重新选择稿件和账号");
+        }
         tasks = input.targets.map((target) => ({
           id: crypto.randomUUID(),
           sourceType: input.sourceType,
           sourceId: input.sourceId,
-          contentId: input.sourceId,
-          contentVersion: "browser-preview",
-          contentKind: "article",
+          contentId: current.id,
+          contentVersion: draft?.hash ?? current.contentVersion,
+          contentKind: current.kind,
           platformId: target.platformId,
           platformName: target.platformName,
           accountId: target.accountId,
           accountAlias: target.accountAlias,
           adapterId: target.adapterId,
-          title: "浏览器预览发布任务",
-          body: "桌面应用会使用最终平台稿快照。",
-          tags: [],
-          media: [],
+          title: source.title,
+          body: source.body,
+          tags: [...source.tags],
+          cover: structuredClone(source.cover),
+          media: structuredClone(source.media),
           executionMode: "manual",
           status: "CREATED",
           paused: false,
