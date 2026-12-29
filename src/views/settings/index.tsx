@@ -50,18 +50,15 @@ export function SettingsPage() {
 
   return (
     <main className="flex h-full min-w-0 flex-col bg-transparent">
-      <PageHeader
-        title="常规与外观"
-        description="个性化色彩主题与本地工作区存储设置"
-      />
+      <PageHeader title="常规与外观" description="个性化色彩主题与本地工作区存储设置" />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-2 pb-8">
-        <div className="max-w-4xl space-y-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
+        <div className="max-w-4xl space-y-10">
           {/* Animated Visual Theme Picker Grid */}
-          <section className="space-y-3">
-            <h2 className="text-md font-semibold text-ink">外观主题</h2>
+          <section className="space-y-4">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">外观主题</h2>
             <div role="radiogroup" aria-label="选择应用主题">
-              <StaggerGroup className="grid gap-4 sm:grid-cols-3">
+              <StaggerGroup className="grid max-w-2xl gap-5 sm:grid-cols-2">
                 {THEMES.map((item) => {
                   const isActive = item.id === theme;
                   return (
@@ -74,20 +71,20 @@ export function SettingsPage() {
                           setTheme(item.id);
                           showToast(`已切换为「${item.name}」主题`);
                         }}
-                        className="group relative flex h-full w-full cursor-pointer flex-col gap-3.5 rounded-panel border border-border bg-card p-3.5 text-left shadow-elevation-1 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-elevation-2 active:scale-[0.985]"
+                        className="group relative flex h-full w-full cursor-pointer flex-col gap-3 rounded-md p-2 text-left transition-colors hover:bg-hover/35 active:scale-[0.985]"
                       >
                         {isActive && (
                           <motion.span
                             layoutId={reducedMotion ? undefined : "cr-theme-active-ring"}
                             transition={SNAPPY_SPRING}
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 rounded-panel ring-1.5 ring-accent"
+                            className="pointer-events-none absolute inset-0 rounded-md ring-1.5 ring-accent"
                           />
                         )}
                         {/* Live Mini Preview */}
                         <div
                           aria-hidden="true"
-                          className="relative flex h-22 w-full overflow-hidden rounded-md p-2.5"
+                          className="relative flex h-24 w-full overflow-hidden rounded-sm p-2.5 ring-1 ring-line"
                           style={{ backgroundColor: item.swatches[0] }}
                         >
                           <div className="flex w-10 shrink-0 flex-col gap-1.5 pr-2">
@@ -148,15 +145,18 @@ export function SettingsPage() {
                             </p>
                             <p className="mt-1 text-xs text-ink-muted">{item.description}</p>
                             <div className="mt-2.5 flex items-center gap-1.5" aria-hidden="true">
-                              {[item.swatches[0], item.swatches[1], item.swatches[2], item.buttonColor].map(
-                                (color, idx) => (
-                                  <span
-                                    key={`${item.id}-${idx}`}
-                                    className="h-3 w-3 rounded-full ring-1 ring-line-strong/80"
-                                    style={{ backgroundColor: color }}
-                                  />
-                                ),
-                              )}
+                              {[
+                                item.swatches[0],
+                                item.swatches[1],
+                                item.swatches[2],
+                                item.buttonColor,
+                              ].map((color, idx) => (
+                                <span
+                                  key={`${item.id}-${idx}`}
+                                  className="h-3 w-3 rounded-full ring-1 ring-line-strong/80"
+                                  style={{ backgroundColor: color }}
+                                />
+                              ))}
                             </div>
                           </div>
                           <span
@@ -179,27 +179,29 @@ export function SettingsPage() {
           {/* Workspace Info */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-md font-semibold text-ink">工作区与存储</h2>
-              <Button variant="tonal" size="sm" onClick={() => void chooseWorkspace()}>
-                <FolderOpen size={14} />
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                工作区与存储
+              </h2>
+              <Button variant="secondary" size="sm" onClick={() => void chooseWorkspace()}>
+                <FolderOpen size={13} />
                 切换工作区
               </Button>
             </div>
 
-            <div className="panel divide-y divide-line/60 text-sm">
-              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-5 py-3.5">
+            <div className="divide-y divide-line border-t border-b border-line text-sm">
+              <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
                 <span className="text-xs font-medium text-ink-muted">当前工作区路径</span>
                 <span className="truncate font-medium text-ink">
                   {workspace?.path ?? "尚未选择工作区"}
                 </span>
               </div>
-              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-5 py-3.5">
+              <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
                 <span className="text-xs font-medium text-ink-muted">SQLite 索引库</span>
                 <span className="break-all text-ink-secondary">
                   {databasePath ?? "由本地核心服务在应用数据目录管理"}
                 </span>
               </div>
-              <div className="grid grid-cols-[160px_1fr] items-center gap-4 px-5 py-3.5">
+              <div className="grid grid-cols-1 items-center gap-1 px-1 py-4 sm:grid-cols-[160px_1fr] sm:gap-4">
                 <span className="text-xs font-medium text-ink-muted">素材与导出目录</span>
                 <span className="break-all text-ink-secondary">
                   {workspace?.path ? `${workspace.path}/assets · exports` : "选择工作区后创建"}
@@ -209,15 +211,15 @@ export function SettingsPage() {
           </section>
 
           {/* Local Index */}
-          <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
+          <section className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-7">
             <div className="space-y-1">
-              <h2 className="text-md font-semibold text-ink">本地索引</h2>
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">本地索引</h2>
               <p className="text-xs text-ink-muted">
                 索引重建只扫描当前工作区内的 Markdown 文件，不修改文章正文或历史版本。
               </p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => void rebuildIndex()}>
-              <RefreshCw size={14} className={rebuilding ? "animate-spin" : ""} />
+              <RefreshCw size={13} className={rebuilding ? "animate-spin" : ""} />
               {rebuilding ? "正在重建..." : "重建本地索引"}
             </Button>
           </section>
