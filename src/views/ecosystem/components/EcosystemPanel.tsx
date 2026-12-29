@@ -126,30 +126,32 @@ export function EcosystemPanel() {
   const passedChecks = overview.compatibility.checks.filter((check) => check.passed).length;
 
   return (
-    <div className="space-y-8">
-      {/* Single-row Summary Numbers */}
-      <section className="grid grid-cols-1 panel gap-6 p-5 sm:grid-cols-3">
-        <div>
-          <div className="text-xs text-ink-muted">平台准入</div>
-          <div className="mt-1 text-lg font-semibold tabular-nums text-ink">
+    <div className="space-y-10">
+      {/* Seamless Hairline Summary Strip */}
+      <section className="grid grid-cols-1 border-y border-line py-5 sm:grid-cols-3 sm:divide-x sm:divide-line">
+        <div className="py-1 sm:pr-7">
+          <div className="text-xs font-medium text-ink-muted">平台准入</div>
+          <div className="mt-2 text-[30px] leading-none font-semibold tracking-[-0.025em] tabular-nums text-ink">
             {overview.admissions.platforms.length}
           </div>
-          <div className="mt-1 text-xs text-ink-secondary">已登记平台数</div>
+          <div className="mt-1.5 text-xs text-ink-muted">已登记平台数</div>
         </div>
-        <div>
-          <div className="text-xs text-ink-muted">兼容性回归</div>
-          <div className="mt-1 text-lg font-semibold tabular-nums text-ink">
+        <div className="mt-4 border-t border-line pt-4 sm:mt-0 sm:border-t-0 sm:px-7 sm:py-1">
+          <div className="text-xs font-medium text-ink-muted">兼容性回归</div>
+          <div className="mt-2 text-[30px] leading-none font-semibold tracking-[-0.025em] tabular-nums text-ink">
             {passedChecks} / {overview.compatibility.checks.length}
           </div>
-          <div className="mt-1 text-xs text-ink-secondary">
+          <div className="mt-1.5 text-xs text-ink-muted">
             合约 v{overview.compatibility.contractVersion} · {overview.compatibility.adapterCount}{" "}
             个官方适配器
           </div>
         </div>
-        <div>
-          <div className="text-xs text-ink-muted">第三方插件市场</div>
-          <div className="mt-1 text-lg font-semibold text-ink">关闭</div>
-          <div className="mt-1 text-xs text-ink-secondary">
+        <div className="mt-4 border-t border-line pt-4 sm:mt-0 sm:border-t-0 sm:py-1 sm:pl-7">
+          <div className="text-xs font-medium text-ink-muted">第三方插件市场</div>
+          <div className="mt-2 text-[30px] leading-none font-semibold tracking-[-0.025em] text-ink">
+            关闭
+          </div>
+          <div className="mt-1.5 text-xs text-ink-muted">
             {passedRequired}/{requiredGates} 项必需门禁通过
           </div>
         </div>
@@ -158,9 +160,11 @@ export function EcosystemPanel() {
       {/* Platform x ContentKind Admission Matrix */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-md font-medium text-ink">平台准入矩阵</h2>
-            <span className="text-xs text-ink-muted">{filteredAdmissions.length}</span>
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">平台准入矩阵</h2>
+            <span className="text-xs font-medium tabular-nums text-ink-muted">
+              {filteredAdmissions.length}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <TextInput
@@ -168,7 +172,7 @@ export function EcosystemPanel() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="筛选平台"
-              className="w-40"
+              className="w-44 rounded-full bg-surface"
             />
             <Button
               variant="secondary"
@@ -182,13 +186,13 @@ export function EcosystemPanel() {
           </div>
         </div>
 
-        <div className="panel divide-y divide-line">
+        <div className="divide-y divide-line border-t border-b border-line">
           {filteredAdmissions.map((admission) => {
             const expanded = expandedPlatformId === admission.platformId;
             return (
-              <div key={admission.platformId} className="px-3 py-3">
+              <div key={admission.platformId} className="px-2 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex min-w-[200px] items-center gap-3">
+                  <div className="flex min-w-[200px] items-center gap-3.5">
                     <PlatformLogo
                       platformId={admission.platformId}
                       platformName={admission.platformName}
@@ -209,7 +213,7 @@ export function EcosystemPanel() {
                       return (
                         <span key={item.kind} className="inline-flex items-center gap-1">
                           <span className="text-ink-muted">{item.label}:</span>
-                          <StatusText tone={pub.tone} showDot={false}>
+                          <StatusText tone={pub.tone} showDot={false} variant="plain">
                             {pub.label}
                           </StatusText>
                         </span>
@@ -218,7 +222,9 @@ export function EcosystemPanel() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <StatusText tone="err">自动发布关闭</StatusText>
+                    <StatusText tone="err" variant="plain">
+                      自动发布关闭
+                    </StatusText>
                     <button
                       type="button"
                       onClick={() => setExpandedPlatformId(expanded ? null : admission.platformId)}
@@ -230,19 +236,23 @@ export function EcosystemPanel() {
                 </div>
 
                 {expanded && (
-                  <div className="mt-3 space-y-3 border-t border-line pt-3 pl-8">
-                    <div className="panel divide-y divide-line text-xs">
+                  <div className="mt-4 space-y-3 border-t border-line/70 pt-3 pl-9">
+                    <div className="divide-y divide-line/70 text-xs">
                       {admission.contentKinds.map((item) => {
                         const read = LEVEL_META[item.read.level];
                         const publish = LEVEL_META[item.publish.level];
                         return (
                           <div
                             key={item.kind}
-                            className="grid grid-cols-[100px_110px_110px_1fr] items-center gap-3 py-2"
+                            className="grid grid-cols-[100px_100px_100px_1fr] items-center gap-3 py-2"
                           >
                             <span className="font-medium text-ink">{item.label}</span>
-                            <StatusText tone={read.tone}>读 · {read.label}</StatusText>
-                            <StatusText tone={publish.tone}>发 · {publish.label}</StatusText>
+                            <StatusText tone={read.tone} variant="plain">
+                              读 · {read.label}
+                            </StatusText>
+                            <StatusText tone={publish.tone} variant="plain">
+                              发 · {publish.label}
+                            </StatusText>
                             <span className="truncate text-ink-muted">
                               {EVIDENCE_LABEL[item.publish.evidence]} · {item.publish.reason}
                             </span>
@@ -266,11 +276,13 @@ export function EcosystemPanel() {
 
       {/* Account-level Capabilities */}
       <section className="space-y-3">
-        <h2 className="text-md font-medium text-ink">账号级能力与降级原因</h2>
+        <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+          账号级能力与降级原因
+        </h2>
         {overview.accounts.length > 0 ? (
-          <div className="panel divide-y divide-line">
+          <div className="divide-y divide-line border-t border-b border-line">
             {overview.accounts.map((account) => (
-              <div key={account.accountId} className="space-y-2 px-3 py-3">
+              <div key={account.accountId} className="space-y-2 px-2 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-sm font-medium text-ink">
@@ -282,7 +294,7 @@ export function EcosystemPanel() {
                       {readableLabel(account.publishDispatch)}
                     </span>
                   </div>
-                  <StatusText tone={account.degraded ? "err" : "ok"}>
+                  <StatusText tone={account.degraded ? "err" : "ok"} variant="plain">
                     {account.degraded ? "已降级" : "状态正常"}
                   </StatusText>
                 </div>
@@ -301,11 +313,11 @@ export function EcosystemPanel() {
                       >
                         <span className="text-ink-secondary">{capability.label}:</span>
                         <span className="text-ink-muted">读</span>
-                        <StatusText tone={read.tone} showDot={false}>
+                        <StatusText tone={read.tone} showDot={false} variant="plain">
                           {read.label}
                         </StatusText>
                         <span className="text-ink-muted">/ 发</span>
-                        <StatusText tone={publish.tone} showDot={false}>
+                        <StatusText tone={publish.tone} showDot={false} variant="plain">
                           {publish.label}
                         </StatusText>
                       </span>
@@ -316,28 +328,32 @@ export function EcosystemPanel() {
             ))}
           </div>
         ) : (
-          <p className="border-y border-line py-4 text-sm text-ink-muted">当前没有受管账号。</p>
+          <p className="border-t border-line py-5 text-sm text-ink-muted">当前没有受管账号。</p>
         )}
       </section>
 
       {/* Marketplace Gates */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-md font-medium text-ink">第三方插件市场门禁</h2>
-          <StatusText tone="err">市场关闭</StatusText>
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+            第三方插件市场门禁
+          </h2>
+          <StatusText tone="err" variant="plain">
+            市场关闭
+          </StatusText>
         </div>
         <p className="text-xs text-ink-secondary">{market.rationale}</p>
-        <div className="panel divide-y divide-line">
+        <div className="divide-y divide-line border-t border-b border-line">
           {market.gates.map((gate) => (
-            <div key={gate.id} className="flex items-center justify-between gap-4 px-3 py-3">
+            <div key={gate.id} className="flex items-center justify-between gap-4 px-2 py-3.5">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-ink">
                   {gate.label}
                   {gate.required && <span className="ml-2 text-xs text-ink-muted">必需</span>}
                 </div>
-                <div className="mt-1 text-xs text-ink-muted">{gate.evidence}</div>
+                <div className="mt-0.5 text-xs text-ink-muted">{gate.evidence}</div>
               </div>
-              <StatusText tone={gate.passed ? "ok" : "err"}>
+              <StatusText tone={gate.passed ? "ok" : "err"} variant="plain">
                 {gate.passed ? "通过" : "未通过"}
               </StatusText>
             </div>
@@ -352,15 +368,17 @@ export function EcosystemPanel() {
 
       {/* Compatibility Checks */}
       <section className="space-y-3">
-        <h2 className="text-md font-medium text-ink">Adapter 合约与故障隔离</h2>
-        <div className="panel divide-y divide-line">
+        <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+          Adapter 合约与故障隔离
+        </h2>
+        <div className="divide-y divide-line border-t border-b border-line">
           {overview.compatibility.checks.map((check) => (
-            <div key={check.id} className="flex items-center justify-between gap-4 px-3 py-3">
+            <div key={check.id} className="flex items-center justify-between gap-4 px-2 py-3.5">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-ink">{check.label}</div>
-                <div className="mt-1 text-xs text-ink-muted">{check.detail}</div>
+                <div className="mt-0.5 text-xs text-ink-muted">{check.detail}</div>
               </div>
-              <StatusText tone={check.passed ? "ok" : "err"}>
+              <StatusText tone={check.passed ? "ok" : "err"} variant="plain">
                 {check.passed ? "通过" : "失败"}
               </StatusText>
             </div>
