@@ -13,7 +13,7 @@ import {
   extensionOutcomeLabel,
   extensionOutcomeTone,
   previewExtensionRequest,
-} from "../../../features/creator-center/extensionBridge";
+} from "../../../features/creator-center/extensionBridgeClient";
 import type { PublishTask } from "../../../types/operations";
 
 interface ExtensionTaskModalProps {

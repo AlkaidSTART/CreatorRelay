@@ -10,7 +10,7 @@ import {
   extensionOutcomeTone,
   previewExtensionRequest,
   useExtensionBridge,
-} from "../../../features/creator-center/extensionBridge";
+} from "../../../features/creator-center/extensionBridgeClient";
 
 export function ExtensionSyncRow({ hasXhsAccount }: { hasXhsAccount: boolean }) {
   const navigate = useNavigate();

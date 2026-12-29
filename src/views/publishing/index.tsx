@@ -6,7 +6,7 @@ import {
   extensionOperationLabel,
   extensionOutcomeLabel,
   extensionOutcomeTone,
-} from "../../features/creator-center/extensionBridge";
+} from "../../features/creator-center/extensionBridgeClient";
 import { TaskFilters } from "./components/TaskFilters";
 import { PublishTaskList } from "./components/PublishTaskList";
 import { PublishPreviewModal } from "./components/PublishPreviewModal";

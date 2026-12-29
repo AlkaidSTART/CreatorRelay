@@ -6,7 +6,7 @@ import { Select } from "../../components/Select";
 import { StatusText } from "../../components/StatusText";
 import { usePlatformStore } from "../../stores";
 import type { PlatformAccountItem } from "../../types/platform";
-import { type ExtensionBridgeStatus, useExtensionBridge } from "./extensionBridge";
+import { type ExtensionBridgeStatus, useExtensionBridge } from "./extensionBridgeClient";
 
 function statusMeta(state?: ExtensionBridgeStatus): {
   tone: "ok" | "warn" | "muted";

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
-import { useExtensionBridge } from "../../../features/creator-center/extensionBridge";
+import { useExtensionBridge } from "../../../features/creator-center/extensionBridgeClient";
 import { useOperationsStore, useUiStore } from "../../../stores";
 import type { PublishTask, ResolveUncertainInput } from "../../../types/operations";
 import { platformHomeUrl } from "../../../utils/operations";
