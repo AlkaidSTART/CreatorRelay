@@ -1,5 +1,5 @@
 import { Button } from "../../../components/Button";
-import { TextInput } from "../../../components/TextInput";
+import { DateTimePicker } from "../../../components/DateTimePicker";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["scheduleModal"];
@@ -40,12 +40,11 @@ export function ScheduleModal({
             <label htmlFor="schedule-time" className="text-sm text-ink-secondary">
               本地时间
             </label>
-            <TextInput
+            <DateTimePicker
               id="schedule-time"
               size="md"
-              type="datetime-local"
               value={scheduleValue}
-              onChange={(event) => setScheduleValue(event.target.value)}
+              onChange={setScheduleValue}
               className="w-full"
             />
           </div>
