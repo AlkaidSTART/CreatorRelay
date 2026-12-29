@@ -86,6 +86,21 @@ describe("content targets and checks", () => {
     );
   });
 
+  it("offers enabled bound xiaohongshu accounts in extension collaboration mode", () => {
+    const xhsBase = demoPlatformAccounts.find((account) => account.platformId === "xiaohongshu")!;
+    const targets = buildDraftTargets(
+      "imageText",
+      [
+        { ...xhsBase, id: "xhs-bound", status: "UNAUTHORIZED", enabled: true, uid: "11569759933" },
+        { ...xhsBase, id: "xhs-unbound", status: "UNAUTHORIZED", enabled: true, uid: "" },
+      ],
+      [],
+    );
+    expect(targets.map((target) => target.accountId)).toEqual(["xhs-bound"]);
+    expect(targets[0].selectable).toBe(true);
+    expect(targets[0].capability).toBe("restricted");
+  });
+
   it("reports hard errors, warnings and unknown checks separately", () => {
     const report = evaluateContentChecks(
       {

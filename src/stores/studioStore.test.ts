@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createStudioStore } from "./studioStore";
 import type { ContentEditorState } from "./studioStore";
 
@@ -37,5 +37,44 @@ describe("studio store", () => {
     expect(store.getState().editor?.title).toBe("尚未保存的新标题");
     expect(store.getState().editor?.body).toBe("# 新正文");
     expect(store.getState().editor?.contentHash).toBe("hash-1");
+  });
+
+  it("clears cached editor and localStorage demo data", () => {
+    const removed: string[] = [];
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: (key: string) => removed.push(key),
+    });
+    try {
+      const store = createStudioStore();
+      store.setState({
+        selectedId: "content-1",
+        editor,
+        packages: [
+          {
+            id: "content-1",
+            kind: "article",
+            title: "原标题",
+            summary: "摘要",
+            tags: ["M5"],
+            updatedAt: "2026-11-25T00:00:00Z",
+            hasCover: false,
+            mediaCount: 0,
+            path: "contents/content-1",
+            contentVersion: "version-1",
+          },
+        ],
+      });
+
+      store.getState().clearLocalDemoStorage();
+
+      expect(store.getState().selectedId).toBe("");
+      expect(store.getState().editor).toBeNull();
+      expect(store.getState().packages).toEqual([]);
+      expect(removed).toEqual(["creatorrelay.m5.packages", "creatorrelay.m5.drafts"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
