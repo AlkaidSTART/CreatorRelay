@@ -433,12 +433,26 @@ const createWorkspaceStoreState: StateCreator<WorkspaceStore> = (set, get) => {
           workspace: next,
           documents: items,
           selectedId: items[0]?.id ?? "",
-          revisions: items.length ? get().revisions : [],
+          content: items.length ? get().content : "",
+          revisions: [],
+          saveState: "saved",
+          saveError: "",
         });
         if (items[0]) {
           await get().loadDocument(items[0]);
           await get().loadRevisions(items[0].path);
         }
+        const [{ useStudioStore }, { useOperationsStore }, { usePlatformStore }] =
+          await Promise.all([
+            import("./studioStore"),
+            import("./operationsStore"),
+            import("./platformStore"),
+          ]);
+        await Promise.all([
+          useStudioStore.getState().resetForWorkspace(),
+          useOperationsStore.getState().initialize(true),
+          usePlatformStore.getState().initialize(true),
+        ]);
         ui.showToast(`已切换工作空间：${next.name}`, 1800);
       } catch (cause) {
         ui.setError(cause instanceof Error ? cause.message : String(cause));

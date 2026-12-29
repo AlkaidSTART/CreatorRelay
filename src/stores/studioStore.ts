@@ -73,6 +73,8 @@ export interface StudioStore {
   draftSaveState: StudioSaveState;
   draftError: string;
   initialize: (force?: boolean) => Promise<void>;
+  resetForWorkspace: () => Promise<void>;
+  clearLocalDemoStorage: () => void;
   loadPackages: () => Promise<ContentPackageSummary[]>;
   setFilter: (filter: "ALL" | ContentKind) => void;
   setQuery: (query: string) => void;
@@ -275,6 +277,54 @@ const createStudioStoreState: StateCreator<StudioStore> = (set, get) => {
         await get().selectPackage(state.packages[0].id);
       }
       set({ loading: false });
+    },
+
+    resetForWorkspace: async () => {
+      clearAutoSave();
+      loadSequence += 1;
+      savedFingerprint = "";
+      set({
+        packages: [],
+        selectedId: "",
+        current: null,
+        editor: null,
+        loading: true,
+        initialized: false,
+        saveState: "saved",
+        saveError: "",
+        simulateNextSaveFailure: false,
+        drafts: [],
+        selectedDraftId: "",
+        draftEditor: null,
+        draftSaveState: "saved",
+        draftError: "",
+      });
+      await get().initialize(true);
+    },
+
+    clearLocalDemoStorage: () => {
+      clearAutoSave();
+      loadSequence += 1;
+      savedFingerprint = "";
+      try {
+        globalThis.localStorage?.removeItem(STORAGE_PACKAGES);
+        globalThis.localStorage?.removeItem(STORAGE_DRAFTS);
+      } catch {
+        // Ignore storage access errors.
+      }
+      set({
+        packages: [],
+        selectedId: "",
+        current: null,
+        editor: null,
+        saveState: "saved",
+        saveError: "",
+        drafts: [],
+        selectedDraftId: "",
+        draftEditor: null,
+        draftSaveState: "saved",
+        draftError: "",
+      });
     },
 
     loadPackages: async () => {

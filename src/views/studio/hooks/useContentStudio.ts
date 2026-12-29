@@ -13,6 +13,8 @@ export function useContentStudio() {
   const chooseWorkspace = useWorkspaceStore((state) => state.chooseWorkspace);
   const packages = useStudioStore((state) => state.packages);
   const drafts = useStudioStore((state) => state.drafts);
+  const draftEditor = useStudioStore((state) => state.draftEditor);
+  const draftSaveState = useStudioStore((state) => state.draftSaveState);
   const filter = useStudioStore((state) => state.filter);
   const setFilter = useStudioStore((state) => state.setFilter);
   const query = useStudioStore((state) => state.query);
@@ -23,6 +25,7 @@ export function useContentStudio() {
   const saveState = useStudioStore((state) => state.saveState);
   const saveError = useStudioStore((state) => state.saveError);
   const initialize = useStudioStore((state) => state.initialize);
+  const resetForWorkspace = useStudioStore((state) => state.resetForWorkspace);
   const loadPackages = useStudioStore((state) => state.loadPackages);
   const selectPackage = useStudioStore((state) => state.selectPackage);
   const save = useStudioStore((state) => state.save);
@@ -35,11 +38,22 @@ export function useContentStudio() {
   const [rightTab, setRightTab] = useState<RightTab>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const lastWorkspacePathRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!workspace) return;
+    if (
+      lastWorkspacePathRef.current !== undefined &&
+      lastWorkspacePathRef.current !== workspace.path
+    ) {
+      lastWorkspacePathRef.current = workspace.path;
+      setRightTab(null);
+      void resetForWorkspace();
+      return;
+    }
+    lastWorkspacePathRef.current = workspace.path;
     void initialize();
-  }, [workspace?.path, initialize]);
+  }, [workspace?.path, initialize, resetForWorkspace]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -106,14 +120,19 @@ export function useContentStudio() {
   }
 
   return {
+    navigate,
     workspace,
     chooseWorkspace,
     editor,
+    drafts,
+    draftEditor,
+    draftSaveState,
     saveState,
     saveError,
     save,
     viewMode,
     openCreation,
+    openDraftsPanel: () => setRightTab("drafts"),
     packageList: {
       packages,
       filter,

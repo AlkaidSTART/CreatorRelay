@@ -60,7 +60,12 @@ export function buildDraftTargets(
 ): DraftTargetCandidate[] {
   const targets: DraftTargetCandidate[] = [];
   for (const account of accounts) {
-    if (account.status !== "ACTIVE" || account.enabled === false) continue;
+    if (account.enabled === false || account.status === "DISABLED") continue;
+    const isXhsBridgeBound =
+      account.platformId === "xiaohongshu" &&
+      account.status !== "ACTIVE" &&
+      Boolean(account.uid);
+    if (account.status !== "ACTIVE" && !isXhsBridgeBound) continue;
     if (!platformSupportsKind(account.platformId, kind)) {
       targets.push({
         platformId: account.platformId,
@@ -71,6 +76,19 @@ export function buildDraftTargets(
         capability: "unsupported",
         selectable: false,
         reason: capabilityReason("unsupported", account.platformName, kind, "platform"),
+      });
+      continue;
+    }
+    if (isXhsBridgeBound) {
+      targets.push({
+        platformId: account.platformId,
+        platformName: account.platformName,
+        accountId: account.id,
+        accountAlias: account.alias,
+        source: "platform",
+        capability: "restricted",
+        selectable: true,
+        reason: "小红书通过浏览器插件人工协作发布；生成平台稿后请核对账号绑定并手动提交",
       });
       continue;
     }

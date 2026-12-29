@@ -15,10 +15,33 @@ import {
 export type ViewMode = "write" | "preview";
 export type StudioRightPanel = "none" | "info" | "history";
 
+export const SOP_GUIDE_SKIPPED_KEY = "creatorrelay.sop.guide.skipped";
+
+function readSopGuideSkipped(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SOP_GUIDE_SKIPPED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSopGuideSkipped(skipped: boolean) {
+  try {
+    if (skipped) {
+      globalThis.localStorage?.setItem(SOP_GUIDE_SKIPPED_KEY, "1");
+    } else {
+      globalThis.localStorage?.removeItem(SOP_GUIDE_SKIPPED_KEY);
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export interface UiStore {
   theme: ThemeId;
   sidebarOpen: boolean;
   showDemoBanner: boolean;
+  sopGuideSkipped: boolean;
   isCreating: boolean;
   newTitle: string;
   newKind: ContentKind;
@@ -32,6 +55,8 @@ export interface UiStore {
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   setShowDemoBanner: (show: boolean) => void;
+  skipSopGuide: () => void;
+  restoreSopGuide: () => void;
   setIsCreating: (open: boolean) => void;
   setNewTitle: (title: string) => void;
   setNewKind: (kind: ContentKind) => void;
@@ -50,6 +75,7 @@ const createUiStoreState: StateCreator<UiStore> = (set) => ({
   theme: getInitialTheme(),
   sidebarOpen: true,
   showDemoBanner: false,
+  sopGuideSkipped: readSopGuideSkipped(),
   isCreating: false,
   newTitle: "",
   newKind: "video",
@@ -78,6 +104,14 @@ const createUiStoreState: StateCreator<UiStore> = (set) => ({
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setShowDemoBanner: (showDemoBanner) => set({ showDemoBanner }),
+  skipSopGuide: () => {
+    writeSopGuideSkipped(true);
+    set({ sopGuideSkipped: true });
+  },
+  restoreSopGuide: () => {
+    writeSopGuideSkipped(false);
+    set({ sopGuideSkipped: false });
+  },
   setIsCreating: (isCreating) => set({ isCreating }),
   setNewTitle: (newTitle) => set({ newTitle }),
   setNewKind: (newKind) => set({ newKind }),
