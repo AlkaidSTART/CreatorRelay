@@ -67,3 +67,9 @@
 - `pnpm test` 通过，18 个文件、69 项测试，Node 提示 localStorage 不可用。
 - `pnpm build` 通过，存在分包大小与动态导入警告。
 - `git diff --check` 通过。
+
+## 开发版图文上传前检查
+
+- `lsof -nP -iTCP:47631 -sTCP:LISTEN` 和 `ps -axo pid,comm | grep -i creatorrelay` 确认监听进程是开发版 83238。窗口工具定位到安装版，仅查看后退出，未在该窗口发起上传。
+- `sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select i.uid=a.uid,i.confirmed,unixepoch()-i.seen from bridge_identity i,platform_accounts a where a.id like '%ce6327';select substr(device,-5),verified is not null from bridge_probe;select substr(device,-5),unixepoch()-seen from bridge_pair;"` 返回 UID 相同、未确认，当前设备尾号 10d8f 在线，测试页验证仅见旧设备。
+- `sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select count(*) from bridge_binding; select i.uid=j.uid,i.confirmed from bridge_identity i,bridge_jobs j where operation='compose';"` 绑定数 0，两条旧请求 UID 均与当前识别一致。上传前置检查 blocked，实际上传 not verified。历史错误位于 worker.js 图片接收后的二次身份检查，缺失 UID 和 UID 不符共用错误提示，无法据此确认切号。未提交发布。
