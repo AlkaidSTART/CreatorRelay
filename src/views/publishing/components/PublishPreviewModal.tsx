@@ -126,7 +126,20 @@ export function PublishPreviewModal({
             >
               取消任务
             </Button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {preview.executionMode === "manual" &&
+                !preview.task.scheduledAt &&
+                preview.task.platformId === "xiaohongshu" &&
+                preview.task.contentKind === "imageText" && (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    disabled={!preview.validation.ok || !preview.confirmationToken || confirming}
+                    onClick={() => void handleConfirm(true)}
+                  >
+                    上传图文到小红书，留待本人发布
+                  </Button>
+                )}
               <Button variant="secondary" size="md" onClick={clearPreview}>
                 返回检查
               </Button>

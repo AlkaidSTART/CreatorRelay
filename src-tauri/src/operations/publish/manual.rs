@@ -20,13 +20,14 @@ pub(crate) fn finish(
 ) -> Result<PublishTask, String> {
     let task = task_record(conn, task_id)?;
     if task.status != PublishTaskStatus::NeedsManualAction {
-        return Err("只有待人工发布的务可以标记完成".to_string());
+        return Err("只有待人工发布的任务可以标记完成".to_string());
     }
-    let external_id = input
+    let supplied = input
         .external_id
         .as_deref()
         .map(str::trim)
-        .filter(|value| !value.is_empty())
+        .filter(|value| !value.is_empty());
+    let external_id = supplied
         .map(str::to_string)
         .unwrap_or_else(|| format!("manual-{}", task.id));
     let now = Utc::now().to_rfc3339();
@@ -45,7 +46,11 @@ pub(crate) fn finish(
          WHERE id=?5",
         params![
             PublishTaskStatus::Success.as_str(),
-            external_id,
+            if source == "browser" {
+                supplied
+            } else {
+                Some(external_id.as_str())
+            },
             input.external_url,
             now,
             task.id

@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { Button } from "../../../components/Button";
 import { MoreHorizontal } from "../../../components/Icons";
 import { PlatformLogo } from "../../../features/platform/PlatformLogo";
@@ -35,6 +34,7 @@ export function PublishTaskList({
   handlePreview,
   handleOpenPlatform,
   handleStartManual,
+  handleCompose,
   handleOpenResult,
 }: Props) {
   return (
@@ -148,20 +148,7 @@ export function PublishTaskList({
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={async () => {
-                            try {
-                              await invoke("extension_control", {
-                                action:
-                                  "compose:" +
-                                  JSON.stringify({ taskId: task.id, version: task.contentVersion }),
-                              });
-                              showToast(
-                                "正在打开小红书并上传图文，请核对后亲自发布。保持桌面端和发布页开启。",
-                              );
-                            } catch (error) {
-                              showToast(String(error));
-                            }
-                          }}
+                          onClick={() => void handleCompose(task)}
                         >
                           上传图文到小红书
                         </Button>

@@ -78,7 +78,8 @@ async function simulate({ uid = "12345", existing = false } = {}) {
     location: new URL(editor.url),
     URLSearchParams,
     File,
-    Event, InputEvent:Event,
+    Event,
+    InputEvent: Event,
     atob,
     DataTransfer: class {
       files = [];

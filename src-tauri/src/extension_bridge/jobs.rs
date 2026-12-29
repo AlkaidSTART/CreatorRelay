@@ -43,7 +43,12 @@ struct Owner {
     target: String,
 }
 fn owner(db: &Connection) -> Result<Owner> {
-    // This user grant is scoped to visible-page observations only.
+    bound_owner(db, false)
+}
+
+// Desktop uploads require a confirmed binding. The extension re-reads the live
+// UID before fetching images, before upload and before accepting a receipt.
+fn bound_owner(db: &Connection, compose: bool) -> Result<Owner> {
     // It does not grant platform API access or change platform session status.
     let ws = workspace(db)?;
     if ws.is_empty() {
@@ -55,10 +60,10 @@ fn owner(db: &Connection) -> Result<Owner> {
          JOIN bridge_identity i ON i.device=p.device AND i.workspace=?1
          JOIN platform_accounts a ON a.uid=i.uid AND a.platform_id='xiaohongshu'
          JOIN bridge_binding grant_row ON grant_row.workspace=i.workspace AND grant_row.device=i.device AND grant_row.uid=i.uid AND grant_row.account=a.id
-         WHERE p.seen>?2-15 AND i.seen>?2-300 AND i.confirmed=1 AND a.enabled=1
+         WHERE p.seen>?2-15 AND (?3 OR i.seen>?2-300) AND i.confirmed=1 AND a.enabled=1
          AND a.status<>'DISABLED' AND EXISTS(SELECT 1 FROM bridge_probe b WHERE b.workspace=?1
          AND b.device=p.device AND b.verified IS NOT NULL)",
-            params![ws, now()],
+            params![ws, now(),compose],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?
@@ -109,7 +114,7 @@ fn verify_task(db: &Connection, o: &Owner, task: &str, version: &str, note: &str
 }
 
 pub(super) fn compose(db: &Connection, args: &Value) -> Result<Value> {
-    let o = owner(db)?;
+    let o = bound_owner(db, true)?;
     let task = args["taskId"].as_str().ok_or("task")?;
     let version = args["version"].as_str().ok_or("version")?;
     verify_task(db, &o, task, version, "")?;
@@ -117,6 +122,9 @@ pub(super) fn compose(db: &Connection, args: &Value) -> Result<Value> {
     let tx = db.unchecked_transaction()?;
     if tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE workspace=? AND device=? AND outcome='waiting' AND created>?)",params![o.ws,o.device,now()-300],|r|r.get::<_,bool>(0))?{
         return Err("扩展已有进行中的请求，请勿重复上传".into())
+    }
+    if tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE workspace=? AND task=? AND operation='compose' AND outcome IN ('review','unknown','rejected','waiting'))",params![o.ws,task],|r|r.get::<_,bool>(0))?{
+        return Err("上次发布结果尚未核实，请先核对小红书作品，避免重复上传".into())
     }
     let req = id();
     tx.execute("INSERT INTO bridge_jobs(request,workspace,device,uid,account,operation,task,version,note,page,created) VALUES(?,?,?,?,?,'compose',?,?,'',0,?)",params![req,o.ws,o.device,o.uid,o.account,task,version,now()])?;
@@ -132,7 +140,7 @@ pub(super) fn compose(db: &Connection, args: &Value) -> Result<Value> {
 }
 
 pub(super) fn image(db: &Connection, req: &str, index: usize) -> Result<Value> {
-    let o = owner(db)?;
+    let o = bound_owner(db, true)?;
     let (task,version):(String,String)=db.query_row("SELECT task,version FROM bridge_jobs WHERE request=? AND workspace=? AND device=? AND account=? AND uid=? AND operation='compose' AND outcome='waiting' AND created>?",params![req,o.ws,o.device,o.account,o.uid,now()-300],|r|Ok((r.get(0)?,r.get(1)?)))?;
     verify_task(db, &o, &task, &version, "")?;
     Ok(crate::operations::image_post(
@@ -189,6 +197,9 @@ pub(crate) fn request(db: &Connection, args: &Value, commit: bool) -> Result<Val
     }
     let tx = db.unchecked_transaction()?;
     let request = id();
+    if tx.query_row("SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE workspace=? AND device=? AND operation='compose' AND outcome='waiting' AND created>?)", params![o.ws,o.device,now()-300],|r|r.get::<_,bool>(0))?{
+        return Err("小红书发布回传进行中，请稍后再试".into())
+    }
     tx.execute("UPDATE bridge_jobs SET outcome='unknown' WHERE workspace=? AND device=? AND outcome='waiting'",params![o.ws,o.device])?;
     tx.execute("INSERT INTO bridge_jobs(request,workspace,device,uid,account,operation,task,version,note,page,created)
         VALUES(?,?,?,?,?,?,?,?,?,?,?)",params![request,o.ws,o.device,o.uid,o.account,op,input.task_id,input.version,input.note_id,input.page,now()])?;
@@ -248,7 +259,7 @@ pub(super) fn pending(db: &Connection, ws: &str, device: &str) -> rusqlite::Resu
     let mut job = json!({"request":request,"operation":operation,"uid":uid,"noteId":note,"page":page,"expires":created+300});
     if operation == "compose" {
         let post = (|| -> Result<Value> {
-            let o = owner(db)?;
+            let o = bound_owner(db, true)?;
             if o.account != account || o.uid != uid || o.device != device || o.ws != ws {
                 return Err("账号变化".into());
             }
@@ -341,8 +352,13 @@ fn sync(db: &Connection, o: &Owner, items: &Value, stamp: &str) -> Result<()> {
 }
 
 fn apply(db: &Connection, ws: &str, device: &str, e: &Value) -> Result<()> {
-    let o = owner(db)?;
     let req = e["request"].as_str().ok_or("request")?;
+    let compose: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM bridge_jobs WHERE request=? AND operation='compose')",
+        [req],
+        |r| r.get(0),
+    )?;
+    let o = bound_owner(db, compose)?;
     let eid = e["id"].as_str().ok_or("event")?;
     let observed = e["observed"].as_i64().ok_or("time")?;
     if o.ws != ws
@@ -476,7 +492,7 @@ fn apply(db: &Connection, ws: &str, device: &str, e: &Value) -> Result<()> {
                 &task,
                 outcome,
                 if outcome == "failed" {
-                    "小红书图文准备失败，请检查扩展提示和页面"
+                    "小红书图文准备失败，请核对登录账号、已有草稿和图片"
                 } else {
                     label
                 },

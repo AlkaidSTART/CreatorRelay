@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
@@ -71,12 +72,25 @@ export function usePublishing() {
     }
   }
 
-  async function handleConfirm() {
+  async function handleCompose(task: PublishTask) {
+    try {
+      await invoke("extension_control", {
+        action: "compose:" + JSON.stringify({ taskId: task.id, version: task.contentVersion }),
+      });
+      showToast("正在打开小红书并上传图文，请核对后亲自发布。保持桌面端和发布页开启。");
+      await loadTasks();
+    } catch (error) {
+      showToast(String(error));
+    }
+  }
+
+  async function handleConfirm(compose = false) {
     if (!preview?.confirmationToken) return;
     setConfirming(true);
     try {
       const task = await confirmTask(preview.taskId, preview.confirmationToken);
       if (task) {
+        if (compose && task.status === "NEEDS_MANUAL_ACTION") return await handleCompose(task);
         showToast(
           task.status === "SUCCESS"
             ? "发布成功，外部作品已归档"
@@ -181,6 +195,7 @@ export function usePublishing() {
       handlePreview,
       handleOpenPlatform,
       handleStartManual,
+      handleCompose,
       handleOpenResult,
     },
     publishPreviewModal: {
