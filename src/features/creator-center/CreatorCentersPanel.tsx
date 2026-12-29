@@ -228,228 +228,247 @@ export function CreatorCentersPanel() {
   }
 
   return (
-    <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-6">
-      {/* Single-line warning with details toggle */}
-      <div className="border-b border-line pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <StatusText tone="warn">
-            专用浏览器仅打开已配置页面并读取可见文本，不自动发布或读取隐藏凭据
-          </StatusText>
-          <button
-            type="button"
-            onClick={() => setBoundaryDetailsOpen((open) => !open)}
-            className="cursor-pointer text-xs text-ink-secondary hover:text-ink"
-          >
-            {boundaryDetailsOpen ? "收起详情" : "详情"}
-          </button>
-        </div>
-        {boundaryDetailsOpen && (
-          <p className="mt-2 text-xs text-ink-secondary">
-            独立 Chrome 配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
-          </p>
-        )}
-      </div>
-
-      {isTauri() && <ExtensionBridge />}
-      {/* Isolated Browser Status */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <h2 className="text-md font-medium text-ink">MCP 专用浏览器</h2>
-            <StatusText tone={browserStatus?.state === "running" ? "ok" : "muted"}>
-              {browserStatus?.state === "running" ? "运行中" : "按需启动"}
-              {browserStatus?.browserVersion ? ` · ${browserStatus.browserVersion}` : ""}
+    <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
+      <div className="mx-auto max-w-[1320px] space-y-9">
+        {/* Single-line warning with details toggle */}
+        <div className="border-l-2 border-warn bg-warn-container/20 px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <StatusText tone="warn" variant="plain">
+              专用浏览器仅打开已配置页面并读取可见文本，不自动发布或读取隐藏凭据
             </StatusText>
+            <button
+              type="button"
+              onClick={() => setBoundaryDetailsOpen((open) => !open)}
+              className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink"
+            >
+              {boundaryDetailsOpen ? "收起详情" : "详情"}
+            </button>
           </div>
-          {browserStatus?.state === "running" && (
-            <Button variant="secondary" size="sm" onClick={() => void stopBrowser()}>
-              关闭浏览器
-            </Button>
+          {boundaryDetailsOpen && (
+            <p className="mt-2 text-xs text-ink-secondary">
+              独立 Chrome
+              配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
+            </p>
           )}
         </div>
 
-        {isTauri() && (!mcpHostStatus || mcpHostStatus.state !== "healthy") && (
-          <StatusText tone="err">MCP 服务未就绪，浏览器桥接工具当前不可用</StatusText>
-        )}
-        {isTauri() && !mcpReadEnabled && (
-          <StatusText tone="warn">MCP 只读权限已关闭，无法读取页面文本</StatusText>
-        )}
-        {browserStatus?.lastError && <StatusText tone="err">{browserStatus.lastError}</StatusText>}
+        {isTauri() && <ExtensionBridge />}
 
-        {browserStatus?.currentUrl && (
-          <p className="truncate text-xs text-ink-muted">
-            当前页面：{browserStatus.currentUrl}
-            {browserStatus.currentPageStatus === "login_required"
-              ? "（需要登录）"
-              : browserStatus.currentPageStatus === "page_shell_or_loading"
-                ? "（加载中）"
-                : ""}
-          </p>
-        )}
-
-        {pageSnapshot && (
-          <div className="border-t border-line pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm font-medium text-ink">
-                {pageSnapshot.title || pageSnapshot.platformName}
-              </span>
-              <span className="text-xs text-ink-muted">{pageSnapshot.url}</span>
+        {/* Isolated Browser Status */}
+        <section className="space-y-3 border-b border-line pb-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                MCP 专用浏览器
+              </h2>
+              <StatusText
+                tone={browserStatus?.state === "running" ? "ok" : "muted"}
+                variant="plain"
+              >
+                {browserStatus?.state === "running" ? "运行中" : "按需启动"}
+                {browserStatus?.browserVersion ? ` · ${browserStatus.browserVersion}` : ""}
+              </StatusText>
             </div>
-            <pre className="mt-2 max-h-40 overflow-auto border border-line bg-surface p-3 font-sans text-xs whitespace-pre-wrap text-ink-secondary">
-              {pageSnapshot.text || "页面正文暂不可读，请等待登录或加载完成。"}
-            </pre>
+            {browserStatus?.state === "running" && (
+              <Button variant="secondary" size="sm" onClick={() => void stopBrowser()}>
+                关闭浏览器
+              </Button>
+            )}
           </div>
-        )}
-      </section>
 
-      {/* Creator Center Links */}
-      <section className="space-y-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-md font-medium text-ink">创作者中心链接</h2>
-          <span className="text-xs text-ink-muted">{links.length}</span>
-        </div>
+          {isTauri() && (!mcpHostStatus || mcpHostStatus.state !== "healthy") && (
+            <StatusText tone="err" variant="plain">
+              MCP 服务未就绪，浏览器桥接工具当前不可用
+            </StatusText>
+          )}
+          {isTauri() && !mcpReadEnabled && (
+            <StatusText tone="warn" variant="plain">
+              MCP 只读权限已关闭，无法读取页面文本
+            </StatusText>
+          )}
+          {browserStatus?.lastError && (
+            <StatusText tone="err" variant="plain">
+              {browserStatus.lastError}
+            </StatusText>
+          )}
 
-        {error && <p className="text-xs text-err">读取创作者中心链接失败：{error}</p>}
+          {browserStatus?.currentUrl && (
+            <p className="truncate text-xs text-ink-muted">
+              当前页面：{browserStatus.currentUrl}
+              {browserStatus.currentPageStatus === "login_required"
+                ? "（需要登录）"
+                : browserStatus.currentPageStatus === "page_shell_or_loading"
+                  ? "（加载中）"
+                  : ""}
+            </p>
+          )}
 
-        {loading ? (
-          <div className="flex items-center gap-2 py-4 text-sm text-ink-muted">
-            <LoaderCircle className="animate-spin" size={14} /> 正在读取链接配置...
+          {pageSnapshot && (
+            <div className="border-t border-line pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-medium text-ink">
+                  {pageSnapshot.title || pageSnapshot.platformName}
+                </span>
+                <span className="text-xs text-ink-muted">{pageSnapshot.url}</span>
+              </div>
+              <pre className="mt-2 max-h-40 overflow-auto rounded-sm bg-surface-soft p-3 font-sans text-xs whitespace-pre-wrap text-ink-secondary">
+                {pageSnapshot.text || "页面正文暂不可读，请等待登录或加载完成。"}
+              </pre>
+            </div>
+          )}
+        </section>
+
+        {/* Creator Center Links */}
+        <section className="space-y-3">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+              创作者中心链接
+            </h2>
+            <span className="text-xs font-medium tabular-nums text-ink-muted">{links.length}</span>
           </div>
-        ) : (
-          <div className="panel divide-y divide-line">
-            {links.map((link) => {
-              const value = drafts[link.platformId] ?? link.url;
-              const changed = value.trim() !== link.url;
-              const canReadCurrent =
-                browserStatus?.currentPlatformId === link.platformId ||
-                lastBrowsedPlatformId === link.platformId;
-              const menuOpen = openMenuId === link.platformId;
 
-              return (
-                <div
-                  key={link.platformId}
-                  className="relative flex flex-wrap items-center gap-3 px-3 py-3 transition-colors hover:bg-hover/40"
-                >
-                  <div className="flex min-w-[160px] items-center gap-3">
-                    <PlatformLogo
-                      platformId={link.platformId}
-                      platformName={link.platformName}
-                      size={22}
-                    />
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-ink">{link.platformName}</div>
-                      <div className="text-xs text-ink-muted">
-                        {link.updatedAt
-                          ? new Date(link.updatedAt).toLocaleDateString("zh-CN")
-                          : "默认链接"}
+          {error && <p className="text-xs text-err">读取创作者中心链接失败：{error}</p>}
+
+          {loading ? (
+            <div className="flex items-center gap-2 py-4 text-sm text-ink-muted">
+              <LoaderCircle className="animate-spin" size={14} /> 正在读取链接配置...
+            </div>
+          ) : (
+            <div className="divide-y divide-line border-t border-b border-line">
+              {links.map((link) => {
+                const value = drafts[link.platformId] ?? link.url;
+                const changed = value.trim() !== link.url;
+                const canReadCurrent =
+                  browserStatus?.currentPlatformId === link.platformId ||
+                  lastBrowsedPlatformId === link.platformId;
+                const menuOpen = openMenuId === link.platformId;
+
+                return (
+                  <div
+                    key={link.platformId}
+                    className="relative flex flex-wrap items-center gap-4 px-2 py-3.5 transition-colors hover:bg-hover/35"
+                  >
+                    <div className="flex min-w-[160px] items-center gap-3">
+                      <PlatformLogo
+                        platformId={link.platformId}
+                        platformName={link.platformName}
+                        size={22}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-ink">{link.platformName}</div>
+                        <div className="text-xs text-ink-muted">
+                          {link.updatedAt
+                            ? new Date(link.updatedAt).toLocaleDateString("zh-CN")
+                            : "默认链接"}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="min-w-[240px] flex-1">
-                    <label className="sr-only" htmlFor={`creator-center-${link.platformId}`}>
-                      {link.platformName}创作者中心网址
-                    </label>
-                    <TextInput
-                      id={`creator-center-${link.platformId}`}
-                      size="sm"
-                      type="url"
-                      inputMode="url"
-                      value={value}
-                      onChange={(event) =>
-                        setDrafts((current) => ({
-                          ...current,
-                          [link.platformId]: event.target.value,
-                        }))
-                      }
-                      className="w-full"
-                    />
-                  </div>
-
-                  <div className="relative flex shrink-0 items-center gap-1">
-                    {changed ? (
-                      <Button
-                        variant="primary"
+                    <div className="min-w-[240px] flex-1">
+                      <label className="sr-only" htmlFor={`creator-center-${link.platformId}`}>
+                        {link.platformName}创作者中心网址
+                      </label>
+                      <TextInput
+                        id={`creator-center-${link.platformId}`}
                         size="sm"
-                        disabled={savingId === link.platformId}
-                        onClick={() => void persist(link.platformId)}
-                      >
-                        {savingId === link.platformId ? "保存中" : "保存"}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void openCenter(link.url)}
-                      >
-                        <ExternalLink size={13} />
-                        打开
-                      </Button>
-                    )}
+                        type="url"
+                        inputMode="url"
+                        value={value}
+                        onChange={(event) =>
+                          setDrafts((current) => ({
+                            ...current,
+                            [link.platformId]: event.target.value,
+                          }))
+                        }
+                        className="w-full"
+                      />
+                    </div>
 
-                    <button
-                      type="button"
-                      aria-label={`更多操作 ${link.platformName}`}
-                      aria-expanded={menuOpen}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setOpenMenuId(menuOpen ? null : link.platformId);
-                      }}
-                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
-                    >
-                      <MoreHorizontal size={16} />
-                    </button>
-
-                    {menuOpen && (
-                      <div
-                        onClick={(event) => event.stopPropagation()}
-                        className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-44"
-                      >
-                        {changed && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              void openCenter(link.url);
-                            }}
-                            className="m3-menu-item"
-                          >
-                            在系统浏览器打开
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={browserBusyId === link.platformId}
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            void openInIsolatedBrowser(link.platformId);
-                          }}
-                          className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                    <div className="relative flex shrink-0 items-center gap-1">
+                      {changed ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={savingId === link.platformId}
+                          onClick={() => void persist(link.platformId)}
                         >
-                          在隔离浏览器打开
-                        </button>
-                        {canReadCurrent && (
+                          {savingId === link.platformId ? "保存中" : "保存"}
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void openCenter(link.url)}
+                        >
+                          <ExternalLink size={13} />
+                          打开
+                        </Button>
+                      )}
+
+                      <button
+                        type="button"
+                        aria-label={`更多操作 ${link.platformName}`}
+                        aria-expanded={menuOpen}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOpenMenuId(menuOpen ? null : link.platformId);
+                        }}
+                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink"
+                      >
+                        <MoreHorizontal size={16} />
+                      </button>
+
+                      {menuOpen && (
+                        <div
+                          onClick={(event) => event.stopPropagation()}
+                          className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-44"
+                        >
+                          {changed && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                void openCenter(link.url);
+                              }}
+                              className="m3-menu-item"
+                            >
+                              在系统浏览器打开
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={browserBusyId === link.platformId}
                             onClick={() => {
                               setOpenMenuId(null);
-                              void refreshPage(link.platformId);
+                              void openInIsolatedBrowser(link.platformId);
                             }}
                             className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
                           >
-                            读取当前页
+                            在隔离浏览器打开
                           </button>
-                        )}
-                      </div>
-                    )}
+                          {canReadCurrent && (
+                            <button
+                              type="button"
+                              disabled={browserBusyId === link.platformId}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                void refreshPage(link.platformId);
+                              }}
+                              className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
+                            >
+                              读取当前页
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
 
       {pendingOpen && (
         <div

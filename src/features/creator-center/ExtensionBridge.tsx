@@ -63,15 +63,18 @@ export function ExtensionBridge() {
     }
   }, [code]);
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-surface px-4 py-4">
+    <section className="space-y-3 border-b border-line pb-7">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h2 className="text-md font-medium text-ink">日常浏览器回传</h2>
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">日常浏览器回传</h2>
           <p className="mt-1 max-w-xl text-xs leading-5 text-ink-secondary">
             将 Chrome 或 Edge 扩展连接到 CreatorRelay，验证扩展与桌面端之间的回传通道。
           </p>
         </div>
-        <StatusText tone={!state ? "muted" : state.online ? "ok" : state.paired ? "warn" : "muted"}>
+        <StatusText
+          tone={!state ? "muted" : state.online ? "ok" : state.paired ? "warn" : "muted"}
+          variant="plain"
+        >
           {!state
             ? "检测中"
             : !state.paired
@@ -114,7 +117,7 @@ export function ExtensionBridge() {
         </Button>
       </div>
       {code && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-l-2 border-accent bg-surface-soft/50 px-4 py-3">
           <code className="select-text min-w-0 flex-1 break-all text-sm">{code}</code>
           <Button size="sm" onClick={() => void copyCode()}>
             {!copied && <Copy size={14} />}
@@ -126,7 +129,7 @@ export function ExtensionBridge() {
         </div>
       )}
       {state?.identity && (
-        <div className="rounded-lg border border-line bg-canvas px-3 py-3">
+        <div className="border-t border-line pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-medium text-ink">识别到的小红书账号</p>
@@ -144,7 +147,9 @@ export function ExtensionBridge() {
                 确认是当前账号
               </Button>
             ) : (
-              <StatusText tone="ok">已确认</StatusText>
+              <StatusText tone="ok" variant="plain">
+                已确认
+              </StatusText>
             )}
           </div>
           {state.identity.confirmed && (
