@@ -57,8 +57,8 @@ const SIZE_CLASSES: Record<DateTimePickerSize, string> = {
   md: "h-10 pr-3.5 pl-3.5 text-sm",
 };
 
-const POPOVER_WIDTH = 308;
-const POPOVER_ESTIMATED_HEIGHT = 368;
+const POPOVER_WIDTH = 296;
+const POPOVER_ESTIMATED_HEIGHT = 340;
 const VIEWPORT_PADDING = 10;
 
 function pad2(value: number): string {
@@ -317,10 +317,10 @@ export const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>
               role="dialog"
               aria-label="选择日期和时间"
               style={{ top: position.top, left: position.left, width: POPOVER_WIDTH }}
-              className="cr-popover fixed z-[55] rounded-md border border-border bg-popover p-3.5 text-popover-foreground shadow-overlay"
+              className="cr-popover fixed z-[55] rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-overlay"
             >
               {/* Month Header */}
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between">
                 <button
                   type="button"
                   aria-label="上个月"
@@ -329,7 +329,7 @@ export const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>
                 >
                   <ChevronLeft size={15} />
                 </button>
-                <span className="text-[13.5px] font-semibold tabular-nums text-ink">
+                <span className="text-[13px] font-semibold tabular-nums text-ink">
                   {viewYear} 年 {viewMonth + 1} 月
                 </span>
                 <button
@@ -343,9 +343,9 @@ export const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>
               </div>
 
               {/* Weekday Labels */}
-              <div className="mb-1 grid grid-cols-7 text-center">
+              <div className="mb-0.5 grid grid-cols-7 text-center">
                 {WEEKDAYS.map((label) => (
-                  <span key={label} className="py-1 text-[11px] font-medium text-ink-muted">
+                  <span key={label} className="py-0.5 text-[11px] font-medium text-ink-muted">
                     {label}
                   </span>
                 ))}
@@ -369,7 +369,7 @@ export const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>
                       aria-pressed={isSelected}
                       aria-label={`${cell.year}-${pad2(cell.month + 1)}-${pad2(cell.day)}`}
                       className={cn(
-                        "mx-auto grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[12.5px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25",
+                        "mx-auto grid h-7.5 w-7.5 cursor-pointer place-items-center rounded-full text-[12.5px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25",
                         isSelected
                           ? "bg-btn-primary font-semibold text-btn-primary-on"
                           : cell.inCurrentMonth
@@ -385,7 +385,7 @@ export const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>
               </div>
 
               {/* Time Selector */}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2.5">
                 <span className="flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
                   <Clock3 size={14} className="text-ink-muted" />
                   时间
@@ -414,7 +414,7 @@ export const DateTimePicker = forwardRef<HTMLButtonElement, DateTimePickerProps>
               </div>
 
               {/* Footer Actions */}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
                 <div className="flex items-center gap-1">
                   <Button variant="ghost" size="sm" onClick={selectNow}>
                     此刻

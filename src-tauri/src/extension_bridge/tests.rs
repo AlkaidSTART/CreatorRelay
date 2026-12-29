@@ -318,8 +318,8 @@ compareTabs();
         fs::write(
             worker,
             script.replace(
-                "JSON.stringify({ event })",
-                "JSON.stringify({ event, duplicateRejected: data.duplicateRejected })",
+                "JSON.stringify({ event: event || pull })",
+                "JSON.stringify({ event: event || pull, duplicateRejected: data.duplicateRejected })",
             ),
         )
         .unwrap();
