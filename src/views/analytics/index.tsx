@@ -91,14 +91,16 @@ export function AnalyticsPage() {
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
         title="数据分析"
+        description="按时间粒度与渠道维度对比流量趋势及原始指标序列"
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <SegmentedTabs
               items={granularityOptions}
               value={granularity}
               onChange={setGranularity}
               layoutId="analytics-granularity"
               ariaLabel="统计粒度"
+              size="sm"
             />
             <SegmentedTabs
               items={rangeOptions}
@@ -106,62 +108,62 @@ export function AnalyticsPage() {
               onChange={setRange}
               layoutId="analytics-range"
               ariaLabel="时间范围"
+              size="sm"
             />
           </div>
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-7 pt-1 pb-7">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            size="sm"
-            value={platformId}
-            onChange={(event) => {
-              setPlatformId(event.target.value);
-              setAccountId("");
-            }}
-          >
-            <option value="">全部平台</option>
-            {Array.from(
-              new Map(accounts.map((account) => [account.platformId, account.platformName])),
-            ).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Select
-            size="sm"
-            value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
-          >
-            <option value="">全部账号</option>
-            {visibleAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.alias}
-              </option>
-            ))}
-          </Select>
-          <Select
-            size="sm"
-            value={contentKind}
-            onChange={(event) => setContentKind(event.target.value as typeof contentKind)}
-          >
-            {kindOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        {/* Trend Chart */}
-        <section className="panel p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-baseline gap-2">
-              <h2 className="text-md font-medium text-ink">流量趋势</h2>
-              <span className="text-xs text-ink-muted">{dataset.series.length} 条序列</span>
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
+        <div className="mx-auto max-w-[1320px] space-y-8">
+          {/* Open Filter Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                size="sm"
+                aria-label="筛选平台"
+                value={platformId}
+                onChange={(event) => {
+                  setPlatformId(event.target.value);
+                  setAccountId("");
+                }}
+              >
+                <option value="">全部平台</option>
+                {Array.from(
+                  new Map(accounts.map((account) => [account.platformId, account.platformName])),
+                ).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                aria-label="筛选账号"
+                value={accountId}
+                onChange={(event) => setAccountId(event.target.value)}
+              >
+                <option value="">全部账号</option>
+                {visibleAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.alias}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                size="sm"
+                aria-label="筛选内容形态"
+                value={contentKind}
+                onChange={(event) => setContentKind(event.target.value as typeof contentKind)}
+              >
+                {kindOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
             </div>
+
             {hasNonTrafficMetrics && (
               <SegmentedTabs
                 items={[
@@ -177,72 +179,103 @@ export function AnalyticsPage() {
             )}
           </div>
 
-          {dataset.series.length ? (
-            <div className="border-t border-line pt-4">
-              <OverviewTrendChart dataset={dataset} height={320} ariaLabel="各平台流量趋势折线图" />
-            </div>
-          ) : (
-            <div className="border-y border-line py-8 text-sm text-ink-muted">
-              当前筛选范围内没有可展示的流量指标序列。
-            </div>
-          )}
-        </section>
-
-        {analytics?.warnings.length ? (
-          <div className="space-y-1">
-            {analytics.warnings.map((warning) => (
-              <div key={warning}>
-                <StatusText tone="warn">{warning}</StatusText>
+          {/* Open Trend Chart Section */}
+          <section className="space-y-4 border-b border-line pb-8">
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">流量趋势</h2>
+                <span className="text-xs font-medium tabular-nums text-ink-muted">
+                  {dataset.series.length} 条序列
+                </span>
               </div>
-            ))}
-          </div>
-        ) : null}
+            </div>
 
-        {/* Series Breakdown List */}
-        <section className="space-y-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-md font-medium text-ink">原始指标序列</h2>
-            <span className="text-xs text-ink-muted">{displayedSeries.length}</span>
-          </div>
-
-          <div className="panel divide-y divide-line">
-            {displayedSeries.map((series) => {
-              const last = series.points[series.points.length - 1];
-              const first = series.points[0];
-              return (
-                <div
-                  key={series.key}
-                  className="flex flex-wrap items-center justify-between gap-4 px-3 py-3 transition-colors hover:bg-hover/40"
-                >
-                  <div className="flex min-w-[240px] flex-1 items-center gap-3">
-                    <PlatformLogo platformName={series.platformName} size={22} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-ink">{series.title}</div>
-                      <div className="mt-1 truncate text-xs text-ink-muted">
-                        {series.platformName} · {series.accountAlias} ·{" "}
-                        {contentKindText(series.contentKind)} · {series.metricName}
-                      </div>
-                      {series.metricDefinition && (
-                        <div className="mt-1 truncate text-xs text-ink-muted">
-                          {series.metricDefinition}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-xs text-ink-muted">
-                    {series.points.length} 个采样 · {first?.bucket ?? "—"} → {last?.bucket ?? "—"}
-                  </div>
-                  <div className="w-32 shrink-0 text-right text-sm font-medium tabular-nums text-ink">
-                    {last ? `${formatMetricNumber(last.value)} ${series.unit}` : "未知"}
-                  </div>
-                </div>
-              );
-            })}
-            {!displayedSeries.length && (
-              <div className="px-3 py-4 text-sm text-ink-muted">暂无采样序列。</div>
+            {dataset.series.length ? (
+              <OverviewTrendChart dataset={dataset} height={340} ariaLabel="各平台流量趋势折线图" />
+            ) : (
+              <div className="py-12 text-sm text-ink-muted">
+                当前筛选范围内没有可展示的流量指标序列。
+              </div>
             )}
-          </div>
-        </section>
+          </section>
+
+          {analytics?.warnings.length ? (
+            <div className="space-y-1.5 border-l-2 border-warn bg-warn-container/20 px-4 py-3">
+              {analytics.warnings.map((warning) => (
+                <div key={warning}>
+                  <StatusText tone="warn" variant="plain">
+                    {warning}
+                  </StatusText>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {/* Open Series Breakdown Ledger */}
+          <section className="space-y-3">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
+                原始指标序列
+              </h2>
+              <span className="text-xs font-medium tabular-nums text-ink-muted">
+                {displayedSeries.length}
+              </span>
+            </div>
+
+            {displayedSeries.length > 0 ? (
+              <div className="border-t border-line">
+                <div className="hidden grid-cols-[minmax(0,1fr)_220px_128px] items-center gap-4 border-b border-line/70 px-2 py-2.5 text-[11px] font-medium tracking-[0.04em] text-ink-muted md:grid">
+                  <span>作品与指标</span>
+                  <span>采样窗口</span>
+                  <span className="text-right">最新值</span>
+                </div>
+                <div className="divide-y divide-line">
+                  {displayedSeries.map((series) => {
+                    const last = series.points[series.points.length - 1];
+                    const first = series.points[0];
+                    return (
+                      <div
+                        key={series.key}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-2 py-4 transition-colors hover:bg-hover/35 md:grid-cols-[minmax(0,1fr)_220px_128px]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <PlatformLogo
+                            platformId={series.platformId}
+                            platformName={series.platformName}
+                            size={20}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-medium text-ink">
+                              {series.title}
+                            </div>
+                            <div className="mt-1 truncate text-xs text-ink-muted">
+                              {series.platformName} · {series.accountAlias} ·{" "}
+                              {contentKindText(series.contentKind)} · {series.metricName}
+                            </div>
+                            {series.metricDefinition && (
+                              <div className="mt-0.5 truncate text-xs text-ink-faint">
+                                {series.metricDefinition}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="hidden text-xs tabular-nums text-ink-muted md:block">
+                          {series.points.length} 个采样 · {first?.bucket ?? "—"} →{" "}
+                          {last?.bucket ?? "—"}
+                        </div>
+                        <div className="shrink-0 text-right text-sm font-semibold tabular-nums text-ink">
+                          {last ? `${formatMetricNumber(last.value)} ${series.unit}` : "未知"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="border-t border-line py-8 text-sm text-ink-muted">暂无采样序列。</div>
+            )}
+          </section>
+        </div>
       </div>
     </main>
   );
