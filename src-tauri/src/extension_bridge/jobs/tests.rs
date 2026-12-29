@@ -330,7 +330,7 @@ fn compose_order_click_receipt_and_replay() {
         std::fs::create_dir_all(dir.join("contents")).unwrap();
         let package =
             content::create_content_package(dir, content::ContentKind::ImageText, "test").unwrap();
-        let media = (1..=2)
+        let media: Vec<_> = (1..=2)
             .map(|i| {
                 content::import_content_asset(
                     dir,
@@ -350,19 +350,37 @@ fn compose_order_click_receipt_and_replay() {
                 title: "模拟图文".into(),
                 summary: "测试正文".into(),
                 tags: vec!["旅行".into()],
-                cover: None,
+                cover: Some(media[0].clone()),
                 media,
                 body: String::new(),
                 base_hash: Some(package.content_hash),
             },
         )
         .unwrap();
+        let (source_id, source_type) = if state == "success" {
+            let draft = content::create_platform_drafts(
+                dir,
+                &package.manifest.id,
+                &[content::DraftTarget {
+                    platform_id: "xiaohongshu".into(),
+                    platform_name: "小红书".into(),
+                    account_id: "a".into(),
+                    account_alias: "demo".into(),
+                    adapter_id: None,
+                }],
+            )
+            .unwrap()
+            .remove(0);
+            (draft.id, operations::PublishSourceType::PlatformDraft)
+        } else {
+            (package.manifest.id, operations::PublishSourceType::Content)
+        };
         let task = operations::create_publish_tasks(
             &mut f.db,
             dir,
             &operations::CreatePublishTasksInput {
-                source_id: package.manifest.id,
-                source_type: operations::PublishSourceType::Content,
+                source_id,
+                source_type,
                 scheduled_at: None,
                 targets: vec![operations::PublishTargetInput {
                     platform_id: "xiaohongshu".into(),
@@ -376,12 +394,23 @@ fn compose_order_click_receipt_and_replay() {
         .unwrap()
         .tasks
         .remove(0);
-        f.db.execute(
-            "UPDATE publish_tasks SET status='NEEDS_MANUAL_ACTION',confirmed_at='now'",
-            [],
+        let runtime = crate::plugins::PluginRuntime::new(
+            dir.join("plugins"),
+            dir.into(),
+            dir.join("test.db"),
+            std::env::current_exe().unwrap(),
         )
         .unwrap();
-
+        let preview = operations::prepare_publish_task(&mut f.db, &runtime, dir, &task.id).unwrap();
+        assert!(preview.validation.ok, "{:?}", preview.validation.issues);
+        operations::confirm_publish_task(
+            &mut f.db,
+            &runtime,
+            dir,
+            &task.id,
+            preview.confirmation_token.as_deref().unwrap(),
+        )
+        .unwrap();
         let args = json!({"taskId":task.id,"version":task.content_version});
         let req = compose(&f.db, &args).unwrap()["request"].clone();
         assert!(compose(&f.db, &args).is_err());

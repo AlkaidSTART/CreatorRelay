@@ -75,7 +75,8 @@ pub(crate) fn image_post(
     {
         return Err("请检查图文标题、正文和话题，重新生成任务".into());
     }
-    let media = task.media()?;
+    let mut media = task.media()?;
+    media.sort_by_key(|asset| asset.order);
     if media.is_empty()
         || media.iter().any(|a| {
             !matches!(

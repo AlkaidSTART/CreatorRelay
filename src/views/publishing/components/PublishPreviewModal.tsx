@@ -68,6 +68,17 @@ export function PublishPreviewModal({
             <pre className="mt-2 max-h-40 overflow-y-auto border border-line bg-canvas p-3 font-sans text-xs whitespace-pre-wrap text-ink-secondary">
               {preview.task.body || "该形态无 Markdown 正文，请核对下方媒体文件。"}
             </pre>
+            {preview.task.platformId === "xiaohongshu" &&
+              preview.task.contentKind === "imageText" && (
+                <div className="mt-2 space-y-1 text-xs text-ink-secondary">
+                  {preview.task.tags.length > 0 && (
+                    <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
+                  )}
+                  <p>
+                    扩展将按下方顺序上传图片并填写文案。请在小红书核对封面和话题后点击发布，五分钟内可自动回传。
+                  </p>
+                </div>
+              )}
           </div>
 
           <div className="mt-4">
