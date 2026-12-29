@@ -26,6 +26,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Upload Chinese SOP
+        uses: actions/upload-artifact@v4
+        with:
+          name: creatorrelay-sop
+          path: docs/CreatorRelay-SOP-zh-CN.pdf
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Generate release version
         id: version
         shell: bash
@@ -195,7 +203,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download bundles
+      - name: Download bundles and SOP
         uses: actions/download-artifact@v4
         with:
           path: release-assets
@@ -205,7 +213,7 @@ jobs:
         working-directory: release-assets
         run: |
           ls -lah
-          sha256sum *.dmg *.exe > SHA256SUMS.txt
+          sha256sum *.dmg *.exe CreatorRelay-SOP-zh-CN.pdf > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create or update release
@@ -219,6 +227,7 @@ jobs:
 
             - macOS（Universal：Apple Silicon + Intel）：下载 `.dmg`
             - Windows（64 位）：下载 `-setup.exe`
+            - 中文图文操作手册：`CreatorRelay-SOP-zh-CN.pdf`
             - 校验文件：`SHA256SUMS.txt`
 
             > 当前未配置代码签名时，macOS 可能提示无法验证开发者，Windows 可能显示 SmartScreen 警告。请确认安装包来自本仓库 Release 后再继续。
@@ -228,4 +237,5 @@ jobs:
           files: |
             release-assets/*.dmg
             release-assets/*.exe
+            release-assets/CreatorRelay-SOP-zh-CN.pdf
             release-assets/SHA256SUMS.txt
