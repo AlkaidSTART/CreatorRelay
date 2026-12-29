@@ -13,6 +13,7 @@ import { DeleteAccountModal } from "./components/DeleteAccountModal";
 import { usePlatformAccounts } from "./hooks/usePlatformAccounts";
 
 export function PlatformsPage() {
+  const navigate = useNavigate();
   const {
     catalog,
     setAddPlatformId,
@@ -27,6 +28,16 @@ export function PlatformsPage() {
     manualPromptModal,
     deleteAccountModal,
   } = usePlatformAccounts();
+  const readyCount = accountList.accounts.filter(
+    (account) =>
+      account.enabled !== false &&
+      (account.status === "ACTIVE" ||
+        (account.platformId === "xiaohongshu" && Boolean(account.uid))),
+  ).length;
+  const sopHint =
+    readyCount > 0
+      ? `当前已有 ${readyCount} 个可用账号（含已绑定的小红书插件协作账号）。确认账号无误后，进入内容工作室撰写主稿。`
+      : "第 1 步：点击右上角「接入平台账号」添加目标账号。小红书需在下方配对浏览器插件并绑定账号 ID。";
   return (
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
@@ -54,6 +65,17 @@ export function PlatformsPage() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-10">
         <div className="mx-auto max-w-[1320px] space-y-8">
+          <SopGuideBar
+            currentStep={1}
+            completedSteps={readyCount > 0 ? [1] : []}
+            hint={sopHint}
+            action={{
+              label: "前往内容工作室",
+              onClick: () => navigate("/studio"),
+              variant: readyCount > 0 ? "primary" : "secondary",
+            }}
+          />
+
           <CategoryFilters {...categoryFilters} />
 
           <AccountList {...accountList} />

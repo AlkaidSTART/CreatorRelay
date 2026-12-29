@@ -11,14 +11,19 @@ import { useContentStudio } from "./hooks/useContentStudio";
 
 export function ContentStudioPage() {
   const {
+    navigate,
     workspace,
     chooseWorkspace,
     editor,
+    drafts,
+    draftEditor,
+    draftSaveState,
     saveState,
     saveError,
     save,
     viewMode,
     openCreation,
+    openDraftsPanel,
     packageList,
     studioToolbar,
     studioInspector,
@@ -30,6 +35,26 @@ export function ContentStudioPage() {
       </div>
     );
   }
+
+  const studioSopHint = !editor
+    ? "第 2 步：先选择一种内容形态新建主稿。保存主稿后，再点击右上角「平台稿」派生多平台版本。"
+    : saveState !== "saved"
+      ? "主稿有未保存修改：先填写标题、正文与素材，等待右上角显示「已保存」再生成平台稿。"
+      : drafts.length === 0
+        ? "主稿已保存！下一步点击「打开平台稿」，勾选目标账号并生成独立平台稿。"
+        : draftEditor && draftSaveState === "saved"
+          ? "平台稿已就绪：点击右侧面板底部的「创建发布任务」，随后去发布中心预览并发布。"
+          : `已有 ${drafts.length} 份平台稿：在「平台稿」面板逐份打开核对、保存，再点「创建发布任务」。`;
+
+  const studioSopAction = !editor
+    ? undefined
+    : draftEditor && draftSaveState === "saved"
+      ? { label: "前往发布中心", onClick: () => navigate("/publishing"), variant: "primary" as const }
+      : {
+          label: "打开平台稿",
+          onClick: openDraftsPanel,
+          variant: saveState === "saved" ? ("primary" as const) : ("secondary" as const),
+        };
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-transparent">
@@ -53,6 +78,15 @@ export function ContentStudioPage() {
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface/65">
         {/* Toolbar */}
         <StudioToolbar {...studioToolbar} />
+
+        {/* SOP Step Guide */}
+        <SopGuideBar
+          currentStep={2}
+          completedSteps={drafts.length > 0 ? [1, 2] : [1]}
+          hint={studioSopHint}
+          action={studioSopAction}
+          className="mx-6 mt-3 shrink-0"
+        />
 
         {/* Document area or format picker */}
         <div className="min-h-0 flex-1 overflow-hidden">

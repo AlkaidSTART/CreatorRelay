@@ -178,7 +178,11 @@ const createOperationsStoreState: StateCreator<OperationsStore> = (set, get) => 
 
     initialize: async (force = false) => {
       if (get().initialized && !force) return;
-      set({ loading: true, error: "" });
+      set({
+        loading: true,
+        error: "",
+        ...(force ? { preview: null, selectedWork: null } : {}),
+      });
       try {
         if (isTauri()) {
           const [tasks, works, syncRuns] = await Promise.all([
