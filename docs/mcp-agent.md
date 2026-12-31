@@ -93,7 +93,7 @@ src-tauri/src/mcp/platform_mcp/
 
 详细设计、平台矩阵和新增平台步骤见 [平台 MCP 拆分与接口映射](./platform-mcp.md)。
 
-桌面端的创作者中心桥接在 CreatorRelay 管理的 MCP Host/Core 调用链中启动专用 Moltskin profile。它可以在隔离浏览器内打开已配置页面、读取可见文本，并在用户逐次确认后给平台发布页附加本地内容包素材、填写表单和点击唯一精确匹配的按钮；这不是平台远程 MCP/API。用户需在新开的专用 Moltskin 窗口手动登录；会话与日常 Chrome 分开。裸 stdio MCP Server 子进程不持有桌面 Core/browser bridge，直接调用浏览器工具会返回 `BROWSER_BRIDGE_UNAVAILABLE`；请通过 CreatorRelay 桌面 MCP Assistant/授权流程调用。页面动作成功只证明按钮被点击，仍须通过平台页面或作品同步复核结果。
+桌面端的创作者中心桥接在 CreatorRelay 管理的 MCP Host/Core 调用链中启动专用 Moltskin profile。它可以在隔离浏览器内打开已配置页面、读取可见文本，并在用户逐次确认后给平台发布页附加本地内容包素材、填写表单和点击唯一精确匹配的按钮；这不是平台远程 MCP/API。用户需在CreatorRelay 内置的 Moltskin 页面手动登录；会话与日常 Chrome 分开。裸 stdio MCP Server 子进程不持有桌面 Core/browser bridge，直接调用浏览器工具会返回 `BROWSER_BRIDGE_UNAVAILABLE`；请通过 CreatorRelay 桌面 MCP Assistant/授权流程调用。页面动作成功只证明按钮被点击，仍须通过平台页面或作品同步复核结果。
 
 ## 4. 权限与确认
 

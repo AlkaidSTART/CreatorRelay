@@ -96,7 +96,9 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 ### Moltskin 浏览器
 
-Apple Silicon Mac 首次运行前执行 `sh scripts/install-moltskin.sh`，安装固定版本的[独立内核](https://github.com/yushui2022/Moltskin-Browser/blob/main/docs/KERNEL_STANDALONE.md)。其他环境可将 `CREATORRELAY_MOLTSKIN_PATH` 设置为内核可执行文件的绝对路径。桌面端启动独立窗口，不使用日常浏览器配置或扩展。当前共用一份专用配置，切换账号后请重新核对身份。
+Apple Silicon Mac 首次运行前执行 `sh scripts/install-moltskin.sh`，安装固定版本的[独立内核](https://github.com/yushui2022/Moltskin-Browser/blob/main/docs/KERNEL_STANDALONE.md)。其他环境可将 `CREATORRELAY_MOLTSKIN_PATH` 设置为内核可执行文件的绝对路径。桌面端在应用内显示 Moltskin 实时网页，内核以无窗口模式运行。当前共用一份专用配置，切换账号后请重新核对身份。
+
+从「创作者中心」选择平台，点击「打开」并确认。可在内置标签页点击、滚动和输入，点击「收起并保留会话」回到工作区，再点「返回 Moltskin」继续。人工上传时，在只有一个可用文件输入框的页面点「选择上传文件」。
 
 在平台账号页添加小红书账号，点击「登录与绑定」。手动登录后让首页显示账号 ID，再次点击并确认。图文任务确认后，保持对应首页打开，选择「填入 Moltskin」。本人核对并提交后，回到发布中心手动回传结果。旧扩展的同步队列与自动回执不再运行。
 
@@ -108,7 +110,7 @@ Apple Silicon Mac 首次运行前执行 `sh scripts/install-moltskin.sh`，安�
 
 - **读取** · 通过授权范围控制模型可见的内容。使用远程模型时，纳入请求的内容会发送给模型服务商。
 - **写入** · 本地 MCP Host 按工具检查权限。写入默认需要预览和确认，外部动作每次都要单独确认。
-- **浏览器协助** · 在Moltskin 窗口手动登录后，可按次授权助手附加素材、填写表单或点击明确匹配的按钮。点击成功仅代表页面动作完成，仍需核对平台回执。
+- **浏览器协助** · 在应用内的 Moltskin 页面手动登录后，可按次授权助手附加素材、填写表单或点击明确匹配的按钮。点击成功仅代表页面动作完成，仍需核对平台回执。
 
 详见 [MCP 工具与授权](./docs/mcp-agent.md) · [平台工具映射](./docs/platform-mcp.md) · [账号与会话管理](./docs/platform-accounts.md)。
 
