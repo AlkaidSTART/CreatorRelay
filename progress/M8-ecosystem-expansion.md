@@ -10,6 +10,13 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-31 · Moltskin 无扩展浏览器迁移
+
+- 实现状态为 partial。移除旧浏览器扩展和配对服务，接入 [Moltskin](../src-tauri/src/browser_bridge/moltskin.rs) 账号识别、[图文填稿](../src-tauri/src/browser_bridge/compose.js) 和人工回传入口。平台 Adapter 体系保留。
+- [验证记录](verification/M8-verification-2026-12-31.md) 包含自动化回归、本地浏览器联调及未登录实页检查。登录态下的账号绑定、封面和发布结果尚未验证。
+- 当前使用单个专用窗口配置。旧扩展同步与自动回传已停用。M6 前置验收与真实编辑器验证仍阻塞验收。未验收，验收报告未创建。
+- 下一步在授权账号下核对身份与编辑器，确认本人提交后的结果归档。
+
 ### 2026-12-29 · 小红书图文辅助发布
 
 - 范围及实现状态为 partial。小红书图文辅助发布。见 `browser-extension/compose.js`、`worker.js` 和 `src-tauri/src/extension_bridge/jobs.rs`。 已接入按序传图、文案和话题填写、本人提交后的回执处理。
