@@ -106,13 +106,11 @@ fn send_ws_text(stream: &mut TcpStream, payload: &[u8]) -> Result<(), String> {
     } else if payload.len() <= u16::MAX as usize {
         frame.push(0x80 | 126);
         frame.extend_from_slice(&(payload.len() as u16).to_be_bytes());
+    } else if payload.len() <= 96 * 1024 * 1024 {
+        frame.push(0x80 | 127);
+        frame.extend_from_slice(&(payload.len() as u64).to_be_bytes());
     } else {
-        if payload.len() <= 96 * 1024 * 1024 {
-            frame.push(0x80 | 127);
-            frame.extend_from_slice(&(payload.len() as u64).to_be_bytes());
-        } else {
-            return Err("CDP 请求超过 WebSocket 帧限制".to_string());
-        }
+        return Err("CDP 请求超过 WebSocket 帧限制".to_string());
     }
     let mask = Uuid::new_v4().as_bytes()[..4].to_vec();
     frame.extend_from_slice(&mask);

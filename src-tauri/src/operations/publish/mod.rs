@@ -25,5 +25,3 @@ pub use recovery::{
 
 mod manual;
 pub use manual::complete_manual_publish_task;
-
-pub(crate) use manual::finish;

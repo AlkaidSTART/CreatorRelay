@@ -110,7 +110,9 @@ export function usePlatformAccounts() {
     if (!url) return;
     try {
       if (isTauri()) {
-        await openUrl(url);
+        if (manualPrompt?.loginUrl === url)
+          await invoke("open_platform", { platformId: manualPrompt.platformId });
+        else await openUrl(url);
       } else {
         window.open(url, "_blank", "noopener,noreferrer");
       }
@@ -182,6 +184,7 @@ export function usePlatformAccounts() {
         (item) => item.available && item.method === "manual",
       );
       setManualPrompt({
+        platformId: account.platformId,
         title: `${account.platformName} · 人工流程`,
         steps: manual?.manualSteps ??
           platform?.authMethods.flatMap((item) => item.manualSteps) ?? [

@@ -53,6 +53,7 @@ export type AuthState = {
 };
 
 export type ManualPrompt = {
+  platformId: string;
   title: string;
   steps: string[];
   loginUrl?: string | null;

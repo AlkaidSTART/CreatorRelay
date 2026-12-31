@@ -425,20 +425,6 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                         onClick={(event) => event.stopPropagation()}
                         className="m3-menu absolute top-full right-0 z-30 mt-1.5 w-44"
                       >
-                        {changed && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              isTauri()
-                                ? void openInIsolatedBrowser(link.platformId)
-                                : void openCenter(link.url);
-                            }}
-                            className="m3-menu-item"
-                          >
-                            在系统浏览器打开
-                          </button>
-                        )}
                         <button
                           type="button"
                           disabled={browserBusyId === link.platformId}
@@ -448,7 +434,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                           }}
                           className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
                         >
-                          在隔离浏览器打开
+                          在 Moltskin 打开
                         </button>
                         {canReadCurrent && (
                           <button

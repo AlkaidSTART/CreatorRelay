@@ -95,7 +95,7 @@ pub(crate) fn xhs_compose(
         (uid, post, images)
     };
     state.browser_bridge.with_current(XHS, |target, _| {
-        let identity = isolated(target, "return readVisibleIdentity()")?;
+        let identity = isolated(target, "if(location.pathname.startsWith('/publish/')) throw Error('请先核对已有草稿并返回小红书首页'); return readVisibleIdentity()")?;
         if identity["uid"] != uid {
             return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
         }

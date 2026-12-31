@@ -93,7 +93,7 @@ impl BrowserBridge {
 }
 
 #[test]
-#[ignore = "requires installed Chrome and a temporary isolated profile"]
+#[ignore = "requires installed Moltskin and a temporary isolated profile"]
 fn isolated_chrome_fixture() {
     use super::tabs::get_json;
     let tmp = tempfile::tempdir().unwrap();
