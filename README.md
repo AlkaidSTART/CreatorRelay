@@ -96,9 +96,9 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 ### Moltskin 浏览器
 
-Apple Silicon Mac 首次运行前执行 `sh scripts/install-moltskin.sh`，安装固定版本的[独立内核](https://github.com/yushui2022/Moltskin-Browser/blob/main/docs/KERNEL_STANDALONE.md)。其他环境可将 `CREATORRELAY_MOLTSKIN_PATH` 设置为内核可执行文件的绝对路径。桌面端在应用内显示 Moltskin 实时网页，内核以无窗口模式运行。当前共用一份专用配置，切换账号后请重新核对身份。
+Apple Silicon Mac 首次运行前执行 `sh scripts/install-moltskin.sh`，安装固定版本的[独立内核](https://github.com/yushui2022/Moltskin-Browser/blob/main/docs/KERNEL_STANDALONE.md)。其他环境可将 `CREATORRELAY_MOLTSKIN_PATH` 设置为内核可执行文件的绝对路径。桌面端在应用内显示 Moltskin 实时网页，内核以无窗口模式运行。每个账号使用独立的浏览器进程、用户数据目录和固定的 Moltskin 硬件种子。访客环境沿用旧的共享配置，不会自动迁移登录态到任何账号。
 
-从侧栏「平台接入 → 内置浏览器」进入 `#/browser`，选择平台。也可从「创作者中心」点「打开」自动进入该页。通过「打开平台」切换站点。切到其他路由时暂停画面更新，返回后继续使用已选标签页。人工上传时，在只有一个可用文件输入框的页面点「选择上传文件」。
+从侧栏「平台接入 → 内置浏览器」进入 `#/browser`，选择已有账号或填写别名后点击「添加账号并打开」。通过「打开账号」再添加同平台的另一个账号，分别登录后按标签别名切换。也可在「创作者中心」选择目标账号后打开。仅当前标签页通过 CDP 推送画面。切到其他路由时暂停画面更新，返回后继续使用已选标签页。人工上传时，在只有一个可用文件输入框的页面点「选择上传文件」。
 
 在平台账号页添加小红书账号，点击「登录与绑定」。手动登录后让首页显示账号 ID，再次点击并确认。图文任务确认后，保持对应首页打开，选择「填入 Moltskin」。本人核对并提交后，回到发布中心手动回传结果。旧扩展的同步队列与自动回执不再运行。
 

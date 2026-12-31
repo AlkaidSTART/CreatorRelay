@@ -350,6 +350,7 @@ export function BrowserWorkspace() {
             <button
               key={t.id}
               title={t.alias + " · " + t.title + " · " + t.origin}
+              aria-pressed={active?.id === t.id}
               className={`flex shrink-0 items-center gap-2 max-w-60 min-w-24 rounded-lg px-3 py-2 text-left text-xs ${active?.id === t.id ? "bg-secondary-container text-on-secondary-container" : "text-ink-secondary hover:bg-surface-soft"}`}
               onClick={() => {
                 useBrowser.setState({

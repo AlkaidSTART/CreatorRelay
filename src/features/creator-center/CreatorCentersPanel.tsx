@@ -1,3 +1,4 @@
+import { usePlatformStore } from "@/stores/platformStore";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 import { useEffect, useState } from "react";
@@ -41,6 +42,8 @@ interface CreatorCentersPanelProps {
 }
 
 export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelProps) {
+  const accounts = usePlatformStore((s) => s.accounts);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const links = useCreatorCenterStore((state) => state.links);
   const loading = useCreatorCenterStore((state) => state.loading);
   const error = useCreatorCenterStore((state) => state.error);
@@ -81,11 +84,11 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     return () => window.removeEventListener("click", close);
   }, [openMenuId]);
 
-  async function openPlatform(platformId: string) {
+  async function openPlatform(platformId: string, accountId?: string) {
     if (!isTauri()) return showToast("请在桌面版中使用 Moltskin 浏览器");
     setBrowserBusyId(platformId);
     try {
-      await invoke("open_platform", { platformId });
+      await invoke("open_platform", { platformId, accountId });
       setBrowserStatus(await invoke<BrowserBridgeStatus>("creator_browser_status"));
     } catch (e) {
       showToast(errorMessage(e));
@@ -333,6 +336,11 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
           <div className="divide-y divide-line border-t border-b border-line">
             {links.map((link) => {
               const value = drafts[link.platformId] ?? link.url;
+              const options = accounts.filter(
+                (a) => a.platformId === link.platformId && a.enabled !== false,
+              );
+              const accountId =
+                chosen[link.platformId] ?? (options.find((a) => a.isDefault) ?? options[0])?.id;
               const changed = value.trim() !== link.url;
               const canReadCurrent =
                 browserStatus?.currentPlatformId === link.platformId ||
@@ -360,6 +368,21 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                     </div>
                   </div>
 
+                  {options.length > 0 && (
+                    <select
+                      aria-label={link.platformName + "浏览器账号"}
+                      value={accountId}
+                      onChange={(e) => setChosen({ ...chosen, [link.platformId]: e.target.value })}
+                      className="max-w-40 rounded-md border border-line bg-surface px-2 py-1 text-sm"
+                    >
+                      {options.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.alias}
+                        </option>
+                      ))}
+                      <option value="">访客环境</option>
+                    </select>
+                  )}
                   <div className="min-w-[240px] flex-1">
                     <label className="sr-only" htmlFor={`creator-center-${link.platformId}`}>
                       {link.platformName}创作者中心网址
@@ -395,7 +418,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                         variant="secondary"
                         size="sm"
                         disabled={!!browserBusyId}
-                        onClick={() => void openPlatform(link.platformId)}
+                        onClick={() => void openPlatform(link.platformId, accountId || undefined)}
                       >
                         <ExternalLink size={13} />
                         {browserBusyId === link.platformId ? "正在打开…" : "打开"}

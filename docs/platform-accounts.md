@@ -52,7 +52,7 @@ ACTIVE/其他状态 ──检测异常──> ERROR
 ## 3. 凭据生命周期
 
 1. 用户为账号创建独立 `credential_ref`，例如 `account:<uuid>:session`。
-2. 用户通过系统浏览器完成平台登录，后端接收用户粘贴的会话 Cookie。
+2. 用户通过内置浏览器完成平台登录，后端接收用户粘贴的会话 Cookie。
 3. 后端先调用平台身份接口，只有返回真实 UID 与昵称时才接受该会话。
 4. 校验通过后，敏感值写入操作系统安全凭据存储：
    - macOS：Keychain；
@@ -67,7 +67,7 @@ ACTIVE/其他状态 ──检测异常──> ERROR
 
 - 每个账号创建独立 `profile-<uuid>` 容器，目录权限为 `0700`，元数据文件权限为 `0600`。
 - 元数据只包含账号 ID、平台 ID、创建时间和 `sensitiveDataStoredIn: os-keychain`。
-- 会话 Cookie 使用账号独立的 Keychain reference 保存，不写入 profile 容器。
+- 手动授权的会话凭据使用账号独立的 Keychain reference 保存。Moltskin 自行管理的 Cookie、站点存储与缓存保存在各自的 profile-<uuid>/creatorrelay-moltskin 目录下。此目录包含登录信息，请勿分享。禁用会关闭该环境，删除账号会随会话目录清理数据。
 - 浏览器回退流程优先使用系统浏览器，平台页面由用户自行完成登录；CreatorRelay 不读取系统浏览器主配置目录。
 - 同一平台两个账号分别拥有不同 `profile_id` 与 `credential_ref`。一个账号的登出、重登、禁用或删除不会改变另一个账号的凭据引用。
 
