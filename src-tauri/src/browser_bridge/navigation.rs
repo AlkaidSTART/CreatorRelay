@@ -33,6 +33,7 @@ impl BrowserBridge {
             .devtools_port
             .ok_or_else(|| "Chrome DevTools 端口不可用".to_string())?;
         let target = open_or_reuse_tab(port, platform_id, &allowed, &link.url)?;
+        self.present(&target.id)?;
         let target_id = target.id.clone();
         let mut page = wait_for_page_text(&target, platform_id, &link.platform_name)?;
         page.platform_id = platform_id.to_string();

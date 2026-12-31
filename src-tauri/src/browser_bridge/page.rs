@@ -50,6 +50,7 @@ impl BrowserBridge {
             .map_err(|e| e.to_string())?
             .staged_content_id = None;
         let target = open_or_reuse_tab(port, platform_id, &configured, publish_url)?;
+        self.present(&target.id)?;
         let page = wait_for_page_text(&target, platform_id, &link.platform_name)?;
         if page.page_status == "login_required" {
             return Err("平台需要登录，无法暂存发布内容".to_string());
@@ -159,6 +160,7 @@ impl BrowserPage<'_> {
         click_exact_button(&self.target, label)
     }
     pub(crate) fn capture(&self, staged: Option<&str>) -> Result<BrowserPageSnapshot, String> {
+        self.bridge.present(&self.target.id)?;
         let snapshot = wait_for_page_text(&self.target, &self.platform_id, &self.platform_name)?;
         let mut state = self.bridge.state.lock().map_err(|e| e.to_string())?;
         state.current_platform_id = Some(self.platform_id.clone());

@@ -1,7 +1,7 @@
 import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke } from "@tauri-apps/api/core";
 import { Button } from "@/components/Button";
 import { ExternalLink, RefreshCw, Search, X } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
@@ -436,7 +436,12 @@ export function ContentPage() {
                   variant="secondary"
                   size="md"
                   className="w-full"
-                  onClick={() => void openUrl(selectedWork.url!)}
+                  onClick={() =>
+                    void invoke("browser_link", {
+                      platformId: selectedWork.platformId,
+                      url: selectedWork.url,
+                    }).catch((e) => showToast(String(e)))
+                  }
                 >
                   <ExternalLink size={14} />
                   打开外部作品

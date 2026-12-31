@@ -99,7 +99,7 @@ export function AccountList({
                       </div>
                       {isXhsMissingOsCred ? (
                         <p className="mt-1 truncate text-xs text-ink-muted">
-                          请在 Moltskin 窗口登录并核对小红书账号
+                          请在 内置 Moltskin 页面登录并核对小红书账号
                         </p>
                       ) : (
                         account.lastError && (

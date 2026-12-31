@@ -1,6 +1,6 @@
 import { ask } from "@tauri-apps/plugin-dialog";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
+
 import { useEffect, useMemo, useState } from "react";
 import { PLATFORM_CATEGORIES } from "@/data/demoData";
 import { usePlatformStore, useUiStore } from "@/stores";
@@ -109,13 +109,12 @@ export function usePlatformAccounts() {
   async function handleOpenExternal(url?: string | null) {
     if (!url) return;
     try {
-      if (isTauri()) {
-        if (manualPrompt?.loginUrl === url)
-          await invoke("open_platform", { platformId: manualPrompt.platformId });
-        else await openUrl(url);
-      } else {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
+      if (!isTauri()) throw Error("请在桌面版中打开 Moltskin");
+      if (manualPrompt?.loginUrl === url)
+        await invoke("open_platform", { platformId: manualPrompt.platformId });
+      else if (authAccount)
+        await invoke("browser_link", { platformId: authAccount.platformId, url });
+      else throw Error("未找到对应平台账号");
       showToast("已请求打开，请手动核对");
     } catch (error) {
       showToast(`无法打开登录页：${errorMessage(error)}`);

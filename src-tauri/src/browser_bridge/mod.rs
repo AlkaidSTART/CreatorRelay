@@ -1,4 +1,5 @@
 pub(crate) mod moltskin;
+pub(crate) mod viewport;
 use self::process::{moltskin_executable, status_view, wait_for_devtools};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -52,6 +53,7 @@ struct CdpTarget {
 
 #[derive(Debug)]
 struct BrowserState {
+    presentation: Option<(String,String)>,
     child: Option<Child>,
     profile_directory: PathBuf,
     executable: Option<PathBuf>,
@@ -94,6 +96,7 @@ impl BrowserBridge {
         }
         Ok(Self {
             state: Arc::new(Mutex::new(BrowserState {
+                presentation: None,
                 child: None,
                 profile_directory,
                 executable,
@@ -175,7 +178,10 @@ impl BrowserBridge {
             .arg("--no-default-browser-check")
             .arg("--disable-extensions")
             .arg("--disable-sync")
-            .arg("--new-window")
+            .arg("--headless=new")
+            .arg("--window-size=1360,840")
+            .arg("--force-device-scale-factor=1")
+            .arg("--disable-backgrounding-occluded-windows")
             .arg("about:blank")
             .stdin(Stdio::null())
             .stdout(Stdio::null())

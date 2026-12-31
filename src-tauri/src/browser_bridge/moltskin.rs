@@ -100,6 +100,7 @@ pub(crate) fn xhs_compose(
         if identity["uid"] != uid {
             return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
         }
+        state.browser_bridge.present(&target.id)?;
         let mut c = Session::connect(&target.websocket_url)?;
         c.set_timeout(20)?;
         c.call(

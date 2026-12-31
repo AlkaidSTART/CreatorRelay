@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
+
 import { useEffect, useState } from "react";
 import { useCreatorCenterStore } from "@/stores/creatorCenterStore";
 import { useMcpStore, useUiStore } from "@/stores";
@@ -80,20 +80,6 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
   }, [openMenuId]);
-
-  async function openCenter(url: string) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
-        throw new Error("仅允许打开不含凭据的 HTTPS 链接");
-      }
-      if (isTauri()) await openUrl(parsed.toString());
-      else window.open(parsed.toString(), "_blank", "noopener,noreferrer");
-      showToast("已请求打开，请手动核对");
-    } catch (cause) {
-      showToast(`无法打开创作者中心：${errorMessage(cause)}`);
-    }
-  }
 
   async function openInIsolatedBrowser(platformId: string) {
     if (!isTauri()) {
@@ -251,8 +237,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
         </div>
         {boundaryDetailsOpen && (
           <p className="mt-2 text-xs text-ink-secondary">
-            Moltskin
-            独立配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
+            Moltskin 使用独立配置；首次使用需在应用内的浏览器手动登录，是否可读取决于当前登录态。
           </p>
         )}
       </div>
@@ -396,11 +381,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() =>
-                          isTauri()
-                            ? void openInIsolatedBrowser(link.platformId)
-                            : void openCenter(link.url)
-                        }
+                        onClick={() => void openInIsolatedBrowser(link.platformId)}
                       >
                         <ExternalLink size={13} />
                         打开

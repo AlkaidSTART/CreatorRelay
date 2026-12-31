@@ -94,6 +94,10 @@ pub(super) fn open_or_reuse_tab(
             ..target
         });
     }
+    new_tab(port, destination)
+}
+
+pub(super) fn new_tab(port: u16, destination: &str) -> Result<CdpTarget, String> {
     let url = format!(
         "http://127.0.0.1:{port}/json/new?{}",
         percent_encode(destination)
@@ -111,12 +115,6 @@ pub(super) fn open_or_reuse_tab(
     let mut target: CdpTarget =
         serde_json::from_slice(&bytes).map_err(|error| format!("无法解析新标签页信息：{error}"))?;
     ensure_local_debugger_target(&target, port)?;
-    cdp_command(&target.websocket_url, "Page.enable", serde_json::json!({}))?;
-    cdp_command(
-        &target.websocket_url,
-        "Page.navigate",
-        serde_json::json!({"url":destination}),
-    )?;
     target.url = destination.to_string();
     Ok(target)
 }

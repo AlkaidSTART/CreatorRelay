@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
-import { openPath, openUrl } from "@tauri-apps/plugin-opener";
+
 import { useNavigate } from "react-router";
 
 import { useOperationsStore, useUiStore } from "@/stores";
@@ -120,19 +120,13 @@ export function usePublishing() {
     const result = await exportManualPackage(task.id);
     if (!result) return;
     try {
-      await openPath(result.directory);
-    } catch (error) {
-      showToast(
-        `发布包已生成，但无法打开文件夹：${error instanceof Error ? error.message : String(error)}`,
-      );
-      return;
-    }
-    try {
       await invoke("open_platform", { platformId: task.platformId });
-      showToast("发布包和平台已打开。请手动上传素材、填写内容并由你本人提交；发布后点“回传结果”。");
+      showToast(
+        "发布包已生成。请在 Moltskin 选择上传文件、填写内容并由你本人提交；发布后点“回传结果”。",
+      );
     } catch (error) {
       showToast(
-        `发布包已打开，但无法打开平台：${error instanceof Error ? error.message : String(error)}`,
+        `发布包已生成，但无法打开平台：${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -143,7 +137,7 @@ export function usePublishing() {
       return;
     }
     try {
-      await openUrl(task.externalUrl);
+      await invoke("browser_link", { platformId: task.platformId, url: task.externalUrl });
     } catch (error) {
       showToast(`无法打开作品：${error instanceof Error ? error.message : String(error)}`);
     }
