@@ -94,13 +94,11 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 **能打开创作者中心、能读取作品、能通过 API 发布，是三项独立能力。** 当前登记表中所有平台的 `autoPublishAllowed` 均为 `false`。作品同步和指标读取也需要对应适配器与账号权限，详见[平台准入规则](./docs/ecosystem-expansion.md)。
 
-### 浏览器扩展协助（开发版）
+### Moltskin 浏览器
 
-仓库内置 [`CreatorRelay Bridge`](./browser-extension/README.md) 浏览器扩展（`0.2.0`），用于打通桌面端与日常 Chrome / Edge 浏览器：
+Apple Silicon Mac 首次运行前执行 `sh scripts/install-moltskin.sh`，安装固定版本的[独立内核](https://github.com/yushui2022/Moltskin-Browser/blob/main/docs/KERNEL_STANDALONE.md)。其他环境可将 `CREATORRELAY_MOLTSKIN_PATH` 设置为内核可执行文件的绝对路径。桌面端启动独立窗口，不使用日常浏览器配置或扩展。当前共用一份专用配置，切换账号后请重新核对身份。
 
-- **设备配对与测试页验证**：通过本机回环 WebSocket 配对，支持断线重连与队列补发、跨工作区暂停及一键撤销配对。
-- **小红书账号识别**：用户点击识别后读取创作者中心可见账号信息，需在桌面端确认后绑定。
-- **小红书图文辅助发布（模拟验证阶段）**：在预览确认并授权后协助按顺序上传图片、填写标题/正文/话题，**不自动点击发布**，仍需本人检查并提交。真实站点兼容性与发布回传尚待验证。
+在平台账号页添加小红书账号，点击「登录与绑定」。手动登录后让首页显示账号 ID，再次点击并确认。图文任务确认后，保持对应首页打开，选择「填入 Moltskin」。本人核对并提交后，回到发布中心手动回传结果。旧扩展的同步队列与自动回执不再运行。
 
 ### AI 助手能做什么
 
@@ -110,7 +108,7 @@ CreatorRelay 把主稿和素材保存在你的电脑上。每份平台稿都记�
 
 - **读取** · 通过授权范围控制模型可见的内容。使用远程模型时，纳入请求的内容会发送给模型服务商。
 - **写入** · 本地 MCP Host 按工具检查权限。写入默认需要预览和确认，外部动作每次都要单独确认。
-- **浏览器协助** · 在专用 Chrome 窗口手动登录后，可按次授权助手附加素材、填写表单或点击明确匹配的按钮。点击成功仅代表页面动作完成，仍需核对平台回执。
+- **浏览器协助** · 在Moltskin 窗口手动登录后，可按次授权助手附加素材、填写表单或点击明确匹配的按钮。点击成功仅代表页面动作完成，仍需核对平台回执。
 
 详见 [MCP 工具与授权](./docs/mcp-agent.md) · [平台工具映射](./docs/platform-mcp.md) · [账号与会话管理](./docs/platform-accounts.md)。
 
@@ -139,7 +137,7 @@ SQLite 保存索引、任务、对话和审计记录，系统凭据库管理密�
 | 主稿、素材与工作区 | [内容服务](./src-tauri/src/content/) · [工作区](./src-tauri/src/workspace/) |
 | 平台接入与权限判断 | [账号](./src-tauri/src/platforms/) · [适配器](./src-tauri/src/plugins/) · [平台准入](./src-tauri/src/ecosystem/) |
 | 发布任务、作品同步与指标 | [发布页](./src/views/publishing/) · [运营服务](./src-tauri/src/operations/) · [分析页面](./src/views/analytics/) |
-| 浏览器扩展与消息桥接 | [扩展源码](./browser-extension/) · [桥接服务](./src-tauri/src/extension_bridge/) |
+| Moltskin 浏览器 | [Rust CDP 控制](./src-tauri/src/browser_bridge/) |
 | 模型调用与工具执行 | [AI](./src-tauri/src/ai/) · [MCP Host](./src-tauri/src/mcp/) · [浏览器桥接](./src-tauri/src/browser_bridge/) |
 
 ---
@@ -181,8 +179,8 @@ pnpm format:check
 # 运行前端单元测试
 pnpm test
 
-# 运行浏览器扩展单元测试（使用本地模拟页面，不访问平台）
-pnpm test:extension
+# 运行 Moltskin 本地测试（使用本地模拟页面，不访问平台）
+cargo test --manifest-path src-tauri/Cargo.toml --lib moltskin_local_compose -- --ignored
 
 # 运行 Rust 后端测试
 cargo test --manifest-path src-tauri/Cargo.toml
@@ -214,8 +212,6 @@ pnpm tauri build
 - [发布、同步与运营数据实现说明（M6）](./docs/m6-publishing-operations.md)
 - [MCP Host、工具权限与 Assistant 运行说明（M7）](./docs/mcp-agent.md)
 - [平台 MCP 拆分与接口映射](./docs/platform-mcp.md)
-- [日常浏览器结果回传计划（测试页原型）](./docs/browser-extension-bridge.md)
-- [CreatorRelay Bridge 浏览器扩展说明](./browser-extension/README.md)
 - [生态扩展、平台准入与插件市场治理（M8）](./docs/ecosystem-expansion.md)
 
 ### 架构决策记录（ADR）与里程碑
@@ -263,7 +259,7 @@ CI/CD 发版工作流位于 [`.github/workflows/release.yml`](./.github/workflow
 1. Fork 本仓库并从 `main` 创建特性分支（如 `feat/your-feature` 或 `fix/your-bug`）。
 2. 完成代码与文档修改，确保本地检查全部通过：
    ```bash
-   pnpm typecheck && pnpm lint && pnpm test && pnpm test:extension
+   pnpm typecheck && pnpm lint && pnpm test
    cargo test --manifest-path src-tauri/Cargo.toml
    ```
 3. 涉及阶段里程碑变更时，请同步遵循 [`AGENTS.md`](./AGENTS.md) 与 [`progress/README.md`](./progress/README.md) 中的验收与文档记录规范。

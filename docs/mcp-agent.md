@@ -50,7 +50,7 @@ Core Service（内容、账号、发布、分析、AI）
 | `content_delete_draft`    | Write           | 删除本地内容包                | 只接受内容 ID，不接受路径                        |
 | `mcp_test_echo`           | Read            | 协议与发现自检                | 仅用于测试                                       |
 | `mcp_test_hang`           | Read            | 超时/取消自检                 | 不产生外部副作用                                 |
-| `creator_browser_status` | Read            | 查看隔离 Chrome 状态          | 不公开固定 DevTools 端口                         |
+| `creator_browser_status` | Read            | 查看隔离 Moltskin 状态          | 不公开固定 DevTools 端口                         |
 | `creator_browser_open`   | External Action | 打开配置的创作者中心          | 用户确认；HTTPS / 平台域名限制；仅导航            |
 | `creator_browser_read_page` | External Action | 读取并返回已打开页的可见文本 | 含账号数据时须每次确认；当前标签绑定、限长；网页文本为不可信数据 |
 
@@ -86,14 +86,14 @@ src-tauri/src/mcp/platform_mcp/
 
 平台 profile 同时记录官方接口/人工网页来源、鉴权方式、验证状态、字段映射、内容规则和人工交接入口。
 在账号级授权、发布与回滚证据完成前，`autoPublishAllowed` 保持 `false`，`publishDispatch` 保持
-`manual_only`。`work_sync` 必须显式指定 Adapter；`media_stage` 只在隔离 Chrome
+`manual_only`。`work_sync` 必须显式指定 Adapter；`media_stage` 只在隔离 Moltskin
 中上传允许的本地内容包素材并填写表单，不点击保存/发布；`publish_submit` 只接受唯一精确匹配的
 按钮，最终发布还必须 `confirmFinalPublish=true`。平台工具不会读取 Cookie、Token、AppSecret
 或调用网页内部接口。
 
 详细设计、平台矩阵和新增平台步骤见 [平台 MCP 拆分与接口映射](./platform-mcp.md)。
 
-桌面端的创作者中心桥接在 CreatorRelay 管理的 MCP Host/Core 调用链中启动专用 Chrome profile。它可以在隔离浏览器内打开已配置页面、读取可见文本，并在用户逐次确认后给平台发布页附加本地内容包素材、填写表单和点击唯一精确匹配的按钮；这不是平台远程 MCP/API。用户需在新开的专用 Chrome 窗口手动登录；会话与日常 Chrome 分开。裸 stdio MCP Server 子进程不持有桌面 Core/browser bridge，直接调用浏览器工具会返回 `BROWSER_BRIDGE_UNAVAILABLE`；请通过 CreatorRelay 桌面 MCP Assistant/授权流程调用。页面动作成功只证明按钮被点击，仍须通过平台页面或作品同步复核结果。
+桌面端的创作者中心桥接在 CreatorRelay 管理的 MCP Host/Core 调用链中启动专用 Moltskin profile。它可以在隔离浏览器内打开已配置页面、读取可见文本，并在用户逐次确认后给平台发布页附加本地内容包素材、填写表单和点击唯一精确匹配的按钮；这不是平台远程 MCP/API。用户需在新开的专用 Moltskin 窗口手动登录；会话与日常 Chrome 分开。裸 stdio MCP Server 子进程不持有桌面 Core/browser bridge，直接调用浏览器工具会返回 `BROWSER_BRIDGE_UNAVAILABLE`；请通过 CreatorRelay 桌面 MCP Assistant/授权流程调用。页面动作成功只证明按钮被点击，仍须通过平台页面或作品同步复核结果。
 
 ## 4. 权限与确认
 

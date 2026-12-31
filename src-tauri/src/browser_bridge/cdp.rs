@@ -12,7 +12,13 @@ pub(super) fn cdp_command(
     method: &str,
     params: Value,
 ) -> Result<Value, String> {
-    Session::connect(websocket_url)?.call(method, params)
+    let mut session = Session::connect(websocket_url)?;
+    if method == "Page.navigate" || method == "Page.enable" {
+        session.set_timeout(20)?;
+    }
+    session
+        .call(method, params)
+        .map_err(|e| format!("{method}: {e}"))
 }
 
 pub(super) struct Session {

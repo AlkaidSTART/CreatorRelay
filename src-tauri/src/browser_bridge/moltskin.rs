@@ -18,6 +18,7 @@ pub(crate) fn open_platform(state: State<'_, AppState>, platform_id: String) -> 
 // Never evaluate in the page's own JS world. Navigation invalidates this context.
 fn isolated(target: &CdpTarget, body: &str) -> Result<Value, String> {
     let mut c = Session::connect(&target.websocket_url)?;
+    c.set_timeout(20)?;
     let tree = c.call("Page.getFrameTree", json!({}))?;
     let frame = &tree["result"]["frameTree"]["frame"];
     let url =
@@ -100,6 +101,7 @@ pub(crate) fn xhs_compose(
             return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
         }
         let mut c = Session::connect(&target.websocket_url)?;
+        c.set_timeout(20)?;
         c.call(
             "Page.navigate",
             json!({"url":"https://creator.xiaohongshu.com/publish/publish"}),
