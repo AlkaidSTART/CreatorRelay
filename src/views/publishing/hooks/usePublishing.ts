@@ -110,7 +110,7 @@ export function usePublishing() {
 
   async function handleOpenPlatform(task: PublishTask) {
     try {
-      await invoke("open_platform", { platformId: task.platformId });
+      await invoke("open_platform", { accountId: task.accountId, platformId: task.platformId });
     } catch (error) {
       showToast(`无法打开平台：${error instanceof Error ? error.message : String(error)}`);
     }
@@ -120,7 +120,7 @@ export function usePublishing() {
     const result = await exportManualPackage(task.id);
     if (!result) return;
     try {
-      await invoke("open_platform", { platformId: task.platformId });
+      await invoke("open_platform", { accountId: task.accountId, platformId: task.platformId });
       showToast(
         "发布包已生成。请在 Moltskin 选择上传文件、填写内容并由你本人提交；发布后点“回传结果”。",
       );
@@ -137,7 +137,11 @@ export function usePublishing() {
       return;
     }
     try {
-      await invoke("browser_link", { platformId: task.platformId, url: task.externalUrl });
+      await invoke("browser_link", {
+        accountId: task.accountId,
+        platformId: task.platformId,
+        url: task.externalUrl,
+      });
     } catch (error) {
       showToast(`无法打开作品：${error instanceof Error ? error.message : String(error)}`);
     }

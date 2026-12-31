@@ -2,13 +2,21 @@ import { useLocation, useNavigate } from "react-router";
 import { create } from "zustand";
 import { useCreatorCenterStore } from "@/stores/creatorCenterStore";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { usePlatformStore } from "@/stores/platformStore";
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, Globe, LockKeyhole, Plus, Upload, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-type Tab = { id: string; title: string; origin: string };
-type Frame = { id: string; data: string; width: number; height: number };
-type View = { generation: string; preferred: string; tabs?: Tab[]; frame?: Frame };
+type Tab = {
+  id: string;
+  accountId: string;
+  alias: string;
+  platformId: string;
+  title: string;
+  origin: string;
+};
+
+type View = { generation: string; preferred: string; tabs?: Tab[]; current?: string };
 const tool =
   "flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-soft disabled:opacity-40 cursor-pointer";
 
@@ -60,7 +68,7 @@ export function BrowserRouteListener() {
         } else if (visible && !picker) {
           useBrowser.setState((state) => ({
             view: next,
-            selected: next.frame?.id || selected,
+            selected: next.current || selected,
             error: state.error.startsWith("连接中") ? "" : state.error,
           }));
         }
@@ -70,7 +78,7 @@ export function BrowserRouteListener() {
         if (!disposed)
           timeout = window.setTimeout(
             poll,
-            visible && useBrowser.getState().generation && !picker ? 75 : 350,
+            visible && useBrowser.getState().generation && !picker ? 400 : 300,
           );
       }
     }
@@ -85,16 +93,21 @@ export function BrowserRouteListener() {
 
 function PlatformPicker() {
   const { links, initialize, error } = useCreatorCenterStore();
+  const pickerError = useBrowser((s) => s.error);
+  const accounts = usePlatformStore((s) => s.accounts);
+  const createAccount = usePlatformStore((s) => s.createAccount);
+  const [platform, setPlatform] = useState("xiaohongshu");
+  const [alias, setAlias] = useState("");
   const [busy, setBusy] = useState("");
   useEffect(() => {
     void initialize();
   }, [initialize]);
-  async function open(platformId: string) {
+  async function open(platformId: string, accountId?: string) {
     if (!isTauri()) return setError("请在 CreatorRelay 桌面版中使用内置浏览器");
-    setBusy(platformId);
+    setBusy(accountId || platformId);
     setError("");
     try {
-      await invoke("open_platform", { platformId });
+      await invoke("open_platform", { platformId, accountId });
     } catch (e) {
       setError(String(e));
     } finally {
@@ -104,11 +117,76 @@ function PlatformPicker() {
   return (
     <div className="flex min-h-0 flex-1 overflow-auto px-8 py-10">
       <div className="m-auto w-full max-w-3xl">
-        <h1 className="text-2xl font-semibold tracking-tight">打开平台后台</h1>
-        <p className="mt-2 mb-7 text-sm text-ink-secondary">
-          选择平台在这里登录或操作。切换到其他页面时，浏览器会保留已打开的标签页。
+        <h1 className="text-2xl font-semibold tracking-tight">账号浏览器</h1>
+        <p className="mt-2 mb-5 text-sm text-ink-secondary">
+          每个账号独立保存登录状态。同一平台的多个账号可以同时打开。
         </p>
-        {error && <p className="mb-3 text-err">{error}</p>}
+        {(error || pickerError) && <p className="mb-3 text-err">{error || pickerError}</p>}
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!alias.trim() || busy) return;
+            if (!isTauri()) return setError("请使用桌面版添加账号");
+            setBusy("new");
+            try {
+              const account = await createAccount(platform, alias.trim());
+              setAlias("");
+              await open(platform, account.id);
+            } catch (cause) {
+              setError(String(cause));
+              setBusy("");
+            }
+          }}
+          className="mb-5 flex items-center gap-3"
+        >
+          <select
+            aria-label="账号平台"
+            value={platform}
+            onChange={(e) => setPlatform(e.target.value)}
+            className="rounded-lg border border-line bg-surface px-3 py-2"
+          >
+            {links.map((l) => (
+              <option key={l.platformId} value={l.platformId}>
+                {l.platformName}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label="账号别名"
+            placeholder="账号别名，例如品牌主号"
+            maxLength={40}
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2"
+          />
+          <button
+            disabled={!!busy || !alias.trim()}
+            className="rounded-lg bg-ink px-4 py-2 text-surface disabled:opacity-50"
+          >
+            添加账号并打开
+          </button>
+        </form>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {accounts
+            .filter((a) => a.enabled !== false)
+            .map((a) => (
+              <button
+                key={a.id}
+                disabled={!!busy}
+                onClick={() => void open(a.platformId, a.id)}
+                className="flex min-w-0 items-center gap-3 rounded-xl border border-line px-4 py-3 text-left hover:bg-surface-soft"
+              >
+                <PlatformLogo platformId={a.platformId} size={32} />
+                <span className="min-w-0">
+                  <strong className="block truncate">{a.alias}</strong>
+                  <small className="text-ink-muted">
+                    {busy === a.id ? "正在打开…" : a.platformName}
+                  </small>
+                </span>
+              </button>
+            ))}
+        </div>
+        <h2 className="mt-7 mb-3 text-sm font-medium text-ink-secondary">访客环境 · 不关联账号</h2>
         <div className="grid grid-cols-3 gap-3 xl:grid-cols-5">
           {links.map((link) => (
             <button
@@ -138,12 +216,73 @@ export function BrowserWorkspace() {
   const queue = useRef(Promise.resolve());
   const lastMove = useRef(0);
   const composing = useRef(false);
-  const active = view?.tabs?.find((t) => t.id === view.frame?.id);
-  const frame = view?.frame;
+  const active = view?.tabs?.find((t) => t.id === view.current);
+  const image = useRef<HTMLImageElement>(null);
+  const id = active?.id,
+    accountId = active?.accountId,
+    origin = active?.origin;
+  useEffect(() => {
+    if (!id || picker) return;
+    const element = image.current;
+    if (!element) return;
+    let disposed = false,
+      raf = 0,
+      timer = 0,
+      latest = "",
+      streamKey = "";
+    function detach() {
+      if (streamKey) void invoke("browser_detach", { key: streamKey }).catch(() => {});
+      streamKey = "";
+    }
+    function connect() {
+      const frames = new Channel<string>();
+      // Tauri Channel exposes only the onmessage setter.
+      // oxlint-disable-next-line unicorn/prefer-add-event-listener
+      frames.onmessage = (data) => {
+        if (disposed) return;
+        if (!data) {
+          detach();
+          timer = window.setTimeout(connect, 600);
+          return;
+        }
+        latest = data;
+        if (!raf)
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            if (!disposed && element) element.src = "data:image/jpeg;base64," + latest;
+          });
+      };
+      void invoke<string>("browser_stream", { id, origin, accountId, frames })
+        .then((token) => {
+          streamKey = token;
+          if (disposed) detach();
+        })
+        .catch((e) => {
+          if (!disposed) {
+            setError(String(e));
+            timer = window.setTimeout(connect, 900);
+          }
+        });
+    }
+    connect();
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      detach();
+    };
+  }, [id, origin, accountId, picker]);
   function send(input: Record<string, unknown>, tab = active) {
     if (!tab) return;
     queue.current = queue.current
-      .then(() => invoke<void>("browser_input", { id: tab.id, origin: tab.origin, input }))
+      .then(() =>
+        invoke<void>("browser_input", {
+          id: tab.id,
+          accountId: tab.accountId,
+          origin: tab.origin,
+          input,
+        }),
+      )
       .catch((e) => setError(String(e)));
   }
   function point(e: React.MouseEvent<HTMLImageElement>) {
@@ -156,12 +295,15 @@ export function BrowserWorkspace() {
       h = scale * e.currentTarget.naturalHeight;
     const x = e.clientX - r.left - (r.width - w) / 2,
       y = e.clientY - r.top - (r.height - h) / 2;
-    if (!frame || !w || !h || x < 0 || x > w || y < 0 || y > h) return;
-    return { x: (x * frame.width) / w, y: (y * frame.height) / h };
+    if (!active || !w || !h || x < 0 || x > w || y < 0 || y > h) return;
+    return {
+      x: (x * e.currentTarget.naturalWidth) / w,
+      y: (y * e.currentTarget.naturalHeight) / h,
+    };
   }
   function mouse(e: React.PointerEvent<HTMLImageElement>, phase: string) {
     if (phase === "mouseMoved") {
-      if (performance.now() - lastMove.current < 65) return;
+      if (performance.now() - lastMove.current < 28) return;
       lastMove.current = performance.now();
     } else if (e.button !== 0) return;
     const pos = point(e);
@@ -207,19 +349,22 @@ export function BrowserWorkspace() {
           {view?.tabs?.map((t) => (
             <button
               key={t.id}
-              title={t.origin}
-              className={`max-w-60 min-w-24 truncate rounded-lg px-3 py-2 text-left text-xs ${active?.id === t.id ? "bg-secondary-container text-on-secondary-container" : "text-ink-secondary hover:bg-surface-soft"}`}
+              title={t.alias + " · " + t.title + " · " + t.origin}
+              className={`flex shrink-0 items-center gap-2 max-w-60 min-w-24 rounded-lg px-3 py-2 text-left text-xs ${active?.id === t.id ? "bg-secondary-container text-on-secondary-container" : "text-ink-secondary hover:bg-surface-soft"}`}
               onClick={() => {
                 useBrowser.setState({
                   selected: t.id,
-                  view: { ...view, frame: undefined },
+                  view: { ...view, current: t.id },
                   picker: false,
                   error: "",
                 });
                 send({ kind: "activate" }, t);
               }}
             >
-              {t.title || t.origin}
+              {t.platformId && <PlatformLogo platformId={t.platformId} size={17} />}
+              <span className="truncate">
+                {t.alias} · {t.title || t.origin}
+              </span>
             </button>
           ))}
         </div>
@@ -236,7 +381,7 @@ export function BrowserWorkspace() {
             ) : (
               <>
                 <Plus size={16} />
-                打开平台
+                打开账号
               </>
             )}
           </button>
@@ -274,6 +419,7 @@ export function BrowserWorkspace() {
               </button>
             ))}
             <div className="mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-surface-soft px-3 py-1.5 text-xs">
+              {active && <strong className="truncate max-w-40">{active.alias}</strong>}
               {active && <LockKeyhole size={13} />}
               <span className="truncate">{active?.origin || "等待平台页面"}</span>
             </div>
@@ -283,9 +429,11 @@ export function BrowserWorkspace() {
               onClick={() => {
                 if (active) {
                   setError("");
-                  void invoke("browser_pick_files", { id: active.id, origin: active.origin }).catch(
-                    (e) => setError(String(e)),
-                  );
+                  void invoke("browser_pick_files", {
+                    id: active.id,
+                    accountId: active.accountId,
+                    origin: active.origin,
+                  }).catch((e) => setError(String(e)));
                 }
               }}
             >
@@ -298,13 +446,7 @@ export function BrowserWorkspace() {
               aria-label="关闭当前标签页"
               disabled={!active}
               onClick={() => {
-                if ((view?.tabs?.length ?? 0) <= 1) {
-                  void invoke("creator_browser_stop")
-                    .then(() =>
-                      useBrowser.setState({ generation: "", selected: "", view: null, error: "" }),
-                    )
-                    .catch((e) => setError(String(e)));
-                } else send({ kind: "close" });
+                send({ kind: "close" });
               }}
             >
               <X size={16} />
@@ -336,12 +478,13 @@ export function BrowserWorkspace() {
                 }
               }}
             />
-            {frame ? (
+            {active ? (
               <img
                 alt="Moltskin 当前网页"
                 draggable={false}
                 className="h-full w-full touch-none select-none object-contain"
-                src={"data:image/jpeg;base64," + frame.data}
+                key={active.id + active.origin}
+                ref={image}
                 onPointerDown={(e) => mouse(e, "mousePressed")}
                 onPointerUp={(e) => mouse(e, "mouseReleased")}
                 onPointerMove={(e) => mouse(e, "mouseMoved")}

@@ -77,6 +77,52 @@ impl Session {
             id: 0,
         })
     }
+    pub(super) fn socket(&self) -> Result<TcpStream, String> {
+        self.stream.try_clone().map_err(|e| e.to_string())
+    }
+    pub(super) fn cast(&mut self, mut deliver: impl FnMut(String) -> bool) -> Result<(), String> {
+        self.stream
+            .set_read_timeout(None)
+            .map_err(|e| e.to_string())?;
+        self.stream.set_nodelay(true).map_err(|e| e.to_string())?;
+        // Read the initial frame even if Chromium sends it before the command response.
+        self.id += 1;
+        let start = self.id;
+        let msg = serde_json::json!({"id":start,"method":"Page.startScreencast","params":{"format":"jpeg","quality":77,"everyNthFrame":1}});
+        send_ws_text(&mut self.stream, msg.to_string().as_bytes())?;
+        let mut last = None;
+        while let Some((op, data)) = read_ws_frame(&mut self.stream)? {
+            if op == 8 {
+                break;
+            }
+            if op != 1 {
+                continue;
+            }
+            let mut event: Value = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
+            if event["id"] == start && event.get("error").is_some() {
+                return Err("启动实时画面失败".into());
+            }
+            if event["method"] != "Page.screencastFrame" {
+                continue;
+            }
+            self.id += 1;
+            let ack = serde_json::json!({"id":self.id,"method":"Page.screencastFrameAck","params":{"sessionId":event["params"]["sessionId"]}});
+            send_ws_text(&mut self.stream, ack.to_string().as_bytes())?;
+            if let Value::String(jpeg) = event["params"]["data"].take() {
+                if let Some(t) = last {
+                    let elapsed = std::time::Instant::now().duration_since(t);
+                    if elapsed < std::time::Duration::from_millis(25) {
+                        std::thread::sleep(std::time::Duration::from_millis(25) - elapsed)
+                    }
+                }
+                last = Some(std::time::Instant::now());
+                if !deliver(jpeg) {
+                    break;
+                }
+            }
+        }
+        Ok(())
+    }
     pub(super) fn set_timeout(&self, seconds: u64) -> Result<(), String> {
         self.stream
             .set_read_timeout(Some(Duration::from_secs(seconds)))
@@ -89,7 +135,7 @@ impl Session {
         send_ws_text(&mut self.stream, request.as_bytes())?;
         loop {
             let Some((opcode, payload)) = read_ws_frame(&mut self.stream)? else {
-                continue;
+                return Err("浏览器连接已结束".into());
             };
             if opcode == 8 {
                 return Err("Chrome DevTools WebSocket 已关闭".to_string());

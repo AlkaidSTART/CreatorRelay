@@ -12,8 +12,11 @@ use url::Url;
 
 impl BrowserBridge {
     pub(super) fn present(&self, id: &str) -> Result<(), String> {
-        self.state.lock().map_err(|e| e.to_string())?.presentation =
-            Some((uuid::Uuid::new_v4().to_string(), id.to_owned()));
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        self.state.lock().map_err(|e| e.to_string())?.presentation = Some((
+            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            id.to_owned(),
+        ));
         Ok(())
     }
     fn display_tabs(&self) -> Result<Vec<CdpTarget>, String> {
@@ -43,6 +46,7 @@ pub(crate) fn browser_link(
     state: State<'_, AppState>,
     platform_id: String,
     url: String,
+    account_id: Option<String>,
 ) -> Result<(), String> {
     let official_source = crate::ecosystem::platform_admission(&platform_id)?
         .is_some_and(|a| a.official_sources.iter().any(|source| source.url == url));
@@ -65,7 +69,10 @@ pub(crate) fn browser_link(
     {
         return Err("只能在平台内打开对应站点的 HTTPS 链接".into());
     }
-    let b = &state.browser_bridge;
+    let b = {
+        let db = state.db.lock().map_err(|e| e.to_string())?;
+        state.browser_for(&db, &platform_id, account_id.as_deref())?
+    };
     let _guard = b.operations.lock().map_err(|e| e.to_string())?;
     b.start_internal()?;
     let port = b
@@ -85,6 +92,7 @@ fn call(c: &mut Session, method: &str, args: Value) -> Result<Value, String> {
     }
     Ok(response["result"].clone())
 }
+#[cfg(test)]
 fn frame(tab: &CdpTarget) -> Result<Value, String> {
     let mut c = Session::connect(&tab.websocket_url)?;
     let size = call(&mut c, "Page.getLayoutMetrics", json!({}))?;
@@ -105,35 +113,106 @@ pub(crate) fn browser_view(
     selected: Option<String>,
     visible: bool,
 ) -> Result<Value, String> {
-    let b = &state.browser_bridge;
-    let (generation, preferred) = {
-        let mut s = b.state.lock().map_err(|e| e.to_string())?;
-        if s.child
-            .as_mut()
-            .is_none_or(|p| !matches!(p.try_wait(), Ok(None)))
-            || s.devtools_port.is_none()
-        {
-            return Ok(Value::Null);
-        }
-        let Some(pair) = s.presentation.clone() else {
-            return Ok(Value::Null);
+    let mut generation = 0;
+    let mut preferred = String::new();
+    let mut tabs = Vec::new();
+    for env in state.browsers()? {
+        let presentation = {
+            let mut s = env.bridge.state.lock().map_err(|e| e.to_string())?;
+            if s.devtools_port.is_none()
+                || s.child
+                    .as_mut()
+                    .is_none_or(|p| !matches!(p.try_wait(), Ok(None)))
+            {
+                continue;
+            }
+            s.presentation.clone()
         };
-        pair
-    };
-    let mut out = json!({"generation":generation,"preferred":preferred});
-    if visible {
-        let tabs = b.display_tabs()?;
-        out["tabs"]=Value::Array(tabs.iter().map(|t|json!({"id":t.id,"title":t.title,"origin":Url::parse(&t.url).unwrap().origin().ascii_serialization()})).collect());
-        if let Some(tab) = tabs
-            .iter()
-            .find(|t| Some(&t.id) == selected.as_ref())
-            .or_else(|| tabs.iter().find(|t| t.id == preferred))
-            .or_else(|| tabs.first())
-        {
-            out["frame"] = frame(tab)?;
+        let Some((seq, id)) = presentation else {
+            continue;
+        };
+        if seq > generation {
+            generation = seq;
+            preferred = id;
+        }
+        if visible {
+            for tab in env.bridge.display_tabs().unwrap_or_default() {
+                tabs.push(json!({"id":tab.id,"accountId":env.id,"alias":env.label,"platformId":env.platform,
+                    "origin": Url::parse(&tab.url).map_err(|e|e.to_string())?.origin().ascii_serialization(),"title":tab.title}));
+            }
         }
     }
-    Ok(out)
+    if generation == 0 {
+        return Ok(Value::Null);
+    }
+    let current = tabs
+        .iter()
+        .find(|t| selected.as_deref() == t["id"].as_str())
+        .or_else(|| tabs.iter().find(|t| t["id"] == preferred))
+        .or_else(|| tabs.first());
+    Ok(
+        json!({"generation":generation.to_string(),"preferred":preferred,"current":current.map(|t|&t["id"]),"tabs":tabs}),
+    )
+}
+
+fn target(
+    state: &AppState,
+    account: Option<&str>,
+    id: &str,
+    origin: &str,
+) -> Result<CdpTarget, String> {
+    state
+        .running_browser(account)?
+        .display_tabs()?
+        .into_iter()
+        .find(|t| {
+            t.id == id
+                && Url::parse(&t.url).is_ok_and(|u| u.origin().ascii_serialization() == origin)
+        })
+        .ok_or("页面已切换，请重新操作".into())
+}
+
+// Only the visible tab streams pixels. Detaching shuts down a blocked reader even on static pages.
+#[derive(Default)]
+pub(crate) struct Streams(std::sync::Mutex<std::collections::HashMap<String, std::net::TcpStream>>);
+#[tauri::command(async)]
+pub(crate) fn browser_stream(
+    state: State<'_, AppState>,
+    account_id: Option<String>,
+    id: String,
+    origin: String,
+    frames: tauri::ipc::Channel<String>,
+) -> Result<String, String> {
+    let tab = target(&state, account_id.as_deref(), &id, &origin)?;
+    let mut session = Session::connect(&tab.websocket_url)?;
+    call(&mut session, "Page.bringToFront", json!({}))?;
+    let key = uuid::Uuid::new_v4().to_string();
+    state
+        .streams
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .insert(key.clone(), session.socket()?);
+    state.environments.activate(account_id.as_deref())?;
+    std::thread::spawn(move || {
+        let _ = session.cast(|data| frames.send(data).is_ok());
+        let _ = frames.send(String::new());
+    });
+    Ok(key)
+}
+
+#[tauri::command]
+pub(crate) fn browser_detach(state: State<'_, AppState>, key: String) -> Result<(), String> {
+    if let Some(socket) = state
+        .streams
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .remove(&key)
+    {
+        let _ = socket.shutdown(std::net::Shutdown::Both);
+    }
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -249,18 +328,24 @@ fn dispatch(tab: &CdpTarget, input: Input) -> Result<(), String> {
 pub(crate) fn browser_input(
     state: State<'_, AppState>,
     id: String,
+    account_id: Option<String>,
     origin: String,
     input: Input,
 ) -> Result<(), String> {
-    let b = &state.browser_bridge;
-    let tab = b
-        .display_tabs()?
-        .into_iter()
-        .find(|t| {
-            t.id == id
-                && Url::parse(&t.url).is_ok_and(|u| u.origin().ascii_serialization() == origin)
-        })
-        .ok_or("页面已切换，请重新操作")?;
+    let tab = target(&state, account_id.as_deref(), &id, &origin)?;
+    if matches!(input, Input::Close)
+        && state
+            .running_browser(account_id.as_deref())?
+            .display_tabs()?
+            .len()
+            == 1
+    {
+        state.running_browser(account_id.as_deref())?.stop()?;
+        if state.environments.selected().as_deref() == account_id.as_deref() {
+            state.environments.activate(None)?;
+        }
+        return Ok(());
+    }
     dispatch(&tab, input)
 }
 
@@ -271,18 +356,11 @@ pub(crate) fn browser_pick_files(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     id: String,
+    account_id: Option<String>,
     origin: String,
 ) -> Result<(), String> {
     use tauri_plugin_dialog::DialogExt;
-    let tab = state
-        .browser_bridge
-        .display_tabs()?
-        .into_iter()
-        .find(|t| {
-            t.id == id
-                && Url::parse(&t.url).is_ok_and(|u| u.origin().ascii_serialization() == origin)
-        })
-        .ok_or("页面已切换")?;
+    let tab = target(&state, account_id.as_deref(), &id, &origin)?;
     let mut c = Session::connect(&tab.websocket_url)?;
     let root = call(&mut c, "DOM.getDocument", json!({"depth":0}))?;
     let fields = call(
@@ -385,4 +463,133 @@ mod tests {
         assert_eq!(check["result"]["value"], json!(["内部测试", true]));
         b.stop().unwrap();
     }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires installed Moltskin; isolated loopback only"]
+fn concurrent_profiles_and_frame_rate() {
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+        thread,
+        time::{Duration, Instant},
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("test.sqlite3");
+    let mut db = rusqlite::Connection::open(&db_path).unwrap();
+    crate::database::migrate(&mut db).unwrap();
+    let root = dir.path().join("platform-sessions");
+    let pool = super::accounts::Environments::default();
+    let create = |db: &mut rusqlite::Connection, alias: &str| {
+        let account = crate::platforms::create_account(db, &root, "xiaohongshu", alias).unwrap();
+        let b = pool
+            .account(db, &root, &db_path, "xiaohongshu", &account.id)
+            .unwrap();
+        assert!(
+            pool.account(db, &root, &db_path, "douyin", &account.id)
+                .is_err()
+        );
+        b.start().unwrap();
+        (account, b)
+    };
+    let (first, a) = create(&mut db, "账号 A");
+    let (second, b) = create(&mut db, "账号 B");
+    assert_ne!(a.hardware_seed, b.hardware_seed);
+    let port = |bridge: &BrowserBridge| bridge.state.lock().unwrap().devtools_port.unwrap();
+    assert_ne!(port(&a), port(&b));
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    listener.set_nonblocking(true).unwrap();
+    let server = thread::spawn(move || {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(24) {
+            if let Ok((mut stream, _)) = listener.accept() {
+                thread::spawn(move || {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                    let _ = stream.read(&mut [0; 4096]);
+                    let _=stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n<!doctype html><body>test<script>function tick(){document.body.style.backgroundColor='hsl('+performance.now()%360+' 60% 50%)';requestAnimationFrame(tick)}tick()</script>");
+                });
+            } else {
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
+    });
+    let page = |bridge: &BrowserBridge| {
+        let target = super::tabs::new_tab(port(bridge), &url).unwrap();
+        let mut c = Session::connect(&target.websocket_url).unwrap();
+        for _ in 0..100 {
+            let res = call(
+                &mut c,
+                "Runtime.evaluate",
+                json!({"expression":"location.href"}),
+            )
+            .unwrap();
+            if res["result"]["value"] == url {
+                return target;
+            }
+            thread::sleep(Duration::from_millis(30));
+        }
+        panic!("local page failed")
+    };
+    let ta = page(&a);
+    let tb = page(&b);
+    let eval = |tab: &CdpTarget, expr: &str| {
+        let mut c = Session::connect(&tab.websocket_url).unwrap();
+        call(
+            &mut c,
+            "Runtime.evaluate",
+            json!({"expression":expr,"returnByValue":true}),
+        )
+        .unwrap()["result"]["value"]
+            .clone()
+    };
+    let read = "document.cookie+'|'+localStorage.getItem('account')";
+    eval(
+        &ta,
+        "document.cookie='session=A;max-age=3600';localStorage.account='A'",
+    );
+    assert_eq!(eval(&tb, read), "|null");
+    eval(
+        &tb,
+        "document.cookie='session=B;max-age=3600';localStorage.account='B'",
+    );
+    assert_eq!(eval(&ta, read), "session=A|A");
+    assert_eq!(eval(&tb, read), "session=B|B");
+    let begin = Instant::now();
+    let mut old = 0;
+    while begin.elapsed() < Duration::from_secs(2) {
+        assert!(frame(&tb).unwrap()["data"].is_string());
+        old += 1;
+        thread::sleep(Duration::from_millis(75));
+    }
+    let baseline = old as f64 / begin.elapsed().as_secs_f64();
+    let mut c = Session::connect(&tb.websocket_url).unwrap();
+    let guard = c.socket().unwrap();
+    thread::spawn(move || {
+        thread::sleep(Duration::from_secs(6));
+        let _ = guard.shutdown(std::net::Shutdown::Both);
+    });
+    let start = Instant::now();
+    let mut frames = 0;
+    c.cast(|jpeg| {
+        assert!(jpeg.starts_with("/9j/"));
+        frames += 1;
+        start.elapsed() < Duration::from_secs(3)
+    })
+    .unwrap();
+    let fps = frames as f64 / start.elapsed().as_secs_f64();
+    println!("1360x840 loopback animation, old {baseline:.1} fps, new {fps:.1} fps");
+    assert!(frames > 0);
+    pool.remove(&first.id).unwrap();
+    assert_eq!(eval(&tb, read), "session=B|B");
+    let again = pool
+        .account(&db, &root, &db_path, "xiaohongshu", &first.id)
+        .unwrap();
+    assert_eq!(a.hardware_seed, again.hardware_seed);
+    again.start().unwrap();
+    assert_eq!(eval(&page(&again), read), "session=A|A");
+    pool.remove(&first.id).unwrap();
+    pool.remove(&second.id).unwrap();
+    drop(server);
 }

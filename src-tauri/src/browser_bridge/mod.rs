@@ -174,7 +174,10 @@ impl BrowserBridge {
             .ok_or_else(|| "请安装 Moltskin 内核或设置 CREATORRELAY_MOLTSKIN_PATH".to_string())?;
         state.executable = Some(executable.clone());
         let child = Command::new(&executable)
-            .args(self.hardware_seed.map(|n|format!("--moltskin-hardware-seed={n}")))
+            .args(
+                self.hardware_seed
+                    .map(|n| format!("--moltskin-hardware-seed={n}")),
+            )
             .arg("--remote-debugging-port=0")
             .arg("--remote-debugging-address=127.0.0.1")
             .arg(format!("--user-data-dir={}", profile.display()))
@@ -224,14 +227,7 @@ impl BrowserBridge {
     pub fn stop(&self) -> Result<BrowserBridgeStatus, String> {
         let _operation = self.operations.lock().map_err(|error| error.to_string())?;
         let mut state = self.state.lock().map_err(|error| error.to_string())?;
-        if let Some(mut child) = state.child.take() {
-            child
-                .kill()
-                .map_err(|error| format!("关闭 MCP Moltskin 失败：{error}"))?;
-            child
-                .wait()
-                .map_err(|error| format!("回收 MCP Moltskin 失败：{error}"))?;
-        }
+        state.shutdown()?;
         state.current_platform_id = None;
         state.current_target_id = None;
         state.current_url = None;
@@ -242,15 +238,39 @@ impl BrowserBridge {
         Ok(status_view(&state))
     }
 }
-impl Drop for BrowserBridge {
-    fn drop(&mut self) {
-        if Arc::strong_count(&self.state) == 1
-            && let Ok(mut state) = self.state.lock()
-            && let Some(mut child) = state.child.take()
-        {
-            let _ = child.kill();
-            let _ = child.wait();
+impl BrowserState {
+    fn shutdown(&mut self) -> Result<(), String> {
+        let Some(child) = self.child.as_mut() else {
+            return Ok(());
+        };
+        if child.try_wait().map_err(|e| e.to_string())?.is_none() {
+            // Chromium needs a normal shutdown to flush its persistent cookie store.
+            if let Some(port) = self.devtools_port
+                && let Ok(version) =
+                    tabs::get_json(&format!("http://127.0.0.1:{port}/json/version"))
+                && let Some(ws) = version["webSocketDebuggerUrl"].as_str()
+                && ws.starts_with(&format!("ws://127.0.0.1:{port}/devtools/browser/"))
+                && let Ok(mut c) = cdp::Session::connect(ws)
+            {
+                let _ = c.set_timeout(2);
+                let _ = c.call("Browser.close", serde_json::json!({}));
+                let deadline = Instant::now() + Duration::from_secs(4);
+                while Instant::now() < deadline && matches!(child.try_wait(), Ok(None)) {
+                    std::thread::sleep(Duration::from_millis(30));
+                }
+            }
+            if matches!(child.try_wait(), Ok(None)) {
+                child.kill().map_err(|e| e.to_string())?;
+            }
+            child.wait().map_err(|e| e.to_string())?;
         }
+        self.child = None;
+        Ok(())
+    }
+}
+impl Drop for BrowserState {
+    fn drop(&mut self) {
+        let _ = self.shutdown();
     }
 }
 

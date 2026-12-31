@@ -27,6 +27,7 @@ import {
   FileText as LucideFileText,
   FolderOpen as LucideFolderOpen,
   Globe2 as LucideGlobe2,
+  PanelsTopLeft as LucidePanelsTopLeft,
   GripVertical as LucideGripVertical,
   History as LucideHistory,
   Image as LucideImage,
@@ -117,6 +118,7 @@ export const Eye = withStroke(LucideEye);
 export const FilePlus2 = withStroke(LucideFilePlus2);
 export const FileText = withStroke(LucideFileText);
 export const FolderOpen = withStroke(LucideFolderOpen);
+export const PanelsTopLeft = withStroke(LucidePanelsTopLeft);
 export const Globe2 = withStroke(LucideGlobe2);
 export const GripVertical = withStroke(LucideGripVertical);
 export const History = withStroke(LucideHistory);

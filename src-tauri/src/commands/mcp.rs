@@ -84,10 +84,24 @@ pub(crate) fn mcp_call_tool(
 ) -> Result<mcp::McpCallResult, String> {
     let mut conn = state.db.lock().map_err(|error| error.to_string())?;
     let workspace = active_workspace(&conn)?.ok_or_else(|| "请先选择工作区".to_string())?;
-    let selected=state.environments.selected();
-    let bridge=if let Some(id)=request.arguments.get("accountId").and_then(|v|v.as_str()).filter(|_|request.tool_name.starts_with("creator_browser_") || request.tool_name.contains("browser") || request.tool_name.contains("publish")) {
-        state.browser_for(&conn,request.arguments["platformId"].as_str().unwrap_or_default(),Some(id))?
-    }else{state.running_browser(selected.as_deref())?};
+    let selected = state.environments.selected();
+    let bridge = if let Some(id) = request
+        .arguments
+        .get("accountId")
+        .and_then(|v| v.as_str())
+        .filter(|_| {
+            request.tool_name.starts_with("creator_browser_")
+                || request.tool_name.contains("browser")
+                || request.tool_name.contains("publish")
+        }) {
+        state.browser_for(
+            &conn,
+            request.arguments["platformId"].as_str().unwrap_or_default(),
+            Some(id),
+        )?
+    } else {
+        state.running_browser(selected.as_deref())?
+    };
     mcp::call_tool_with_browser(
         &mut conn,
         &state.plugin_runtime,

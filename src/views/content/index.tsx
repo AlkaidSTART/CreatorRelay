@@ -439,6 +439,7 @@ export function ContentPage() {
                   onClick={() =>
                     void invoke("browser_link", {
                       platformId: selectedWork.platformId,
+                      accountId: selectedWork.accountId,
                       url: selectedWork.url,
                     }).catch((e) => showToast(String(e)))
                   }

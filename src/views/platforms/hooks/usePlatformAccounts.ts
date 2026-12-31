@@ -111,9 +111,16 @@ export function usePlatformAccounts() {
     try {
       if (!isTauri()) throw Error("请在桌面版中打开 Moltskin");
       if (manualPrompt?.loginUrl === url)
-        await invoke("open_platform", { platformId: manualPrompt.platformId });
+        await invoke("open_platform", {
+          accountId: manualPrompt.accountId,
+          platformId: manualPrompt.platformId,
+        });
       else if (authAccount)
-        await invoke("browser_link", { platformId: authAccount.platformId, url });
+        await invoke("browser_link", {
+          accountId: authAccount.id,
+          platformId: authAccount.platformId,
+          url,
+        });
       else throw Error("未找到对应平台账号");
       showToast("已请求打开，请手动核对");
     } catch (error) {
@@ -183,6 +190,7 @@ export function usePlatformAccounts() {
         (item) => item.available && item.method === "manual",
       );
       setManualPrompt({
+        accountId: account.id,
         platformId: account.platformId,
         title: `${account.platformName} · 人工流程`,
         steps: manual?.manualSteps ??

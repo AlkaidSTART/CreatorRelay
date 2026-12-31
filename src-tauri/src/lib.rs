@@ -127,6 +127,8 @@ pub fn run() {
             browser_bridge::moltskin::open_platform,
             browser_bridge::viewport::browser_view,
             browser_bridge::viewport::browser_input,
+            browser_bridge::viewport::browser_stream,
+            browser_bridge::viewport::browser_detach,
             browser_bridge::viewport::browser_link,
             browser_bridge::viewport::browser_pick_files,
             browser_bridge::moltskin::xhs_identity,
