@@ -84,23 +84,35 @@ pub(crate) fn mcp_call_tool(
 ) -> Result<mcp::McpCallResult, String> {
     let mut conn = state.db.lock().map_err(|error| error.to_string())?;
     let workspace = active_workspace(&conn)?.ok_or_else(|| "请先选择工作区".to_string())?;
-    let selected = state.environments.selected();
-    let bridge = if let Some(id) = request
-        .arguments
-        .get("accountId")
-        .and_then(|v| v.as_str())
-        .filter(|_| {
-            request.tool_name.starts_with("creator_browser_")
-                || request.tool_name.contains("browser")
-                || request.tool_name.contains("publish")
-        }) {
-        state.browser_for(
-            &conn,
-            request.arguments["platformId"].as_str().unwrap_or_default(),
-            Some(id),
-        )?
+    use mcp::platform_mcp::{PlatformToolKind, find_platform_tool};
+    // A browser command is scoped to the declared account or the user's active tab.
+    // Never use another platform's selected profile for a browser action.
+    let target_platform = if request.tool_name.starts_with("creator_browser_") {
+        Some(
+            request.arguments["platformId"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned(),
+        )
     } else {
-        state.running_browser(selected.as_deref())?
+        find_platform_tool(&request.tool_name).and_then(|(profile, spec)| match spec.kind {
+            PlatformToolKind::VisibleWorks
+            | PlatformToolKind::CreatorOverview
+            | PlatformToolKind::MediaStage
+            | PlatformToolKind::PublishSubmit => Some(profile.platform_id),
+            _ => None,
+        })
+    };
+    let bridge = if let Some(platform) = target_platform {
+        let selected = state.environments.selected();
+        let account = request
+            .arguments
+            .get("accountId")
+            .and_then(|v| v.as_str())
+            .or(selected.as_deref());
+        state.browser_for(&conn, &platform, account)?
+    } else {
+        state.browser_bridge.clone()
     };
     mcp::call_tool_with_browser(
         &mut conn,
