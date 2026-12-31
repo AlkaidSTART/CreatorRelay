@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2026-12-31 · 多账号并行浏览器
+
+- 范围为账号级浏览器进程、配置与生命周期。实现已接入 [环境管理](../src-tauri/src/browser_bridge/accounts.rs)、[画面与输入](../src-tauri/src/browser_bridge/viewport.rs) 和 [账号标签页](../src/features/creator-center/BrowserWorkspace.tsx)。
+- [验证记录](verification/M3-verification-2026-12-31.md) 覆盖本地隔离与重启、流式性能和桌面双标签，实平台登录验证 partial。
+- 原范围已验收，见 [M3-acceptance.md](M3-acceptance.md)。本次增量未单独验收。下一步在两个已授权账号下核对并行登录、账号选择和任务回传。
+
+
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
 - **总结日期：** 2026-11-25
