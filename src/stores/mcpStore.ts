@@ -58,7 +58,7 @@ const demoTools: McpToolDefinition[] = [
   {
     name: "creator_browser_status",
     title: "查看专用浏览器状态",
-    description: "查看 CreatorRelay 隔离 Chrome 状态",
+    description: "查看 CreatorRelay Moltskin 状态",
     schemaVersion: "1.0",
     permission: "read",
     inputSchema: { type: "object", properties: {} },

@@ -1,4 +1,5 @@
-import { isTauri } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo, useState } from "react";
 import { PLATFORM_CATEGORIES } from "@/data/demoData";
@@ -49,13 +50,36 @@ export function usePlatformAccounts() {
     void initialize();
   }, [initialize]);
 
-  function handleConnectExtension(account?: PlatformAccountItem) {
-    scrollToSection("extension-bridge");
-    showToast(
-      account
-        ? `${account.platformName}需通过下方「浏览器插件连接」配对并确认账号`
-        : "请在下方「浏览器插件连接」中连接 Chrome 或 Edge 扩展",
-    );
+  async function handleBrowserAccount(account: PlatformAccountItem) {
+    setBusyAccountId(account.id);
+    try {
+      const identity = await invoke<{ uid: string; nickname: string } | null>("xhs_identity", {
+        accountId: account.id,
+      });
+      if (!identity) {
+        showToast("请在 Moltskin 登录，保持首页账号 ID 可见，再点一次核对或绑定");
+        return;
+      }
+      if (
+        !(await ask(
+          "确认将小红书 " +
+            identity.nickname +
+            "（" +
+            identity.uid +
+            "）绑定到 " +
+            account.alias +
+            "？",
+        ))
+      )
+        return;
+      await invoke("xhs_identity", { accountId: account.id, expected: identity.uid });
+      await initialize();
+      showToast("已核对并绑定小红书账号");
+    } catch (error) {
+      showToast(String(error));
+    } finally {
+      setBusyAccountId("");
+    }
   }
 
   const visibleGroups = useMemo(
@@ -256,7 +280,7 @@ export function usePlatformAccounts() {
     catalog,
     setAddPlatformId,
     setAddAlias,
-    scrollToCreatorCenters: () => scrollToSection("extension-bridge"),
+    scrollToCreatorCenters: () => scrollToSection("creator-centers-section"),
     categoryFilters: { accounts, categoryFilter, setCategoryFilter },
     accountList: {
       catalog,
@@ -270,7 +294,7 @@ export function usePlatformAccounts() {
       openEdit,
       handleCheck,
       handleBeginAuth,
-      handleConnectExtension,
+      handleBrowserAccount,
       handlePreviewDelete,
     },
     platformCatalog: { setAddPlatformId, setAddAlias, visibleCatalog },

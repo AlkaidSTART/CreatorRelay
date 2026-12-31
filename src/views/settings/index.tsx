@@ -3,8 +3,13 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Button } from "@/components/Button";
 import { Check, FolderOpen, Moon, Palette, RefreshCw, Sun } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
-import { useOperationsStore, usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "@/stores";
-import { DISMISSED_EXTENSION_NOTICES_KEY } from "@/views/publishing/hooks/usePublishing";
+import {
+  useOperationsStore,
+  usePlatformStore,
+  useStudioStore,
+  useUiStore,
+  useWorkspaceStore,
+} from "@/stores";
 import { ACCENT_THEMES, BACKGROUND_THEMES, getAccentTheme, splitThemeId } from "@/utils/themes";
 
 type RuntimeDiagnosticsSummary = {
@@ -57,11 +62,6 @@ export function SettingsPage() {
   async function clearLocalCache() {
     setClearingCache(true);
     try {
-      try {
-        globalThis.localStorage?.removeItem(DISMISSED_EXTENSION_NOTICES_KEY);
-      } catch {
-        // Ignore storage access errors.
-      }
       if (!isTauri()) {
         try {
           globalThis.localStorage?.removeItem("creatorrelay.demo.documents");
@@ -347,7 +347,8 @@ export function SettingsPage() {
                   创作发布流程引导
                 </h2>
                 <p className="text-xs text-ink-muted">
-                  当前状态：{sopGuideSkipped ? "已永久跳过" : "显示中"}。可在任意流程页点击「跳过」永久隐藏，或在此恢复。
+                  当前状态：{sopGuideSkipped ? "已永久跳过" : "显示中"}
+                  。可在任意流程页点击「跳过」永久隐藏，或在此恢复。
                 </p>
               </div>
               {sopGuideSkipped ? (
@@ -380,7 +381,7 @@ export function SettingsPage() {
                 <h3 className="text-sm font-semibold text-ink">缓存与状态刷新</h3>
                 <p className="text-xs text-ink-muted">
                   {isTauri()
-                    ? "重新从当前工作区加载主稿、账号、任务和作品状态，并重置已忽略的扩展提醒（不删除磁盘文件）。"
+                    ? "重新从当前工作区加载主稿、账号、任务和作品状态（不删除磁盘文件）。"
                     : "清空浏览器 localStorage 中的演示主稿、平台稿与已忽略提醒缓存。"}
                 </p>
               </div>
@@ -391,7 +392,11 @@ export function SettingsPage() {
                 onClick={() => void clearLocalCache()}
               >
                 <RefreshCw size={13} className={clearingCache ? "animate-spin" : ""} />
-                {clearingCache ? "处理中..." : isTauri() ? "重新加载当前工作区" : "清空本地演示缓存"}
+                {clearingCache
+                  ? "处理中..."
+                  : isTauri()
+                    ? "重新加载当前工作区"
+                    : "清空本地演示缓存"}
               </Button>
             </div>
           </section>

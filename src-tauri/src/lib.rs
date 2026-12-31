@@ -5,7 +5,7 @@ pub mod creator_centers;
 pub mod database;
 mod diagnostics;
 pub mod ecosystem;
-mod extension_bridge;
+
 mod logging;
 pub mod mcp;
 pub mod operations;
@@ -29,7 +29,6 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .setup(app::initialize)
         .invoke_handler(tauri::generate_handler![
-            extension_bridge::extension_control,
             commands::content::list_content_packages,
             commands::content::create_content_package,
             commands::content::read_content_package,
@@ -125,6 +124,9 @@ pub fn run() {
             commands::creator_centers::list_creator_center_links,
             commands::creator_centers::save_creator_center_link,
             commands::browser_bridge::creator_browser_status,
+            browser_bridge::moltskin::open_platform,
+            browser_bridge::moltskin::xhs_identity,
+            browser_bridge::moltskin::xhs_compose,
             commands::browser_bridge::creator_browser_stop,
             commands::mcp::list_platform_mcp_servers,
             commands::mcp::mcp_list_tools,

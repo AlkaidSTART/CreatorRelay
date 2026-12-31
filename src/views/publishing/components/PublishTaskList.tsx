@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button } from "@/components/Button";
 import { MoreHorizontal } from "@/components/Icons";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
@@ -11,13 +10,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "@/utils/operations";
-import { STATUS_TONE, formatTime, isUncertain, xhsUploadGuide } from "../model";
+import { STATUS_TONE, formatTime, isUncertain } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["publishTaskList"];
 
 export function PublishTaskList({
-  extensionStatus,
   navigate,
   showToast,
   cancelTask,
@@ -25,7 +23,7 @@ export function PublishTaskList({
   resumeAccountTasks,
   setManualTask,
   setResolveTask,
-  setExtensionTask,
+
   setScheduleTask,
   setScheduleValue,
   setExternalId,
@@ -40,7 +38,6 @@ export function PublishTaskList({
   handleCompose,
   handleOpenResult,
 }: Props) {
-  const [checked, setChecked] = useState<string>();
   return (
     <section>
       {visibleTasks.length > 0 && (
@@ -57,28 +54,14 @@ export function PublishTaskList({
               const canCancel = !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
               const isManualPending =
                 task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
-              const isXhsExtensionEligible =
-                task.platformId === "xiaohongshu" &&
-                task.status === "NEEDS_MANUAL_ACTION" &&
-                !task.paused &&
-                task.executionMode === "manual";
-              const hasMenu =
-                task.status === "CREATED" || isManualPending || isXhsExtensionEligible || canCancel;
+
+              const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
               const hasXhsAutoCompose =
                 isManualPending &&
                 task.platformId === "xiaohongshu" &&
                 task.contentKind === "imageText" &&
                 !task.externalId;
-              const upload = hasXhsAutoCompose
-                ? extensionStatus?.uploads?.find((item) => item.task === task.id)
-                : undefined;
-              const waiting = upload?.state === "waiting";
-              const timeout = upload?.state === "timeout";
-              const guide = isManualPending && task.platformId === "xiaohongshu" && task.contentKind === "imageText"
-                ? xhsUploadGuide(task.nextAction, upload, !!extensionStatus?.online, !!task.externalId)
-                : undefined;
-              const blocked = guide?.lock;
-              const progress = guide?.detail;
+
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -113,16 +96,13 @@ export function PublishTaskList({
                         {task.externalId ? ` · ID ${task.externalId}` : ""}
                       </div>
                       {task.platformId === "xiaohongshu" &&
-                        (progress || (task.nextAction && /[一-龥]/.test(task.nextAction))) && (
-                          <p className={`mt-1 break-words text-xs leading-5 ${guide?.failed ? "text-err" : "text-ink-muted"}`}>{progress || task.nextAction}</p>
+                        task.nextAction &&
+                        /[一-龥]/.test(task.nextAction) && (
+                          <p className={`mt-1 break-words text-xs leading-5 ${"text-ink-muted"}`}>
+                            {task.nextAction}
+                          </p>
                         )}
-                      {timeout && (
-                        <label className="mt-2 flex items-center gap-2 text-xs">
-                          <input type="checkbox" checked={checked === upload.request}
-                            onChange={(e) => setChecked(e.target.checked ? upload.request : undefined)} />
-                          已核对，确认未提交且没有待发布的图文
-                        </label>
-                      )}
+
                       {hasIssue && (
                         <p className="mt-1 truncate text-xs text-err">{taskActionSummary(task)}</p>
                       )}
@@ -131,8 +111,8 @@ export function PublishTaskList({
 
                   {/* Fixed Status Column */}
                   <div className="shrink-0">
-                    <StatusText tone={guide?.failed ? "err" : tone} variant="plain">
-                      {guide?.label ?? meta.label}
+                    <StatusText tone={tone} variant="plain">
+                      {meta.label}
                     </StatusText>
                   </div>
 
@@ -176,24 +156,13 @@ export function PublishTaskList({
                       <Button
                         variant="primary"
                         size="sm"
-                        disabled={working || waiting || blocked || (timeout && checked !== upload.request)}
-                        onClick={() => void handleCompose(task, timeout ? upload.request : undefined)}
+                        disabled={working}
+                        onClick={() => void handleCompose(task)}
                       >
-                        {waiting ? "请勿重复上传" : blocked ? "请先核对结果" : timeout || guide?.failed ? "重新上传图文" : "上传图文到小红书"}
+                        填入 Moltskin
                       </Button>
                     )}
-                    {isManualPending &&
-                      task.platformId === "xiaohongshu" &&
-                      task.contentKind !== "imageText" &&
-                      !task.externalId && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setExtensionTask(task)}
-                        >
-                          扩展填稿
-                        </Button>
-                      )}
+
                     {task.status === "NEEDS_MANUAL_ACTION" &&
                       (task.paused ? (
                         <Button
@@ -273,11 +242,7 @@ export function PublishTaskList({
                               定时发布
                             </DropdownMenuItem>
                           )}
-                          {isXhsExtensionEligible && (
-                            <DropdownMenuItem onSelect={() => setExtensionTask(task)}>
-                              扩展填稿与核对
-                            </DropdownMenuItem>
-                          )}
+
                           {isManualPending && (
                             <>
                               <DropdownMenuItem onSelect={() => void handleOpenPlatform(task)}>
@@ -294,10 +259,9 @@ export function PublishTaskList({
                               </DropdownMenuItem>
                             </>
                           )}
-                          {canCancel &&
-                            (task.status === "CREATED" ||
-                              isManualPending ||
-                              isXhsExtensionEligible) && <DropdownMenuSeparator />}
+                          {canCancel && (task.status === "CREATED" || isManualPending) && (
+                            <DropdownMenuSeparator />
+                          )}
                           {canCancel && (
                             <DropdownMenuItem
                               onSelect={async () => {

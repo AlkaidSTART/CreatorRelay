@@ -47,17 +47,7 @@ pub use types::{
 };
 
 /// Reuse the publishing pipeline's workspace and snapshot checks for browser observations.
-pub(crate) fn check_manual_snapshot(
-    conn: &Connection,
-    workspace: &Path,
-    task_id: &str,
-) -> Result<(), String> {
-    let task = publish::task_record(conn, task_id)?;
-    publish::validate_source_unchanged(workspace, &task)?;
-    Ok(())
-}
-
-// The extension can only address a confirmed task's media by position.
+// The browser can only address a confirmed task's media by position.
 pub(crate) fn image_post(
     conn: &Connection,
     workspace: &Path,
@@ -112,5 +102,3 @@ pub(crate) fn image_post(
         json!({"title":task.title.trim(),"body":task.body.trim(),"tags":source.tags,"count":media.len()}),
     )
 }
-
-pub(crate) use publish::finish;

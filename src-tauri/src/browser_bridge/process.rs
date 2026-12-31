@@ -24,69 +24,14 @@ pub(super) fn status_view(state: &BrowserState) -> BrowserBridgeStatus {
     }
 }
 
-pub(super) fn chrome_executable() -> Result<PathBuf, String> {
-    if let Some(path) = std::env::var_os("CREATORRELAY_CHROME_PATH") {
-        let path = PathBuf::from(path);
-        return if path.is_file() {
-            Ok(path)
-        } else {
-            Err("CREATORRELAY_CHROME_PATH 不是有效文件".to_string())
-        };
-    }
+pub(super) fn moltskin_executable() -> Result<PathBuf, String> {
+    let mut path = std::env::var_os("CREATORRELAY_MOLTSKIN_PATH").map(PathBuf::from);
     #[cfg(target_os = "macos")]
-    {
-        let candidates = [
-            PathBuf::from("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
-            PathBuf::from(format!(
-                "{}/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                std::env::var("HOME").unwrap_or_default()
-            )),
-        ];
-        candidates
-            .into_iter()
-            .find(|path| path.is_file())
-            .ok_or_else(|| {
-                "找不到 Google Chrome；请安装 Chrome 或设置 CREATORRELAY_CHROME_PATH".to_string()
-            })
+    if path.is_none() {
+        path = std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Application Support/CreatorRelay/moltskin/Moltskin Browser.app/Contents/MacOS/Chromium"));
     }
-    #[cfg(target_os = "windows")]
-    {
-        let roots = [
-            std::env::var_os("PROGRAMFILES"),
-            std::env::var_os("PROGRAMFILES(X86)"),
-            std::env::var_os("LOCALAPPDATA"),
-        ];
-        roots
-            .into_iter()
-            .flatten()
-            .map(PathBuf::from)
-            .map(|root| root.join("Google/Chrome/Application/chrome.exe"))
-            .find(|path| path.is_file())
-            .ok_or_else(|| "找不到 Google Chrome；请设置 CREATORRELAY_CHROME_PATH".to_string())
-    }
-    #[cfg(target_os = "linux")]
-    {
-        for name in [
-            "google-chrome",
-            "google-chrome-stable",
-            "chromium",
-            "chromium-browser",
-        ] {
-            if let Ok(path) = which(name) {
-                return Ok(path);
-            }
-        }
-        Err("找不到 Chrome/Chromium；请设置 CREATORRELAY_CHROME_PATH".to_string())
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn which(name: &str) -> Result<PathBuf, String> {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&path)
-        .map(|dir| dir.join(name))
-        .find(|candidate| candidate.is_file())
-        .ok_or_else(|| format!("未找到 {name}"))
+    path.filter(|p| p.is_absolute() && p.is_file())
+        .ok_or_else(|| "请安装 Moltskin 内核或设置 CREATORRELAY_MOLTSKIN_PATH".into())
 }
 
 pub(super) fn wait_for_devtools(profile: &Path, deadline: Instant) -> Result<(u16, Value), String> {
@@ -104,11 +49,11 @@ pub(super) fn wait_for_devtools(profile: &Path, deadline: Instant) -> Result<(u1
                     let _ = error;
                     thread::sleep(Duration::from_millis(150));
                 }
-                Err(error) => return Err(format!("Chrome DevTools 端点未就绪：{error}")),
+                Err(error) => return Err(format!("Moltskin DevTools 端点未就绪：{error}")),
             }
         }
         if Instant::now() >= deadline {
-            return Err("Chrome 未在限时内创建随机 DevTools 端口".to_string());
+            return Err("Moltskin 未在限时内创建随机 DevTools 端口".to_string());
         }
         thread::sleep(Duration::from_millis(150));
     }

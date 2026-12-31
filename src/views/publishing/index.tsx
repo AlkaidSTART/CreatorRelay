@@ -2,18 +2,13 @@ import { Button } from "@/components/Button";
 import { Play, Plus } from "@/components/Icons";
 import { PageHeader } from "@/components/PageHeader";
 import { SopGuideBar } from "@/components/SopGuideBar";
-import { StatusText } from "@/components/StatusText";
-import {
-  extensionOperationLabel,
-  extensionOutcomeLabel,
-  extensionOutcomeTone,
-} from "@/features/creator-center/extensionBridgeClient";
+
 import { TaskFilters } from "./components/TaskFilters";
 import { PublishTaskList } from "./components/PublishTaskList";
 import { PublishPreviewModal } from "./components/PublishPreviewModal";
 import { ManualCompleteModal } from "./components/ManualCompleteModal";
 import { ResolveTaskModal } from "./components/ResolveTaskModal";
-import { ExtensionTaskModal } from "./components/ExtensionTaskModal";
+
 import { ScheduleModal } from "./components/ScheduleModal";
 import { usePublishing } from "./hooks/usePublishing";
 
@@ -27,10 +22,7 @@ export function PublishingPage() {
     publishPreviewModal,
     manualCompleteModal,
     resolveTaskModal,
-    extensionTaskModal,
-    extensionNotices,
-    dismissExtensionNotice,
-    dismissAllExtensionNotices,
+
     scheduleModal,
   } = usePublishing();
   const tasks = taskFilters.tasks;
@@ -49,8 +41,16 @@ export function PublishingPage() {
     createdCount > 0 || manualCount > 0
       ? undefined
       : successCount > 0
-        ? { label: "前往内容中心", onClick: () => navigate("/content"), variant: "primary" as const }
-        : { label: "前往内容工作室", onClick: () => navigate("/studio"), variant: "secondary" as const };
+        ? {
+            label: "前往内容中心",
+            onClick: () => navigate("/content"),
+            variant: "primary" as const,
+          }
+        : {
+            label: "前往内容工作室",
+            onClick: () => navigate("/studio"),
+            variant: "secondary" as const,
+          };
   return (
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader
@@ -92,65 +92,6 @@ export function PublishingPage() {
 
           <TaskFilters {...taskFilters} />
 
-          {extensionNotices.length > 0 && (
-            <div className="space-y-2 rounded-md border border-line bg-surface-soft/40 px-4 py-3 text-xs text-ink-secondary">
-              <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-1.5">
-                <span className="font-medium text-ink-muted">扩展近期回传提醒（历史超时记录可忽略）</span>
-                <button
-                  type="button"
-                  onClick={dismissAllExtensionNotices}
-                  className="cursor-pointer font-medium text-ink-muted transition-colors hover:text-ink"
-                >
-                  忽略全部
-                </button>
-              </div>
-              {extensionNotices.map(({ job, task }) => (
-                <div
-                  key={job.request}
-                  className="flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span className="flex flex-wrap items-center gap-2">
-                    <StatusText tone={extensionOutcomeTone(job.outcome)} variant="plain">
-                      {extensionOutcomeLabel(job.outcome)}
-                    </StatusText>
-                    <span>
-                      {extensionOperationLabel(job.operation)} · {job.request.slice(0, 8)}
-                      {task ? ` · ${task.title}` : ""}
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-3">
-                    {job.operation === "sync" ? (
-                      <button
-                        type="button"
-                        className="cursor-pointer font-medium text-accent hover:underline"
-                        onClick={() => navigate("/content")}
-                      >
-                        去内容中心处理
-                      </button>
-                    ) : (
-                      task && (
-                        <button
-                          type="button"
-                          className="cursor-pointer font-medium text-accent hover:underline"
-                          onClick={() => publishTaskList.setExtensionTask(task)}
-                        >
-                          打开扩展核对
-                        </button>
-                      )
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => dismissExtensionNotice(job.request)}
-                      className="cursor-pointer text-ink-muted transition-colors hover:text-ink"
-                    >
-                      忽略
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
           <PublishTaskList {...publishTaskList} />
         </div>
       </div>
@@ -160,8 +101,6 @@ export function PublishingPage() {
       <ManualCompleteModal {...manualCompleteModal} />
 
       <ResolveTaskModal {...resolveTaskModal} />
-
-      <ExtensionTaskModal {...extensionTaskModal} />
 
       <ScheduleModal {...scheduleModal} />
     </main>

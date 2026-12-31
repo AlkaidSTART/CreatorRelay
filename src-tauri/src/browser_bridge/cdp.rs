@@ -71,6 +71,11 @@ impl Session {
             id: 0,
         })
     }
+    pub(super) fn set_timeout(&self, seconds: u64) -> Result<(), String> {
+        self.stream
+            .set_read_timeout(Some(Duration::from_secs(seconds)))
+            .map_err(|e| e.to_string())
+    }
     pub(super) fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         self.id += 1;
         let id = self.id;
@@ -102,7 +107,12 @@ fn send_ws_text(stream: &mut TcpStream, payload: &[u8]) -> Result<(), String> {
         frame.push(0x80 | 126);
         frame.extend_from_slice(&(payload.len() as u16).to_be_bytes());
     } else {
-        return Err("CDP 请求超过 WebSocket 帧限制".to_string());
+        if payload.len() <= 96 * 1024 * 1024 {
+            frame.push(0x80 | 127);
+            frame.extend_from_slice(&(payload.len() as u64).to_be_bytes());
+        } else {
+            return Err("CDP 请求超过 WebSocket 帧限制".to_string());
+        }
     }
     let mask = Uuid::new_v4().as_bytes()[..4].to_vec();
     frame.extend_from_slice(&mask);

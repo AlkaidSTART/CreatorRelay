@@ -1,4 +1,5 @@
-use self::process::{chrome_executable, status_view, wait_for_devtools};
+pub(crate) mod moltskin;
+use self::process::{moltskin_executable, status_view, wait_for_devtools};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -8,7 +9,7 @@ use std::time::{Duration, Instant};
 
 const MAX_DEBUGGER_JSON: usize = 2 * 1024 * 1024;
 const MAX_PAGE_TEXT: usize = 60_000;
-const MCP_PROFILE: &str = "creatorrelay-mcp-browser";
+const MCP_PROFILE: &str = "creatorrelay-moltskin";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -81,7 +82,7 @@ impl BrowserBridge {
         data_directory: PathBuf,
         database_path: PathBuf,
     ) -> Result<Self, String> {
-        let executable = chrome_executable().ok();
+        let executable = moltskin_executable().ok();
         let profile_directory = data_directory.join(MCP_PROFILE);
         std::fs::create_dir_all(&profile_directory)
             .map_err(|error| format!("无法创建 MCP 浏览器专用配置：{error}"))?;
@@ -122,7 +123,7 @@ impl BrowserBridge {
             state.current_url = None;
             state.current_page_status = None;
             state.staged_content_id = None;
-            state.last_error = Some(format!("Chrome 进程已退出：{status}"));
+            state.last_error = Some(format!("Moltskin 进程已退出：{status}"));
         }
         Ok(BrowserBridgeStatus {
             state: if state.child.is_some() {
@@ -163,11 +164,8 @@ impl BrowserBridge {
         let executable = state
             .executable
             .clone()
-            .or_else(|| chrome_executable().ok())
-            .ok_or_else(|| {
-                "找不到 Google Chrome/Chromium；请安装 Chrome 或设置 CREATORRELAY_CHROME_PATH"
-                    .to_string()
-            })?;
+            .or_else(|| moltskin_executable().ok())
+            .ok_or_else(|| "请安装 Moltskin 内核或设置 CREATORRELAY_MOLTSKIN_PATH".to_string())?;
         state.executable = Some(executable.clone());
         let child = Command::new(&executable)
             .arg("--remote-debugging-port=0")
@@ -183,7 +181,7 @@ impl BrowserBridge {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|error| format!("无法启动专用 Chrome：{error}"))?;
+            .map_err(|error| format!("无法启动专用 Moltskin：{error}"))?;
         state.child = Some(child);
         state.last_error = None;
         drop(state);
@@ -219,10 +217,10 @@ impl BrowserBridge {
         if let Some(mut child) = state.child.take() {
             child
                 .kill()
-                .map_err(|error| format!("关闭 MCP Chrome 失败：{error}"))?;
+                .map_err(|error| format!("关闭 MCP Moltskin 失败：{error}"))?;
             child
                 .wait()
-                .map_err(|error| format!("回收 MCP Chrome 失败：{error}"))?;
+                .map_err(|error| format!("回收 MCP Moltskin 失败：{error}"))?;
         }
         state.current_platform_id = None;
         state.current_target_id = None;

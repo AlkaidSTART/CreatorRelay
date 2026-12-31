@@ -80,3 +80,55 @@ fn live_isolated_chrome_can_load_a_creator_center() {
     );
     bridge.stop().unwrap();
 }
+
+#[test]
+#[ignore = "requires installed Moltskin kernel; uses only about:blank"]
+fn moltskin_local_compose() {
+    use super::{cdp::Session, tabs::get_json};
+    use serde_json::json;
+    let root = tempfile::tempdir().unwrap();
+    let bridge = BrowserBridge::new(root.path().to_owned()).unwrap();
+    bridge.start().unwrap();
+    let port = bridge.state.lock().unwrap().devtools_port.unwrap();
+    let targets = get_json(&format!("http://127.0.0.1:{port}/json/list")).unwrap();
+    let tab = targets
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["url"] == "about:blank")
+        .unwrap();
+    let mut c = Session::connect(tab["webSocketDebuggerUrl"].as_str().unwrap()).unwrap();
+    let tree = c.call("Page.getFrameTree", json!({})).unwrap();
+    let frame = &tree["result"]["frameTree"]["frame"]["id"];
+    let ctx = c
+        .call("Page.createIsolatedWorld", json!({"frameId":frame}))
+        .unwrap();
+    let compose = include_str!("compose.js").replace("location.pathname", "'/publish/publish'");
+    let script = format!(
+        r#"(async()=>{{
+        {}
+        document.body.innerHTML='小红书账号：123456<input type=file multiple accept="image/png"><button>发布</button>';
+        let clicked=false;
+        document.querySelector('button').onclick=()=>clicked=true;
+        const input=document.querySelector("input");
+        input.onchange=()=>document.body.insertAdjacentHTML('beforeend','<input placeholder="标题"><textarea placeholder="正文"></textarea>');
+        const fill=({});
+        const job={{uid:'123456',expires:Date.now()/1000+30,post:{{count:2,title:'标题测试',body:'正文测试',tags:['标签']}}}};
+        const images=['{}','Yg=='].map((data,index)=>({{index,mime:'image/png',data}}));
+        await fill(job,images);
+        let blocked=false;
+        try {{ await fill({{...job,uid:'654321'}},images) }} catch(e) {{ blocked=e.message.includes("账号已切换") }}
+        return [input.files[0].size,await input.files[1].text(),document.querySelector('textarea').value,clicked,blocked];
+    }})()"#,
+        include_str!("identity.js"),
+        compose,
+        "YWFh".repeat(20000)
+    );
+    let res=c.call("Runtime.evaluate",json!({"contextId":ctx["result"]["executionContextId"],"expression":script,"returnByValue":true,"awaitPromise":true})).unwrap();
+    bridge.stop().unwrap();
+    assert_eq!(
+        res["result"]["result"]["value"],
+        json!([60000, "b", "正文测试 #标签", false, true]),
+        "{res}"
+    );
+}

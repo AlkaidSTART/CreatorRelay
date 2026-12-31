@@ -8,9 +8,7 @@ use crate::browser_bridge::BrowserBridge;
 pub(super) fn handles(name: &str) -> bool {
     matches!(
         name,
-        "creator_extension_status"
-            | "creator_extension_request"
-            | "creator_browser_status"
+        "creator_browser_status"
             | "creator_browser_open"
             | "creator_browser_read_page"
             | "creator_browser_wait"
@@ -21,31 +19,6 @@ pub(super) fn handles(name: &str) -> bool {
 pub(super) fn definitions() -> Vec<McpToolDefinition> {
     let platform = json!({"type":"string","minLength":1,"maxLength":64});
     vec![
-        tool(
-            "creator_extension_status",
-            "查看日常浏览器回传",
-            "只读本地状态，返回当前小红书账号的 target、accountId、续传页码、人工任务版本和近期回执。",
-            ToolPermission::Read,
-            object_schema(json!({}), vec![]),
-        ),
-        tool(
-            "creator_extension_request",
-            "请求小红书页面辅助操作",
-            "先用 creator_extension_status 获取目标。fill 需 taskId 和 version，会在用户确认后把该任务标题和正文填入当前小红书发布编辑页，不上传素材也不提交；sync 需 page；draft 需 taskId 和 version；reconcile 还需用户确认的 noteId。每次须在扩展确认。",
-            ToolPermission::ExternalAction,
-            object_schema(
-                json!({
-                "accountId":{"type":"string","minLength":1,"maxLength":128},
-                "target":{"type":"string","minLength":64,"maxLength":64},
-                "operation":{"type":"string","enum":["sync","fill","draft","reconcile"]},
-                "taskId":{"type":"string","minLength":1,"maxLength":128},
-                "version":{"type":"string","minLength":1,"maxLength":256},
-                "noteId":{"type":"string","minLength":24,"maxLength":24},
-                "page":{"type":"integer","minimum":1,"maximum":10000}
-                }),
-                vec!["accountId", "target", "operation"],
-            ),
-        ),
         tool(
             "creator_browser_screenshot",
             "截取当前平台视口",
@@ -76,14 +49,14 @@ pub(super) fn definitions() -> Vec<McpToolDefinition> {
         tool(
             "creator_browser_status",
             "查看专用浏览器状态",
-            "查看 CreatorRelay 专用 Chrome 是否运行及当前页面信息。不会连接用户日常浏览器配置。",
+            "查看 CreatorRelay 专用 Moltskin 是否运行及当前页面信息。不会连接用户日常浏览器配置。",
             ToolPermission::Read,
             object_schema(json!({}), vec![]),
         ),
         tool(
             "creator_browser_open",
             "在专用浏览器打开创作者中心",
-            "仅在隔离的 CreatorRelay Chrome 配置中打开 SQLite 已配置的创作者中心 HTTPS 链接。页面会显示给用户；此工具不会提交表单或发布内容。",
+            "仅在隔离的 CreatorRelay Moltskin 配置中打开 SQLite 已配置的创作者中心 HTTPS 链接。页面会显示给用户；此工具不会提交表单或发布内容。",
             ToolPermission::ExternalAction,
             object_schema(
                 json!({ "platformId": { "type": "string", "minLength": 1, "maxLength": 64 } }),
@@ -113,23 +86,7 @@ pub(super) fn execute(
         message: "浏览器桥接仅能从桌面应用内使用".to_string(),
         field_errors: Vec::new(),
     })?;
-    if matches!(
-        tool_name,
-        "creator_extension_status" | "creator_extension_request"
-    ) {
-        let result = if tool_name == "creator_extension_status" {
-            crate::extension_bridge::jobs::status(conn)
-        } else {
-            crate::extension_bridge::jobs::request(conn, arguments, true)
-        };
-        return result
-            .map(crate::mcp::outcome::success_result)
-            .map_err(|e| McpCallError {
-                code: "EXTENSION_UNAVAILABLE".into(),
-                message: e.to_string(),
-                field_errors: vec![],
-            });
-    }
+
     let id = arguments["platformId"].as_str().unwrap_or_default();
     let action = match tool_name {
         "creator_browser_screenshot" => Some(bridge.screenshot(id)),
@@ -211,10 +168,6 @@ pub(super) fn preview(
     arguments: &Value,
 ) -> Result<Value, Vec<McpFieldError>> {
     match tool_name {
-        "creator_extension_request" => {
-            crate::extension_bridge::jobs::request(conn, arguments, false)
-                .map_err(|e| vec![field_error("target", &e.to_string())])
-        }
         "creator_browser_read_page" => {
             let platform_id = arguments
                 .get("platformId")
@@ -259,7 +212,6 @@ pub(super) fn preview(
 }
 pub(super) fn effects(name: &str) -> Option<Vec<String>> {
     match name {
-        "creator_extension_request"=>return Some(vec!["替换此工作区未完成的浏览器请求。请在五分钟内到扩展复核当前账号和当前页。".into(),"fill 会将选定任务的标题与正文填入小红书发布编辑页；不会上传素材或提交。最终提交必须由用户本人完成。sync 与核对只读取当前可见页面。".into()]),
         "creator_browser_screenshot" => {
             return Some(vec![
                 "当前视口截图将返回 MCP 调用方，可能包含账号、隐私信息或登录二维码，请先检查页面"
@@ -295,14 +247,11 @@ fn browser_and_platform_tools_have_disjoint_routes() {
         .filter(|t| handles(&t.name))
         .map(|t| t.name)
         .collect();
-    assert_eq!(names.len(), 8);
+    assert_eq!(names.len(), 6);
     for t in definitions() {
         assert!(names.contains(&t.name));
         assert!(platform_mcp::find_platform_tool(&t.name).is_none());
-        if !matches!(
-            t.name.as_str(),
-            "creator_browser_status" | "creator_extension_status"
-        ) {
+        if !matches!(t.name.as_str(), "creator_browser_status") {
             assert!(matches!(t.permission, ToolPermission::ExternalAction));
             assert!(effects(&t.name).is_some());
         }

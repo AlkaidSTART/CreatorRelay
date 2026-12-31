@@ -1,4 +1,3 @@
-import { ExtensionBridge } from "./ExtensionBridge";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
@@ -98,7 +97,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
 
   async function openInIsolatedBrowser(platformId: string) {
     if (!isTauri()) {
-      showToast("请在桌面版中使用 MCP 专用浏览器");
+      showToast("请在桌面版中使用 Moltskin 浏览器");
       return;
     }
     setBrowserBusyId(platformId);
@@ -236,27 +235,6 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
       id="creator-centers-section"
       className={embedded ? "scroll-mt-4 space-y-9" : "mx-auto max-w-[1320px] space-y-9"}
     >
-      {isTauri() ? (
-        <ExtensionBridge />
-      ) : (
-        <section id="extension-bridge" className="scroll-mt-4 space-y-2 border-b border-line pb-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
-                浏览器插件连接
-              </h2>
-              <p className="mt-1 max-w-xl text-xs leading-5 text-ink-secondary">
-                将 Chrome 或 Edge 扩展连接到 CreatorRelay；小红书暂无法通过 OS
-                获取登录状态，需通过浏览器插件配对并确认账号。
-              </p>
-            </div>
-            <StatusText tone="muted" variant="plain">
-              桌面版可用
-            </StatusText>
-          </div>
-        </section>
-      )}
-
       {/* Single-line warning with details toggle */}
       <div className="border-l-2 border-warn bg-warn-container/20 px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -273,7 +251,8 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
         </div>
         {boundaryDetailsOpen && (
           <p className="mt-2 text-xs text-ink-secondary">
-            独立 Chrome 配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
+            Moltskin
+            独立配置与日常浏览器隔离；首次使用需在新窗口手动登录，是否可读取决于当前登录态。
           </p>
         )}
       </div>
@@ -283,7 +262,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
-              MCP 专用浏览器
+              Moltskin 浏览器
             </h2>
             <StatusText tone={browserStatus?.state === "running" ? "ok" : "muted"} variant="plain">
               {browserStatus?.state === "running" ? "运行中" : "按需启动"}
@@ -417,7 +396,11 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => void openCenter(link.url)}
+                        onClick={() =>
+                          isTauri()
+                            ? void openInIsolatedBrowser(link.platformId)
+                            : void openCenter(link.url)
+                        }
                       >
                         <ExternalLink size={13} />
                         打开
@@ -447,7 +430,9 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                             type="button"
                             onClick={() => {
                               setOpenMenuId(null);
-                              void openCenter(link.url);
+                              isTauri()
+                                ? void openInIsolatedBrowser(link.platformId)
+                                : void openCenter(link.url);
                             }}
                             className="m3-menu-item"
                           >

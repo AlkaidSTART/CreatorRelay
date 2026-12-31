@@ -75,7 +75,8 @@ export function PublishPreviewModal({
                     <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
                   )}
                   <p>
-                    扩展将按下方顺序上传图片并填写文案。请在小红书核对封面和话题后点击发布，五分钟内可自动回传。
+                    Moltskin
+                    将按下方顺序上传图片并填写文案。请在小红书核对封面和话题后点击发布，发布后请手动回传结果。
                   </p>
                 </div>
               )}

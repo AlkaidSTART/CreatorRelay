@@ -31,7 +31,7 @@ export function AccountList({
   openEdit,
   handleCheck,
   handleBeginAuth,
-  handleConnectExtension,
+  handleBrowserAccount,
   handlePreviewDelete,
 }: Props) {
   return accounts.length === 0 ? (
@@ -99,7 +99,7 @@ export function AccountList({
                       </div>
                       {isXhsMissingOsCred ? (
                         <p className="mt-1 truncate text-xs text-ink-muted">
-                          无 OS 会话凭据 · 小红书通过下方浏览器插件人工流程协作
+                          请在 Moltskin 窗口登录并核对小红书账号
                         </p>
                       ) : (
                         account.lastError && (
@@ -130,7 +130,7 @@ export function AccountList({
                   {/* Status */}
                   <div className="w-24 shrink-0">
                     <StatusText tone={isXhsMissingOsCred ? "muted" : status.tone} variant="plain">
-                      {isXhsMissingOsCred ? "插件协作" : status.label}
+                      {isXhsMissingOsCred ? "浏览器协作" : status.label}
                     </StatusText>
                   </div>
 
@@ -142,9 +142,9 @@ export function AccountList({
                           variant={account.uid ? "secondary" : "primary"}
                           size="sm"
                           disabled={busy}
-                          onClick={() => handleConnectExtension(account)}
+                          onClick={() => handleBrowserAccount(account)}
                         >
-                          {account.uid ? "管理插件" : "连接插件"}
+                          {account.uid ? "核对账号" : "登录与绑定"}
                         </Button>
                       ) : (
                         <Button

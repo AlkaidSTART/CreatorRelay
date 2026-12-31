@@ -2,32 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router";
-import { useExtensionBridge } from "@/features/creator-center/extensionBridgeClient";
+
 import { useOperationsStore, useUiStore } from "@/stores";
 import type { PublishTask, ResolveUncertainInput } from "@/types/operations";
-import { platformHomeUrl } from "@/utils/operations";
+
 import { type TaskFilter, matchesTaskFilter } from "../model";
-
-export const DISMISSED_EXTENSION_NOTICES_KEY = "creatorrelay.publishing.dismissedExtensionNotices";
-
-function readDismissedExtensionNotices(): string[] {
-  try {
-    const parsed = JSON.parse(
-      globalThis.localStorage?.getItem(DISMISSED_EXTENSION_NOTICES_KEY) ?? "[]",
-    ) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeDismissedExtensionNotices(ids: string[]) {
-  try {
-    globalThis.localStorage?.setItem(DISMISSED_EXTENSION_NOTICES_KEY, JSON.stringify(ids.slice(-100)));
-  } catch {
-    // Ignore storage access errors.
-  }
-}
 
 export function usePublishing() {
   const navigate = useNavigate();
@@ -58,11 +37,11 @@ export function usePublishing() {
   const resolveUncertainTask = useOperationsStore((state) => state.resolveUncertainTask);
   const resumeAccountTasks = useOperationsStore((state) => state.resumeAccountTasks);
   const clearPreview = useOperationsStore((state) => state.clearPreview);
-  const { status: extensionStatus, refresh: refreshExtension } = useExtensionBridge(3000);
+
   const [filter, setFilter] = useState<TaskFilter>("ALL");
   const [manualTask, setManualTask] = useState<PublishTask | null>(null);
   const [resolveTask, setResolveTask] = useState<PublishTask | null>(null);
-  const [extensionTask, setExtensionTask] = useState<PublishTask | null>(null);
+
   const [scheduleTask, setScheduleTask] = useState<PublishTask | null>(null);
   const [scheduleValue, setScheduleValue] = useState("");
   const [externalId, setExternalId] = useState("");
@@ -70,7 +49,6 @@ export function usePublishing() {
   const [working, setWorking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [dismissedNoticeIds, setDismissedNoticeIds] = useState<string[]>(readDismissedExtensionNotices);
 
   useEffect(() => {
     void initialize();
@@ -81,41 +59,6 @@ export function usePublishing() {
     () => tasks.filter((task) => matchesTaskFilter(task, filter)),
     [filter, tasks],
   );
-
-  const extensionNotices = useMemo(() => {
-    const recent = extensionStatus?.operations?.recent ?? [];
-    const dismissed = new Set(dismissedNoticeIds);
-    return recent
-      .filter(
-        (job) =>
-          (job.outcome === "unknown" || job.outcome === "waiting" || job.outcome === "rejected") &&
-          !dismissed.has(job.request),
-      )
-      .slice(0, 3)
-      .map((job) => ({
-        job,
-        task: job.taskId ? tasks.find((task) => task.id === job.taskId) : undefined,
-      }));
-  }, [dismissedNoticeIds, extensionStatus, tasks]);
-
-  function dismissExtensionNotice(requestId: string) {
-    setDismissedNoticeIds((current) => {
-      if (current.includes(requestId)) return current;
-      const next = [...current, requestId];
-      writeDismissedExtensionNotices(next);
-      return next;
-    });
-  }
-
-  function dismissAllExtensionNotices() {
-    const ids = extensionNotices.map(({ job }) => job.request);
-    if (!ids.length) return;
-    setDismissedNoticeIds((current) => {
-      const next = Array.from(new Set([...current, ...ids]));
-      writeDismissedExtensionNotices(next);
-      return next;
-    });
-  }
 
   async function handlePreview(task: PublishTask) {
     setWorking(true);
@@ -129,15 +72,19 @@ export function usePublishing() {
     }
   }
 
-  async function handleCompose(task: PublishTask, retryAfterCheck?: string) {
+  async function handleCompose(task: PublishTask) {
     try {
-      await invoke("extension_control", {
-        action: "compose:" + JSON.stringify({ taskId: task.id, version: task.contentVersion, retryAfterCheck }),
+      setWorking(true);
+      await invoke("xhs_compose", {
+        taskId: task.id,
+        version: task.contentVersion,
       });
-      showToast("已创建请求，等待扩展接收。请保持桌面端开启。");
+      showToast("已填入 Moltskin，请核对后本人发布并回传结果。");
       await loadTasks();
     } catch (error) {
       showToast(String(error));
+    } finally {
+      setWorking(false);
     }
   }
 
@@ -163,7 +110,7 @@ export function usePublishing() {
 
   async function handleOpenPlatform(task: PublishTask) {
     try {
-      await openUrl(platformHomeUrl(task.platformId));
+      await invoke("open_platform", { platformId: task.platformId });
     } catch (error) {
       showToast(`无法打开平台：${error instanceof Error ? error.message : String(error)}`);
     }
@@ -181,7 +128,7 @@ export function usePublishing() {
       return;
     }
     try {
-      await openUrl(platformHomeUrl(task.platformId));
+      await invoke("open_platform", { platformId: task.platformId });
       showToast("发布包和平台已打开。请手动上传素材、填写内容并由你本人提交；发布后点“回传结果”。");
     } catch (error) {
       showToast(
@@ -234,7 +181,6 @@ export function usePublishing() {
     runDueTasks,
     taskFilters: { tasks, filter, setFilter },
     publishTaskList: {
-      extensionStatus,
       navigate,
       showToast,
       cancelTask,
@@ -242,7 +188,7 @@ export function usePublishing() {
       resumeAccountTasks,
       setManualTask,
       setResolveTask,
-      setExtensionTask,
+
       setScheduleTask,
       setScheduleValue,
       setExternalId,
@@ -283,19 +229,7 @@ export function usePublishing() {
       setExternalUrl,
       handleResolve,
     },
-    extensionTaskModal: {
-      task: extensionTask,
-      status: extensionStatus,
-      onClose: () => setExtensionTask(null),
-      onRefresh: () => void refreshExtension(),
-      onOpenPlatforms: () => {
-        setExtensionTask(null);
-        navigate("/platforms");
-      },
-    },
-    extensionNotices,
-    dismissExtensionNotice,
-    dismissAllExtensionNotices,
+
     scheduleModal: {
       showToast,
       updateTaskSchedule,
