@@ -11,7 +11,7 @@ import {
 } from "./navigation";
 
 describe("PRD route navigation definitions", () => {
-  it("defines all 13 independent routes across 5 sidebar groups with unique paths", () => {
+  it("defines all 14 independent routes across 5 sidebar groups with unique paths", () => {
     const ids = PRD_ROUTES.map((route) => route.id);
     const paths = PRD_ROUTES.map((route) => route.path);
 
@@ -23,6 +23,7 @@ describe("PRD route navigation definitions", () => {
       "analytics",
       "dashboard",
       "assistant",
+      "browser",
       "creator-centers",
       "adapters",
       "ecosystem",
@@ -30,7 +31,7 @@ describe("PRD route navigation definitions", () => {
       "settings",
       "settings-ai",
     ]);
-    expect(new Set(paths).size).toBe(13);
+    expect(new Set(paths).size).toBe(14);
     expect(NAV_GROUPS.map((group) => group.id)).toEqual([
       "sop",
       "assist",
@@ -62,6 +63,7 @@ describe("PRD route navigation definitions", () => {
     expect(findRouteByPathname("/dashboard").id).toBe("dashboard");
     expect(findRouteByPathname("/publishing/task-1").id).toBe("publishing");
     expect(findRouteByPathname("/adapters").id).toBe("adapters");
+    expect(findRouteByPathname("/browser").id).toBe("browser");
     expect(findRouteByPathname("/creator-centers").id).toBe("creator-centers");
     expect(findRouteByPathname("/ecosystem").id).toBe("ecosystem");
     expect(findRouteByPathname("/settings").id).toBe("settings");

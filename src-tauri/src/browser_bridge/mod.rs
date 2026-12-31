@@ -1,3 +1,4 @@
+pub(crate) mod accounts;
 pub(crate) mod moltskin;
 pub(crate) mod viewport;
 use self::process::{moltskin_executable, status_view, wait_for_devtools};
@@ -53,7 +54,7 @@ struct CdpTarget {
 
 #[derive(Debug)]
 struct BrowserState {
-    presentation: Option<(String,String)>,
+    presentation: Option<(u64, String)>,
     child: Option<Child>,
     profile_directory: PathBuf,
     executable: Option<PathBuf>,
@@ -69,6 +70,7 @@ struct BrowserState {
 
 #[derive(Debug, Clone)]
 pub struct BrowserBridge {
+    hardware_seed: Option<u32>,
     state: Arc<Mutex<BrowserState>>,
     operations: Arc<Mutex<()>>,
     database_path: PathBuf,
@@ -95,6 +97,7 @@ impl BrowserBridge {
                 .map_err(|error| format!("无法保护 MCP 浏览器配置目录：{error}"))?;
         }
         Ok(Self {
+            hardware_seed: None,
             state: Arc::new(Mutex::new(BrowserState {
                 presentation: None,
                 child: None,
@@ -171,6 +174,7 @@ impl BrowserBridge {
             .ok_or_else(|| "请安装 Moltskin 内核或设置 CREATORRELAY_MOLTSKIN_PATH".to_string())?;
         state.executable = Some(executable.clone());
         let child = Command::new(&executable)
+            .args(self.hardware_seed.map(|n|format!("--moltskin-hardware-seed={n}")))
             .arg("--remote-debugging-port=0")
             .arg("--remote-debugging-address=127.0.0.1")
             .arg(format!("--user-data-dir={}", profile.display()))
@@ -234,6 +238,7 @@ impl BrowserBridge {
         state.current_page_status = None;
         state.staged_content_id = None;
         state.devtools_port = None;
+        state.presentation = None;
         Ok(status_view(&state))
     }
 }

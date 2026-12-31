@@ -6,12 +6,12 @@ use tauri::State;
 pub(crate) fn creator_browser_status(
     state: State<'_, AppState>,
 ) -> Result<browser_bridge::BrowserBridgeStatus, String> {
-    state.browser_bridge.status()
+    state.running_browser(state.environments.selected().as_deref())?.status()
 }
 
 #[tauri::command]
 pub(crate) fn creator_browser_stop(
     state: State<'_, AppState>,
 ) -> Result<browser_bridge::BrowserBridgeStatus, String> {
-    state.browser_bridge.stop()
+    state.running_browser(state.environments.selected().as_deref())?.stop()
 }

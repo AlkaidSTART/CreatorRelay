@@ -1,5 +1,5 @@
-import { isTauri } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+
 import { useEffect, useMemo, useState } from "react";
 import { useEcosystemStore, useUiStore } from "@/stores";
 import type { PlatformAdmission } from "@/types/ecosystem";
@@ -46,8 +46,8 @@ function SourceLinks({ admission }: { admission: PlatformAdmission }) {
   const showToast = useUiStore((state) => state.showToast);
   async function open(sourceUrl: string) {
     try {
-      if (isTauri()) await openUrl(sourceUrl);
-      else window.open(sourceUrl, "_blank", "noopener,noreferrer");
+      if (!isTauri()) throw Error("请在桌面版中使用 Moltskin 浏览器");
+      await invoke("browser_link", { platformId: admission.platformId, url: sourceUrl });
     } catch (error) {
       showToast(`无法打开官方来源：${error instanceof Error ? error.message : String(error)}`);
     }

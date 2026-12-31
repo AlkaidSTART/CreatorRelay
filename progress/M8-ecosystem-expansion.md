@@ -10,6 +10,12 @@
 
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
+### 2026-12-31 · 应用内浏览器与独立路由
+
+- 实现状态 partial。[页面](../src/features/creator-center/BrowserWorkspace.tsx) 由弹层改为侧栏独立路由 `#/browser`。[桌面端](../src-tauri/src/browser_bridge/viewport.rs) 在无窗口模式下提供画面和输入，平台授权、发布与作品入口共用会话。
+- [验证记录](verification/M8-verification-2026-12-31.md) 包含自动化测试、实页检查与预览包验证。登录后上传、发布与结果归档未验证，前置验收仍阻塞。
+- 未验收，验收报告未创建。下一步在授权账号内验证文件选择、自动填写、人工提交和归档。
+
 ### 2026-12-31 · Moltskin 无扩展浏览器迁移
 
 - 实现状态为 partial。移除旧浏览器扩展和配对服务，接入 [Moltskin](../src-tauri/src/browser_bridge/moltskin.rs) 账号识别、[图文填稿](../src-tauri/src/browser_bridge/compose.js) 和人工回传入口。平台 Adapter 体系保留。

@@ -1,3 +1,4 @@
+import { BrowserWorkspace, BrowserRouteListener } from "@/features/creator-center/BrowserWorkspace";
 import { HashRouter, Navigate, Route, Routes } from "react-router";
 import { AppLayout } from "@/layouts/AppLayout";
 import { AdaptersPage } from "@/views/adapters";
@@ -18,6 +19,7 @@ import { StudioPage } from "@/views/studio/classic";
 function App() {
   return (
     <HashRouter>
+      <BrowserRouteListener />
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
@@ -30,6 +32,7 @@ function App() {
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/platforms" element={<PlatformsPage />} />
           <Route path="/adapters" element={<AdaptersPage />} />
+          <Route path="/browser" element={<BrowserWorkspace />} />
           <Route path="/creator-centers" element={<CreatorCentersPage />} />
           <Route path="/ecosystem" element={<EcosystemPage />} />
           <Route path="/settings" element={<SettingsPage />} />

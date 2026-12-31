@@ -94,6 +94,7 @@ pub(crate) fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error:
         started_at: Instant::now(),
         plugin_runtime,
         mcp_host,
+        environments: Default::default(),
         browser_bridge,
     });
 

@@ -44,7 +44,11 @@ pub(crate) fn browser_link(
     platform_id: String,
     url: String,
 ) -> Result<(), String> {
-    let configured = {
+    let official_source = crate::ecosystem::platform_admission(&platform_id)?
+        .is_some_and(|a| a.official_sources.iter().any(|source| source.url == url));
+    let configured = if official_source {
+        url.clone()
+    } else {
         let db = state.db.lock().map_err(|e| e.to_string())?;
         crate::creator_centers::list(&db, Some(&platform_id))?
             .into_iter()

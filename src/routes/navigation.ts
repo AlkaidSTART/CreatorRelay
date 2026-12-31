@@ -24,6 +24,7 @@ export type RouteId =
   | "assistant"
   | "platforms"
   | "adapters"
+  | "browser"
   | "creator-centers"
   | "ecosystem"
   | "settings"
@@ -141,6 +142,17 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
   // 平台接入
   {
+    id: "browser",
+    path: "/browser",
+    label: "内置浏览器",
+    priority: "P1",
+    group: "integration",
+    icon: Globe2,
+    availability: "available",
+    milestone: "M8",
+    hint: "打开 Moltskin 标签页，继续登录和操作平台后台",
+  },
+  {
     id: "creator-centers",
     path: "/creator-centers",
     label: "创作者中心",
@@ -149,7 +161,7 @@ export const PRD_ROUTES: RouteMeta[] = [
     icon: Link2,
     availability: "available",
     milestone: "M7",
-    hint: "管理各平台后台入口、隔离浏览器与日常浏览器回传",
+    hint: "在内置 Moltskin 浏览器中登录、查看和操作各平台后台",
   },
   {
     id: "adapters",

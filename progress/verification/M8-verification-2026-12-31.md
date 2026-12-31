@@ -14,3 +14,13 @@ M8-AC-03、07、09 为 partial。已验证本地授权流程、模拟图文顺�
 - `cargo test --lib -- --ignored` 两项通过。真实 Moltskin 进程、本地空白页模拟控件、超过 64 KiB 的 CDP 请求、两份模拟文件顺序、正文话题、错误账号中止、未触发提交。未测试平台实际接收图片。
 - `CREATORRELAY_LIVE_BROWSER_TEST=1 cargo test --lib live_isolated_chrome_can_load_a_creator_center` 1 项通过。旧测试名沿用 chrome，实际启动 Moltskin 临时配置，验证小红书 HTTPS 地址、标题与可识别正文。未启用十平台实页验证。
 - 未登录、未提交、未手工验证绑定弹窗、编辑器、封面及归档。旧扩展队列未迁移，不自动认定历史任务成功。多账号并发、其他操作系统和分发包未验证。
+
+## 追加验证 · 内置浏览器与专用路由
+
+- 变更基线 `b22033c`，复核时 HEAD `b64a6da` 加未提交路由、平台入口和窗口控制修正。`git diff --stat b22033c`、`git diff b22033c --check` 核对本批次，无空白错误。M8-AC-03、07、09 仍为 partial，其他 AC 未在本次逐条验证。
+- 在根目录运行 `pnpm build` 通过（Vite 分包警告）。路由调整后 `pnpm typecheck` 通过，`pnpm test` 17 文件 63 项通过，`pnpm lint` 无错误，保留两项原有告警。
+- 在 src-tauri 下运行 `cargo test`，125 通过、3 忽略、0 失败。`cargo test --lib -- --ignored` 三项通过。新增 local_viewport_input 在真实无窗口 Moltskin 本地页验证 JPEG 画面、指针、中文输入、退格与滚动。另两项覆盖页面操作和图文填稿。运行 `CREATORRELAY_LIVE_BROWSER_TEST=1 cargo test --lib live_isolated_chrome_can_load_a_creator_center` 一项通过，仅访问小红书未登录页。
+- `pnpm dev` 首次因 1420 端口已有开发服务而失败。复用该服务在 src-tauri 运行 `cargo run --no-default-features` 可启动。系统已安装版仍包含旧的外部打开入口，未覆盖。改用独立应用标识验证，避免混用数据。
+- 根目录执行 `pnpm tauri build --debug --bundles app --config '{"productName":"CreatorRelay Preview","identifier":"com.allure.creatorrelay.preview"}'` 成功。最初普通打开受 MCP 工作区要求阻塞，改为用户手动打开走 open_platform，AI 调用保留授权。重打包后在未选工作区状态从创作者中心打开小红书，应用内显示登录页和工具栏。该弹层版本已由独立路由替代。
+- 未输入凭据，未点击发送验证码，未上传或发布。页面通过 CDP 传送画面和操作，不显示内核原生菜单。文件选择要求当前页面只有一个可用上传控件。多账号并发、第三方授权跳转兼容性和 Windows 未验证。
+- 独立路由最终包在根目录运行 `pnpm tauri build --debug --bundles app --config '{"productName":"CreatorRelay Browser","identifier":"com.allure.creatorrelay.browser"}'` 成功。手工检查 CreatorRelay Browser.app，未选工作区时从侧栏进入 `#/browser` 可见平台选择器。转到「创作者中心」点击小红书的「打开」后，应用自动切换至 `#/browser`，主界面出现小红书创作服务平台标签、https://creator.xiaohongshu.com 和 Moltskin 网页画面。切到 `#/publishing` 后再点「内置浏览器」，原标签和网页画面恢复。该测试未验证登录状态持久化。系统安装版未替换。

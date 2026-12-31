@@ -12,5 +12,6 @@ pub(crate) struct AppState {
     pub(crate) started_at: Instant,
     pub(crate) plugin_runtime: plugins::PluginRuntime,
     pub(crate) mcp_host: mcp::McpHost,
+    pub(crate) environments: browser_bridge::accounts::Environments,
     pub(crate) browser_bridge: browser_bridge::BrowserBridge,
 }

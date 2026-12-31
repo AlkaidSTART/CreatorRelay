@@ -48,7 +48,9 @@ pub(crate) fn update_platform_account(
         .db
         .lock()
         .map_err(|_| "数据库状态不可用".to_string())?;
-    platforms::update_account(&mut conn, &account_id, alias, enabled, is_default)
+    let account=platforms::update_account(&mut conn, &account_id, alias, enabled, is_default)?;
+    state.environments.update(&account_id,&account.alias,account.enabled)?;
+    Ok(account)
 }
 
 #[tauri::command]
@@ -147,6 +149,9 @@ pub(crate) fn delete_platform_account(
         .db
         .lock()
         .map_err(|_| "数据库状态不可用".to_string())?;
+    if confirmation.credentials && confirmation.sessions && confirmation.history_retained_understood {
+        state.environments.remove(&account_id)?;
+    }
     platforms::delete_account(
         &mut conn,
         &platforms::KeyringVault,

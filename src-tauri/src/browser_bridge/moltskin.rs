@@ -7,11 +7,12 @@ use tauri::State;
 const XHS: &str = "xiaohongshu";
 
 #[tauri::command(async)]
-pub(crate) fn open_platform(state: State<'_, AppState>, platform_id: String) -> Result<(), String> {
+pub(crate) fn open_platform(state: State<'_, AppState>, platform_id: String,account_id:Option<String>) -> Result<(), String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    state
-        .browser_bridge
-        .open_creator_center(&db, &platform_id)
+    let bridge=state.browser_for(&db,&platform_id,account_id.as_deref())?;
+    drop(db);
+    let reader=rusqlite::Connection::open(&state.database_path).map_err(|e|e.to_string())?;
+    bridge.open_creator_center(&reader, &platform_id)
         .map(|_| ())
 }
 
@@ -57,7 +58,7 @@ pub(crate) fn xhs_identity(
     expected: Option<String>,
 ) -> Result<Value, String> {
     let db = state.db.lock().map_err(|e| e.to_string())?;
-    let bridge = &state.browser_bridge;
+    let bridge = state.browser_for(&db,XHS,Some(&account_id))?;
     let identity = bridge.with_current(XHS, |target, _| {
         isolated(target, "return readVisibleIdentity()")
     });
@@ -84,23 +85,23 @@ pub(crate) fn xhs_compose(
     task_id: String,
     version: String,
 ) -> Result<(), String> {
-    let (uid, post, images) = {
+    let (bridge,uid, post, images) = {
         let db = state.db.lock().map_err(|e| e.to_string())?;
         let ws = active_workspace(&db)?.ok_or("请先选择工作区")?;
-        let uid:String=db.query_row("SELECT a.uid FROM publish_tasks t JOIN platform_accounts a ON t.account_id=a.id WHERE t.id=? AND t.content_version=? AND t.platform_id='xiaohongshu' AND a.platform_id=t.platform_id AND a.uid<>'' AND t.status='NEEDS_MANUAL_ACTION' AND t.is_paused=0 AND t.execution_mode='manual' AND coalesce(t.external_id,'')=''",params![task_id,version],|r|r.get(0)).map_err(|_|"请先绑定账号并确认当前版本的人工发布任务")?;
+        let (uid,account_id):(String,String)=db.query_row("SELECT a.uid,a.id FROM publish_tasks t JOIN platform_accounts a ON t.account_id=a.id WHERE t.id=? AND t.content_version=? AND t.platform_id='xiaohongshu' AND a.platform_id=t.platform_id AND a.uid<>'' AND t.status='NEEDS_MANUAL_ACTION' AND t.is_paused=0 AND t.execution_mode='manual' AND coalesce(t.external_id,'')=''",params![task_id,version],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|"请先绑定账号并确认当前版本的人工发布任务")?;
         let load = |index| crate::operations::image_post(&db, &ws, &task_id, index);
         let post = load(None)?;
         let images = (0..post["count"].as_u64().ok_or("缺少图片")? as usize)
             .map(|i| load(Some(i)))
             .collect::<Result<Vec<_>, _>>()?;
-        (uid, post, images)
+        (state.browser_for(&db,XHS,Some(&account_id))?,uid, post, images)
     };
-    state.browser_bridge.with_current(XHS, |target, _| {
+    bridge.with_current(XHS, |target, _| {
         let identity = isolated(target, "if(location.pathname.startsWith('/publish/')) throw Error('请先核对已有草稿并返回小红书首页'); return readVisibleIdentity()")?;
         if identity["uid"] != uid {
             return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
         }
-        state.browser_bridge.present(&target.id)?;
+        bridge.present(&target.id)?;
         let mut c = Session::connect(&target.websocket_url)?;
         c.set_timeout(20)?;
         c.call(

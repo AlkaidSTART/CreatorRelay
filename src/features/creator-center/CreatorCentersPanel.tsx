@@ -81,6 +81,19 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     return () => window.removeEventListener("click", close);
   }, [openMenuId]);
 
+  async function openPlatform(platformId: string) {
+    if (!isTauri()) return showToast("请在桌面版中使用 Moltskin 浏览器");
+    setBrowserBusyId(platformId);
+    try {
+      await invoke("open_platform", { platformId });
+      setBrowserStatus(await invoke<BrowserBridgeStatus>("creator_browser_status"));
+    } catch (e) {
+      showToast(errorMessage(e));
+    } finally {
+      setBrowserBusyId("");
+    }
+  }
+
   async function openInIsolatedBrowser(platformId: string) {
     if (!isTauri()) {
       showToast("请在桌面版中使用 Moltskin 浏览器");
@@ -381,10 +394,11 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => void openInIsolatedBrowser(link.platformId)}
+                        disabled={!!browserBusyId}
+                        onClick={() => void openPlatform(link.platformId)}
                       >
                         <ExternalLink size={13} />
-                        打开
+                        {browserBusyId === link.platformId ? "正在打开…" : "打开"}
                       </Button>
                     )}
 
@@ -415,7 +429,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                           }}
                           className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
                         >
-                          在 Moltskin 打开
+                          通过 MCP 授权打开
                         </button>
                         {canReadCurrent && (
                           <button
