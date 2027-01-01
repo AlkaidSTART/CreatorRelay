@@ -22,7 +22,7 @@ pub(crate) fn open_platform(
 }
 
 // Never evaluate in the page's own JS world. Navigation invalidates this context.
-fn isolated(target: &CdpTarget, body: &str) -> Result<Value, String> {
+pub(super) fn isolated(target: &CdpTarget, body: &str) -> Result<Value, String> {
     let mut c = Session::connect(&target.websocket_url)?;
     c.set_timeout(20)?;
     let tree = c.call("Page.getFrameTree", json!({}))?;

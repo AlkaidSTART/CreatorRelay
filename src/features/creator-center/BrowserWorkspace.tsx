@@ -16,6 +16,55 @@ type Tab = {
   origin: string;
 };
 
+export function EnvironmentCheck({ tab }: { tab: Tab }) {
+  const [report, setReport] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function check(network: boolean) {
+    setBusy(true);
+    try {
+      const { id, origin, accountId } = tab;
+      const result = await invoke<{ session: string; ip: string | null }>("browser_health", {
+        id,
+        origin,
+        accountId,
+        network,
+      });
+      setReport(
+        "账号目录与标签匹配 · " + result.session + (result.ip ? " · 出口 IP " + result.ip : ""),
+      );
+    } catch (e) {
+      setReport(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="relative text-xs">
+      <button
+        className="rounded-lg px-2 py-2 hover:bg-surface-soft"
+        disabled={busy}
+        onClick={() => (report ? setReport("") : void check(false))}
+      >
+        {busy ? "检查中…" : report ? "收起检查" : "环境检查"}
+      </button>
+      {report && (
+        <div className="absolute right-0 top-full z-30 w-72 rounded-xl border border-line bg-surface p-4 leading-5 shadow-lg">
+          <strong>{tab.alias} · 本次检查</strong>
+          <p className="my-2 break-words" role="status">
+            {report}
+          </p>
+          <p className="text-ink-muted">
+            未设置账号独立代理。检测出口会让此浏览器访问 api64.ipify.org，服务方可见公网 IP。
+          </p>
+          <button className="mt-2 underline" disabled={busy} onClick={() => void check(true)}>
+            检测出口 IP
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type View = { generation: string; preferred: string; tabs?: Tab[]; current?: string };
 const tool =
   "flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-soft disabled:opacity-40 cursor-pointer";
@@ -424,6 +473,12 @@ export function BrowserWorkspace() {
               {active && <LockKeyhole size={13} />}
               <span className="truncate">{active?.origin || "等待平台页面"}</span>
             </div>
+            {active?.accountId && (
+              <EnvironmentCheck
+                key={JSON.stringify([active.accountId, active.id, active.origin])}
+                tab={active}
+              />
+            )}
             <button
               className="flex items-center gap-2 px-3 py-2 text-xs rounded-lg hover:bg-surface-soft"
               disabled={!active}

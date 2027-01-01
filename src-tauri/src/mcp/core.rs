@@ -118,7 +118,7 @@ pub fn preview_tool_call(
     if tool.permission == ToolPermission::Read && !settings.read_enabled {
         field_errors.push(field_error("permission", "用户尚未启用只读工具权限"));
     }
-    let details = if field_errors.is_empty() {
+    let mut details = if field_errors.is_empty() {
         match preview_details(conn, workspace, &tool.name, &request.arguments) {
             Ok(value) => value,
             Err(mut errors) => {
@@ -129,6 +129,16 @@ pub fn preview_tool_call(
     } else {
         json!({})
     };
+    if field_errors.is_empty() {
+        match super::browser_scope(conn, &tool.name, &request.arguments) {
+            Ok(Some((_, id, alias))) => {
+                details["accountId"] = json!(id);
+                details["accountAlias"] = json!(alias);
+            }
+            Ok(None) => {}
+            Err(e) => field_errors.push(field_error("accountId", &e)),
+        }
+    }
     let requires_confirmation = tool.permission.requires_confirmation(&settings);
     let authorization = if field_errors.is_empty() && requires_confirmation {
         let (token, expires_at) = issue_authorization(

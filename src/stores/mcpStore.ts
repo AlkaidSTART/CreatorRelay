@@ -61,7 +61,11 @@ const demoTools: McpToolDefinition[] = [
     description: "查看 CreatorRelay Moltskin 状态",
     schemaVersion: "1.0",
     permission: "read",
-    inputSchema: { type: "object", properties: {} },
+    inputSchema: {
+      type: "object",
+      properties: { platformId: { type: "string" }, accountId: { type: "string" } },
+      required: ["platformId", "accountId"],
+    },
   },
   {
     name: "creator_browser_open",
@@ -71,8 +75,8 @@ const demoTools: McpToolDefinition[] = [
     permission: "externalAction",
     inputSchema: {
       type: "object",
-      properties: { platformId: { type: "string" } },
-      required: ["platformId"],
+      properties: { platformId: { type: "string" }, accountId: { type: "string" } },
+      required: ["platformId", "accountId"],
     },
   },
   {
@@ -80,11 +84,11 @@ const demoTools: McpToolDefinition[] = [
     title: "读取当前创作者中心页面",
     description: "只读 MCP 专用浏览器当前页的可见文本",
     schemaVersion: "1.0",
-    permission: "read",
+    permission: "externalAction",
     inputSchema: {
       type: "object",
-      properties: { platformId: { type: "string" } },
-      required: ["platformId"],
+      properties: { platformId: { type: "string" }, accountId: { type: "string" } },
+      required: ["platformId", "accountId"],
     },
   },
   {

@@ -253,7 +253,10 @@ fn extend_platform_profile(profile: &mut PlatformMcpProfile) {
             description: "从当前创作中心页面读取可见统计，无法确定的值留空，不写入同步库。".into(),
             permission: ToolPermission::ExternalAction,
             kind: PlatformToolKind::CreatorOverview,
-            input_schema: object_schema(json!({}), vec![]),
+            input_schema: object_schema(
+                json!({"accountId":string_property(128)}),
+                vec!["accountId"],
+            ),
         },
         PlatformToolSpec {
             name: format!("{platform_id}_visible_works"),
@@ -263,7 +266,10 @@ fn extend_platform_profile(profile: &mut PlatformMcpProfile) {
                     .into(),
             permission: ToolPermission::ExternalAction,
             kind: PlatformToolKind::VisibleWorks,
-            input_schema: object_schema(json!({}), vec![]),
+            input_schema: object_schema(
+                json!({"accountId":string_property(128)}),
+                vec!["accountId"],
+            ),
         },
     ]);
     profile.tools.extend(vec![
@@ -330,14 +336,14 @@ fn extend_platform_profile(profile: &mut PlatformMcpProfile) {
             input_schema: object_schema(
                 json!({
                     "contentId": string_property(128),
-                    "accountId": optional_string_property(128),
+                    "accountId": string_property(128),
                     "assetIds": {
                         "type": "array",
                         "maxItems": 20,
                         "items": string_property(128)
                     }
                 }),
-                vec!["contentId"],
+                vec!["accountId", "contentId"],
             ),
         },
         PlatformToolSpec {
@@ -350,12 +356,12 @@ fn extend_platform_profile(profile: &mut PlatformMcpProfile) {
             input_schema: object_schema(
                 json!({
                     "contentId": string_property(128),
-                    "accountId": optional_string_property(128),
+                    "accountId": string_property(128),
                     "mode": { "type": "string", "enum": ["draft", "publish"] },
                     "buttonLabel": string_property(40),
                     "confirmFinalPublish": { "type": "boolean" },
                 }),
-                vec!["contentId", "mode", "buttonLabel"],
+                vec!["accountId", "contentId", "mode", "buttonLabel"],
             ),
         },
     ]);

@@ -19,6 +19,9 @@ fn fixture() -> (
     let database_path = temp.path().join("creatorrelay.sqlite3");
     let mut conn = Connection::open(&database_path).unwrap();
     database::migrate(&mut conn).unwrap();
+    for p in mcp::platform_mcp_catalog() {
+        conn.execute("INSERT INTO platform_accounts(id,platform_id,alias,status,profile_id,credential_ref,created_at,updated_at) VALUES (?1,?1,'测试账号','PENDING',?1,?1,datetime('now'),datetime('now'))", [p.platform_id]).unwrap();
+    }
     let workspace = temp.path().join("workspace");
     fs::create_dir_all(&workspace).unwrap();
     conn.execute(
@@ -74,7 +77,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
         McpCallRequest {
             call_id: None,
             tool_name: "creator_browser_status".to_string(),
-            arguments: json!({}),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
             thread_id: None,
             authorization_token: None,
             timeout_ms: None,
@@ -87,7 +90,24 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
     assert_eq!(status.result.as_ref().unwrap()["state"], "stopped");
     assert_eq!(status.result.as_ref().unwrap()["isolatedProfile"], true);
 
-    let args = json!({ "platformId": "xiaohongshu" });
+    for args in [
+        json!({"platformId":"xiaohongshu"}),
+        json!({"platformId":"xiaohongshu","accountId":"douyin"}),
+    ] {
+        let rejected = mcp::preview_tool_call(
+            &conn,
+            &workspace,
+            McpPreviewRequest {
+                tool_name: "creator_browser_open".into(),
+                arguments: args,
+                thread_id: None,
+            },
+        )
+        .unwrap();
+        assert!(rejected.authorization_token.is_none());
+        assert!(rejected.field_errors.iter().any(|e| e.path == "accountId"));
+    }
+    let args = json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"});
     let preview = mcp::preview_tool_call(
         &conn,
         &workspace,
@@ -100,6 +120,30 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
     .unwrap();
     assert!(preview.requires_confirmation);
     assert!(preview.authorization_token.is_some());
+    assert_eq!(preview.details["accountId"], "xiaohongshu");
+    conn.execute("INSERT INTO platform_accounts(id,platform_id,alias,status,profile_id,credential_ref,created_at,updated_at) VALUES ('second','xiaohongshu','副号','PENDING','second','second',datetime('now'),datetime('now'))", []).unwrap();
+    let switched = mcp::call_tool_with_browser(
+        &mut conn,
+        &runtime,
+        &workspace,
+        &host,
+        McpCallRequest {
+            context_scope: None,
+            call_id: Some(preview.call_id.clone()),
+            tool_name: "creator_browser_open".into(),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"second"}),
+            thread_id: None,
+            authorization_token: preview.authorization_token.clone(),
+            timeout_ms: None,
+        },
+        Some(&bridge),
+    )
+    .unwrap();
+    assert_eq!(
+        switched.error.unwrap().code,
+        "AUTHORIZATION_PAYLOAD_CHANGED"
+    );
+    assert_eq!(bridge.status().unwrap().state, "stopped");
     assert!(
         preview.details["url"]
             .as_str()
@@ -138,7 +182,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
         &workspace,
         McpPreviewRequest {
             tool_name: "creator_browser_open".to_string(),
-            arguments: json!({ "platformId": "xiaohongshu" }),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
             thread_id: None,
         },
     )
@@ -146,7 +190,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
     let stdio_request = McpCallRequest {
         call_id: Some(raw_preview.call_id),
         tool_name: "creator_browser_open".to_string(),
-        arguments: json!({ "platformId": "xiaohongshu" }),
+        arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
         thread_id: None,
         authorization_token: raw_preview.authorization_token,
         timeout_ms: Some(30_000),
@@ -165,7 +209,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
         &workspace,
         McpPreviewRequest {
             tool_name: "creator_browser_open".to_string(),
-            arguments: json!({"platformId":"xiaohongshu"}),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
             thread_id: None,
         },
     )
@@ -178,7 +222,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
         McpCallRequest {
             call_id: Some(approved.call_id.clone()),
             tool_name: approved.tool_name.clone(),
-            arguments: json!({ "platformId": "xiaohongshu" }),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
             thread_id: None,
             authorization_token: approved.authorization_token.clone(),
             timeout_ms: Some(30_000),
@@ -194,7 +238,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
         &workspace,
         McpPreviewRequest {
             tool_name: "creator_browser_read_page".to_string(),
-            arguments: json!({"platformId":"xiaohongshu"}),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
             thread_id: None,
         },
     )
@@ -208,7 +252,7 @@ fn browser_tools_are_discoverable_and_open_requires_one_time_confirmation() {
         McpCallRequest {
             call_id: Some(read_preview.call_id.clone()),
             tool_name: "creator_browser_read_page".to_string(),
-            arguments: json!({"platformId":"xiaohongshu"}),
+            arguments: json!({"platformId":"xiaohongshu","accountId":"xiaohongshu"}),
             thread_id: None,
             authorization_token: read_preview.authorization_token,
             timeout_ms: Some(30_000),
@@ -265,7 +309,7 @@ fn live_creator_browser_opens_all_ten_platform_urls_through_mcp() {
         "weibo",
         "youtube",
     ] {
-        let arguments = json!({"platformId": platform_id});
+        let arguments = json!({"platformId": platform_id,"accountId":platform_id});
         let preview = mcp::preview_tool_call(
             &conn,
             &workspace,
@@ -353,6 +397,7 @@ fn platform_final_publish_requires_explicit_confirmation_before_browser_action()
         McpPreviewRequest {
             tool_name: "douyin_publish_submit".to_string(),
             arguments: json!({
+                "accountId":"douyin",
                 "contentId": "content-1",
                 "mode": "publish",
                 "buttonLabel": "发布"
@@ -376,22 +421,26 @@ fn browser_actions_and_all_platform_reads_require_confirmation() {
     for (name, args) in [
         (
             "creator_browser_wait",
-            json!({"platformId":"bilibili","element":"file"}),
+            json!({"accountId":"bilibili","platformId":"bilibili","element":"file"}),
         ),
         (
             "creator_browser_scroll",
-            json!({"platformId":"bilibili","pixels":500}),
+            json!({"accountId":"bilibili","platformId":"bilibili","pixels":500}),
         ),
         (
             "creator_browser_screenshot",
-            json!({"platformId":"bilibili"}),
+            json!({"accountId":"bilibili","platformId":"bilibili"}),
         ),
     ]
     .into_iter()
     .map(|(n, v)| (n.to_owned(), v))
     .chain(mcp::platform_mcp_catalog().into_iter().flat_map(|p| {
-        ["creator_overview", "visible_works"]
-            .map(|suffix| (format!("{}_{suffix}", p.platform_id), json!({})))
+        ["creator_overview", "visible_works"].map(|suffix| {
+            (
+                format!("{}_{suffix}", p.platform_id),
+                json!({"accountId":p.platform_id}),
+            )
+        })
     })) {
         assert!(
             tools

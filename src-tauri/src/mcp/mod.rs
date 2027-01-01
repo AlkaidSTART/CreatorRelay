@@ -398,3 +398,80 @@ pub use platform_mcp::{
 pub use security::{redact_text, security_evidence};
 pub use server::test_server_main;
 pub use settings::{McpSettingsInput, get_settings, save_settings};
+
+// Resolve only from the authorized arguments. UI focus is never an authority.
+pub(crate) fn browser_scope(
+    conn: &Connection,
+    name: &str,
+    args: &Value,
+) -> Result<Option<(String, String, String)>, String> {
+    use platform_mcp::PlatformToolKind::*;
+    let platform = if browser_tools::handles(name) {
+        args["platformId"].as_str().unwrap_or_default().to_owned()
+    } else if let Some((p, t)) = platform_mcp::find_platform_tool(name) {
+        if !matches!(
+            t.kind,
+            VisibleWorks | CreatorOverview | MediaStage | PublishSubmit
+        ) {
+            return Ok(None);
+        }
+        p.platform_id
+    } else {
+        return Ok(None);
+    };
+    let id = args["accountId"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .ok_or("必须明确选择浏览器账号")?;
+    let alias: String = conn
+        .query_row(
+            "SELECT alias FROM platform_accounts WHERE id=?1 AND platform_id=?2 AND enabled=1",
+            params![id, platform],
+            |r| r.get(0),
+        )
+        .map_err(|_| "账号不存在、已停用或与平台不匹配")?;
+    Ok(Some((platform, id.into(), alias)))
+}
+
+#[test]
+fn browser_scope_requires_matching_enabled_account() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE platform_accounts(id, platform_id, alias, enabled); INSERT INTO platform_accounts VALUES ('a','xiaohongshu','A',1),('b','xiaohongshu','B',0);").unwrap();
+    for name in [
+        "creator_browser_open",
+        "creator_browser_status",
+        "xiaohongshu_visible_works",
+        "xiaohongshu_publish_submit",
+    ] {
+        for id in ["", " ", "b", "unknown"] {
+            assert!(
+                browser_scope(
+                    &db,
+                    name,
+                    &json!({"platformId":"xiaohongshu","accountId":id})
+                )
+                .is_err()
+            );
+        }
+        assert!(browser_scope(&db, name, &json!({"platformId":"xiaohongshu"})).is_err());
+        assert_eq!(
+            browser_scope(
+                &db,
+                name,
+                &json!({"platformId":"xiaohongshu","accountId":"a"})
+            )
+            .unwrap()
+            .unwrap()
+            .2,
+            "A"
+        );
+    }
+    assert!(
+        browser_scope(
+            &db,
+            "creator_browser_open",
+            &json!({"platformId":"douyin","accountId":"a"})
+        )
+        .is_err()
+    );
+}

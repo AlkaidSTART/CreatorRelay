@@ -657,11 +657,12 @@ fn m8_platform_extended_tools_cover_fields_pagination_changes_sync_and_staged_pu
     let package =
         content::create_content_package(&fixture.workspace, ContentKind::Video, "浏览器暂存测试")
             .unwrap();
+    fixture.conn.execute("INSERT INTO platform_accounts(id,platform_id,alias,status,profile_id,credential_ref,created_at,updated_at) VALUES (?1,?1,'测试账号','PENDING',?1,?1,datetime('now'),datetime('now'))", ["douyin"]).unwrap();
     let stage = call_mcp_tool(
         &mut fixture,
         &host,
         "douyin_media_stage",
-        json!({"contentId": package.manifest.id, "assetIds": []}),
+        json!({"accountId":"douyin","contentId": package.manifest.id, "assetIds": []}),
     );
     assert_eq!(stage.status, "failed");
     assert_eq!(
@@ -674,6 +675,7 @@ fn m8_platform_extended_tools_cover_fields_pagination_changes_sync_and_staged_pu
         &host,
         "douyin_publish_submit",
         json!({
+            "accountId":"douyin",
             "contentId": "missing",
             "mode": "publish",
             "buttonLabel": "发布",

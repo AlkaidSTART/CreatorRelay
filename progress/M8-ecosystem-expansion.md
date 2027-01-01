@@ -8,6 +8,12 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 账号绑定与环境检查
+
+- 实现状态 partial。已完成[浏览器工具栏](../src/features/creator-center/BrowserWorkspace.tsx)及[创作中心账号确认](../src/features/creator-center/CreatorCentersPanel.tsx)，自动化请求不再跟随当前标签页切换账号。
+- [验证记录](verification/M8-verification-2027-01-01.md) 记录本地回归通过。仅有一个已绑定的小红书账号，真实双账号和公网出口仍待验证。
+- 本轮增量未验收，未创建新报告。下一步经授权核对两个账号的身份、切换和重启状态，再核对草稿归属。
+
 ### 2026-12-31 · 多账号并行浏览器
 
 - 范围为同平台账号标签页与活动页面流式显示。实现已接入 [环境管理](../src-tauri/src/browser_bridge/accounts.rs)、[画面与输入](../src-tauri/src/browser_bridge/viewport.rs) 和 [账号标签页](../src/features/creator-center/BrowserWorkspace.tsx)。

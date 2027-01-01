@@ -18,7 +18,7 @@ pub(super) fn handles(name: &str) -> bool {
 }
 pub(super) fn definitions() -> Vec<McpToolDefinition> {
     let platform = json!({"type":"string","minLength":1,"maxLength":64});
-    vec![
+    let mut tools = vec![
         tool(
             "creator_browser_screenshot",
             "截取当前平台视口",
@@ -73,7 +73,20 @@ pub(super) fn definitions() -> Vec<McpToolDefinition> {
                 vec!["platformId"],
             ),
         ),
-    ]
+    ];
+    for t in &mut tools {
+        let schema = &mut t.input_schema;
+        if t.name == "creator_browser_status" {
+            schema["properties"]["platformId"] = platform.clone();
+            schema["required"] = json!(["platformId"]);
+        }
+        schema["properties"]["accountId"] = json!({"type":"string","minLength":1,"maxLength":128});
+        schema["required"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("accountId"));
+    }
+    tools
 }
 pub(super) fn execute(
     conn: &Connection,

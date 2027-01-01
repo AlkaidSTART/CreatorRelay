@@ -609,3 +609,108 @@ fn concurrent_profiles_and_frame_rate() {
     pool.remove(&second.id).unwrap();
     drop(server);
 }
+
+// Run in a temporary blank target in the same browser, never in the creator page.
+fn probe_exit(port: u16, endpoint: &str) -> Result<String, String> {
+    let blank = super::tabs::new_tab(port, "about:blank")?;
+    let mut c = Session::connect(&blank.websocket_url)?;
+    let result = (|| {
+        c.set_timeout(10)?;
+        let expr = format!(
+            "fetch({},{{
+            credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)
+        }}).then(r=>r.ok?r.text():'')",
+            json!(endpoint)
+        );
+        let v = call(
+            &mut c,
+            "Runtime.evaluate",
+            json!({"expression":expr,"awaitPromise":true,"returnByValue":true}),
+        )?;
+        v["result"]["value"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .parse::<std::net::IpAddr>()
+            .map(|ip| ip.to_string())
+            .map_err(|_| "未获得有效出口 IP".into())
+    })();
+    let _ = c.call("Page.close", json!({}));
+    result
+}
+
+#[tauri::command(async)]
+pub(crate) fn browser_health(
+    state: State<'_, AppState>,
+    account_id: String,
+    id: String,
+    origin: String,
+    network: bool,
+) -> Result<Value, String> {
+    let (platform, uid, profile): (String, String, String) = state
+        .db
+        .lock()
+        .map_err(|e| e.to_string())?
+        .query_row(
+            "SELECT platform_id,uid,profile_id FROM platform_accounts WHERE id=? AND enabled=1",
+            [&account_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(|_| "账号已停用或不存在")?;
+    let b = state.running_browser(Some(&account_id))?;
+    let _guard = b.operations.lock().map_err(|e| e.to_string())?;
+    let tab = target(&state, Some(&account_id), &id, &origin)?;
+    let port = {
+        let s = b.state.lock().map_err(|e| e.to_string())?;
+        let path = &s.profile_directory;
+        if path
+            != &state
+                .platform_session_root
+                .join(profile)
+                .join(super::MCP_PROFILE)
+            || path.parent().is_none_or(|parent| parent.is_symlink())
+            || path.is_symlink()
+            || !path.is_dir()
+        {
+            return Err("环境目录异常".into());
+        }
+        s.devtools_port.ok_or("浏览器已关闭")?
+    };
+    let session = if platform != "xiaohongshu" || origin != "https://creator.xiaohongshu.com" {
+        "此页面不支持身份核对"
+    } else if uid.is_empty() {
+        "账号尚未绑定"
+    } else if let Ok(v) = super::moltskin::isolated(&tab, "return readVisibleIdentity()") {
+        match v["uid"].as_str() {
+            Some(actual) if actual == uid => "页面账号与绑定一致",
+            Some(_) => "警告：页面账号与绑定不一致",
+            None => "未识别身份，请检查登录并打开创作首页",
+        }
+    } else {
+        "无法核对页面身份"
+    };
+    let ip = network
+        .then(|| probe_exit(port, "https://api64.ipify.org").unwrap_or_else(|_| "检测失败".into()));
+    Ok(json!({"session":session,"ip":ip}))
+}
+
+#[test]
+#[ignore = "requires installed Moltskin kernel"]
+fn local_exit_probe() {
+    use std::io::{Read, Write};
+    let dir = tempfile::tempdir().unwrap();
+    let b = BrowserBridge::new(dir.path().to_owned()).unwrap();
+    b.start().unwrap();
+    let port = b.state.lock().unwrap().devtools_port.unwrap();
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", server.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut stream in server.incoming().flatten().take(3) {
+            let _ = stream.read(&mut [0; 4096]);
+            let _=stream.write_all(b"HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n192.0.2.1");
+        }
+    });
+    let result = probe_exit(port, &url);
+    b.stop().unwrap();
+    assert_eq!(result.unwrap(), "192.0.2.1");
+}

@@ -128,6 +128,7 @@ pub fn run() {
             browser_bridge::viewport::browser_view,
             browser_bridge::viewport::browser_input,
             browser_bridge::viewport::browser_stream,
+            browser_bridge::viewport::browser_health,
             browser_bridge::viewport::browser_detach,
             browser_bridge::viewport::browser_link,
             browser_bridge::viewport::browser_pick_files,

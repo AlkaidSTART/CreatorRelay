@@ -57,12 +57,14 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
   const setLastBrowsedPlatformId = useCreatorCenterStore((state) => state.setLastBrowsedPlatformId);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState("");
+  const [statusAccount, setStatusAccount] = useState("");
   const [browserStatus, setBrowserStatus] = useState<BrowserBridgeStatus | null>(null);
   const [pageSnapshot, setPageSnapshot] = useState<BrowserPageSnapshot | null>(null);
   const [browserBusyId, setBrowserBusyId] = useState("");
   const [boundaryDetailsOpen, setBoundaryDetailsOpen] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [pendingOpen, setPendingOpen] = useState<{
+    accountId: string;
     preview: McpAuthorizationPreview;
     platformId: string;
   } | null>(null);
@@ -89,7 +91,9 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     setBrowserBusyId(platformId);
     try {
       await invoke("open_platform", { platformId, accountId });
-      setBrowserStatus(await invoke<BrowserBridgeStatus>("creator_browser_status"));
+      setBrowserStatus(await invoke<BrowserBridgeStatus>("creator_browser_status", { accountId }));
+      setStatusAccount(accountId ?? "");
+      setPageSnapshot(null);
     } catch (e) {
       showToast(errorMessage(e));
     } finally {
@@ -97,7 +101,8 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     }
   }
 
-  async function openInIsolatedBrowser(platformId: string) {
+  async function openInIsolatedBrowser(platformId: string, accountId?: string) {
+    if (!accountId) return showToast("请先选择账号，访客环境仅支持手动浏览");
     if (!isTauri()) {
       showToast("请在桌面版中使用 Moltskin 浏览器");
       return;
@@ -105,13 +110,17 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     setBrowserBusyId(platformId);
     try {
       const preview = await invoke<McpAuthorizationPreview>("mcp_preview_tool_call", {
-        request: { toolName: "creator_browser_open", arguments: { platformId }, threadId: null },
+        request: {
+          toolName: "creator_browser_open",
+          arguments: { platformId, accountId },
+          threadId: null,
+        },
       });
       if (preview.fieldErrors.length) {
         showToast(preview.fieldErrors.map((item) => item.message).join("；"));
         return;
       }
-      setPendingOpen({ preview, platformId });
+      setPendingOpen({ preview, platformId, accountId });
     } catch (cause) {
       showToast(`无法预览浏览器操作：${errorMessage(cause)}`);
     } finally {
@@ -121,14 +130,14 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
 
   async function confirmOpenInIsolatedBrowser() {
     if (!pendingOpen) return;
-    const { preview, platformId } = pendingOpen;
+    const { preview, platformId, accountId } = pendingOpen;
     setBrowserBusyId(platformId);
     try {
       const result = await invoke<McpCallResult>("mcp_call_tool", {
         request: {
           callId: preview.callId,
           toolName: preview.toolName,
-          arguments: { platformId },
+          arguments: { platformId, accountId },
           threadId: null,
           authorizationToken: preview.authorizationToken ?? null,
           timeoutMs: 30_000,
@@ -140,7 +149,8 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
       const page = result.result as BrowserPageSnapshot;
       setPageSnapshot(page);
       setLastBrowsedPlatformId(platformId);
-      const status = await invoke<BrowserBridgeStatus>("creator_browser_status");
+      const status = await invoke<BrowserBridgeStatus>("creator_browser_status", { accountId });
+      setStatusAccount(accountId);
       setBrowserStatus(status);
       setPendingOpen(null);
       showToast(`${page.platformName}已在隔离浏览器中打开`);
@@ -153,7 +163,9 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
 
   async function stopBrowser() {
     try {
-      const status = await invoke<BrowserBridgeStatus>("creator_browser_stop");
+      const status = await invoke<BrowserBridgeStatus>("creator_browser_stop", {
+        accountId: statusAccount,
+      });
       setBrowserStatus(status);
       setPageSnapshot(null);
       setLastBrowsedPlatformId(null);
@@ -163,14 +175,15 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
     }
   }
 
-  async function refreshPage(platformId: string) {
+  async function refreshPage(platformId: string, accountId?: string) {
+    if (!accountId) return showToast("请先选择账号，访客环境仅支持手动浏览");
     if (!isTauri()) return;
     setBrowserBusyId(platformId);
     try {
       const preview = await invoke<McpAuthorizationPreview>("mcp_preview_tool_call", {
         request: {
           toolName: "creator_browser_read_page",
-          arguments: { platformId },
+          arguments: { platformId, accountId },
           threadId: null,
         },
       });
@@ -178,7 +191,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
         showToast(preview.fieldErrors.map((item) => item.message).join("；"));
         return;
       }
-      setPendingOpen({ preview, platformId });
+      setPendingOpen({ preview, platformId, accountId });
     } catch (cause) {
       showToast(`无法预览页面读取：${errorMessage(cause)}`);
     } finally {
@@ -188,14 +201,14 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
 
   async function confirmReadPage() {
     if (!pendingOpen || pendingOpen.preview.toolName !== "creator_browser_read_page") return;
-    const { preview, platformId } = pendingOpen;
+    const { preview, platformId, accountId } = pendingOpen;
     setBrowserBusyId(platformId);
     try {
       const result = await invoke<McpCallResult>("mcp_call_tool", {
         request: {
           callId: preview.callId,
           toolName: preview.toolName,
-          arguments: { platformId },
+          arguments: { platformId, accountId },
           threadId: null,
           authorizationToken: preview.authorizationToken ?? null,
           timeoutMs: 30_000,
@@ -206,7 +219,8 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
       const page = result.result as BrowserPageSnapshot;
       setPageSnapshot(page);
       setLastBrowsedPlatformId(platformId);
-      const status = await invoke<BrowserBridgeStatus>("creator_browser_status");
+      const status = await invoke<BrowserBridgeStatus>("creator_browser_status", { accountId });
+      setStatusAccount(accountId);
       setBrowserStatus(status);
       setPendingOpen(null);
       showToast(`已读取页面文本：${page.title || page.platformName}`);
@@ -272,7 +286,10 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
           </div>
           {browserStatus?.state === "running" && (
             <Button variant="secondary" size="sm" onClick={() => void stopBrowser()}>
-              关闭浏览器
+              关闭 ·{" "}
+              {statusAccount
+                ? (accounts.find((a) => a.id === statusAccount)?.alias ?? "该账号")
+                : "访客"}
             </Button>
           )}
         </div>
@@ -448,7 +465,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                           disabled={browserBusyId === link.platformId}
                           onClick={() => {
                             setOpenMenuId(null);
-                            void openInIsolatedBrowser(link.platformId);
+                            void openInIsolatedBrowser(link.platformId, accountId);
                           }}
                           className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
                         >
@@ -460,7 +477,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                             disabled={browserBusyId === link.platformId}
                             onClick={() => {
                               setOpenMenuId(null);
-                              void refreshPage(link.platformId);
+                              void refreshPage(link.platformId, accountId);
                             }}
                             className="flex h-7 w-full cursor-pointer items-center rounded-sm px-2 text-left text-sm text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-45"
                           >
@@ -508,7 +525,9 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
         </p>
         <div className="mt-4 divide-y divide-line border-y border-line text-xs">
           <div className="flex justify-between py-2">
-            <span className="text-ink-muted">平台</span>
+            <span className="text-ink-muted">
+              账号 · {String(pendingOpen.preview.details.accountAlias ?? pendingOpen.accountId)}
+            </span>
             <span className="text-ink">
               {String(pendingOpen.preview.details.platformName ?? pendingOpen.platformId)}
             </span>

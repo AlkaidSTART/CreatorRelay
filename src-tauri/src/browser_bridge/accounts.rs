@@ -32,18 +32,28 @@ impl Environments {
         if !platform.is_empty() && platform_id != platform {
             return Err("账号与目标平台不匹配".into());
         }
-        let mut entries = self.entries.lock().map_err(|e| e.to_string())?;
-        if let Some(entry) = entries.get_mut(id) {
-            entry.label = alias;
-            return Ok(entry.bridge.clone());
-        }
         let uuid = profile
             .strip_prefix("profile-")
             .and_then(|s| uuid::Uuid::parse_str(s).ok())
             .ok_or("无效的账号环境标识")?;
         let path = root.join(&profile);
-        if !path.is_dir() || path.is_symlink() {
+        if !path.is_dir() || path.is_symlink() || path.join(super::MCP_PROFILE).is_symlink() {
             return Err("账号环境目录不可用".into());
+        }
+        let mut entries = self.entries.lock().map_err(|e| e.to_string())?;
+        if let Some(entry) = entries.get_mut(id) {
+            if entry
+                .bridge
+                .state
+                .lock()
+                .map_err(|e| e.to_string())?
+                .profile_directory
+                != path.join(super::MCP_PROFILE)
+            {
+                return Err("账号环境已变更，请关闭后重开".into());
+            }
+            entry.label = alias;
+            return Ok(entry.bridge.clone());
         }
         let mut bridge = BrowserBridge::new_with_database(path, db_path.to_owned())?;
         bridge.hardware_seed = Some(uuid.as_fields().0.max(1));

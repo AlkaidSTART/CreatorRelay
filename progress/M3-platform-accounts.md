@@ -8,6 +8,12 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 账号绑定与环境检查
+
+- 实现状态 partial。已完成[账号目录检查](../src-tauri/src/browser_bridge/accounts.rs)及[会话和出口检测](../src-tauri/src/browser_bridge/viewport.rs)，自动化请求不再跟随当前标签页切换账号。
+- [验证记录](verification/M3-verification-2027-01-01.md) 记录本地回归通过。仅有一个已绑定的小红书账号，真实双账号和公网出口仍待验证。
+- 本轮增量未验收，未创建新报告。下一步经授权核对两个账号的身份、切换和重启状态，再核对草稿归属。
+
 ### 2027-01-01 · Moltskin 多账号隔离复核
 
 - 实现状态 partial。扩展 [双账号测试](../src-tauri/src/browser_bridge/viewport.rs)，覆盖同源缓存、重启和页面可见设备信息。
