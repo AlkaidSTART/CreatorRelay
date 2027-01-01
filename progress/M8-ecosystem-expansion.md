@@ -8,6 +8,14 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 小红书网页登录与绑定状态
+
+- 已实现[在线身份读取](../src-tauri/src/browser_bridge/moltskin.rs)和[账号状态展示](../src/views/platforms/browserStatus.ts)。平台管理页区分网页已登录和首次绑定，确认后强制刷新。
+- [本地验证](verification/M8-verification-2027-01-01.md#小红书登录状态同步) 通过。未在真实账号上执行绑定，桌面端真实状态变化待复核。
+- 本轮增量未验收，未创建新报告。下一步在已授权的创作首页核对待绑定、确认及退出后的显示。
+
+
+
 ### 2027-01-01 · 地址栏并排账号标签
 
 - [BrowserWorkspace](../src/features/creator-center/BrowserWorkspace.tsx) 已实现同一行多账号切换、当前项高亮和横向滚动，替换上轮的下拉框。

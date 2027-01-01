@@ -20,3 +20,11 @@ M3-AC-05 本地浏览器会话隔离 pass。两个临时小红书账号同时访
 - src-tauri 下 `cargo test --no-fail-fast` 首轮 4 项旧请求缺账号，补充测试账号后复跑 126 通过、5 忽略。新增换号断言时漏写 context_scope，补齐后 `cargo test --test m8_browser_bridge` 5 通过。缺账号、错平台不发令牌，同平台换号被 AUTHORIZATION_PAYLOAD_CHANGED 拦截。十平台联网测试没有开启环境开关，不计为实测。
 - macOS 仅只读核对本地账号数量，`sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" 'select platform_id,enabled,uid!="" ,count(*) from platform_accounts group by 1,2,3'` 返回一个启用且已绑定的小红书账号。未操作真实账号、上传或发布。未实测新版面板、真实双账号、外部 IP 服务或独立出口。页面 UID 核对仅覆盖可识别的小红书创作页。未配置独立代理。
 - 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.56 MiB）。`git diff --check` 通过。
+
+## 小红书登录状态同步
+
+2027-01-01，基线 be7c8b6，代码 HEAD d92d061。根目录 `git diff --stat be7c8b6 HEAD` 核对 9 个文件，`git diff --check be7c8b6 HEAD` 通过。用户截图显示已进入小红书创作首页，账号列表显示未登录。只读 SQLite 核对对应别名记录启用、UID 长度为 0、UNAUTHORIZED、未检测。复查可用 `sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select length(uid),status,enabled,last_checked_at from platform_accounts where platform_id='xiaohongshu' and alias='的'"`。未读取凭据或修改真实绑定。
+
+- 根目录 `pnpm typecheck` 通过，`pnpm test` 18 文件 65 通过，覆盖待绑定、一致、错号、未检测、登录页和禁用情形。`pnpm lint` 无错误，原有 navigation.ts 和 OverviewTrendChart.tsx 两条告警。
+- src-tauri 下 `cargo test --lib` 86 通过、5 忽略。`cargo test --lib moltskin_local_compose -- --ignored` 通过。追加模拟首页样本后 `cargo test --lib moltskin_local_compose -- --ignored --nocapture` 1 通过。识别昵称时跳过账号状态文字，遇多个不同 ID 拒绝识别。
+- M3-AC-01、05 相关增量 partial，其他 AC 本轮 not verified。只在运行中的对应账号创作首页检测可见数字 ID，不将其写成 API 授权。真实账号登录、绑定与退出的桌面端到端流程未验证。

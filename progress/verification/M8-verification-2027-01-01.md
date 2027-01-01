@@ -28,3 +28,11 @@
 - 根目录 `pnpm lint` 无错误，保留 navigation.ts 和 OverviewTrendChart.tsx 两项原有告警。`git diff --check` 通过。
 - M8-AC-03、07、09 相关界面验证 partial。未操作真实账号或验证桌面多账号会话，其他 AC 本批 not verified。
 - 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app。
+
+## 小红书登录状态同步
+
+2027-01-01，基线 be7c8b6，代码 HEAD d92d061。根目录 `git diff --stat be7c8b6 HEAD` 核对 9 个文件，`git diff --check be7c8b6 HEAD` 通过。用户截图显示已进入小红书创作首页，账号列表显示未登录。只读 SQLite 核对对应别名记录启用、UID 长度为 0、UNAUTHORIZED、未检测。复查可用 `sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" "select length(uid),status,enabled,last_checked_at from platform_accounts where platform_id='xiaohongshu' and alias='的'"`。未读取凭据或修改真实绑定。
+
+- 根目录 `pnpm typecheck` 通过，`pnpm test` 18 文件 65 通过，覆盖待绑定、一致、错号、未检测、登录页和禁用情形。`pnpm lint` 无错误，原有 navigation.ts 和 OverviewTrendChart.tsx 两条告警。
+- src-tauri 下 `cargo test --lib` 86 通过、5 忽略。`cargo test --lib moltskin_local_compose -- --ignored` 通过。追加模拟首页样本后 `cargo test --lib moltskin_local_compose -- --ignored --nocapture` 1 通过。识别昵称时跳过账号状态文字，遇多个不同 ID 拒绝识别。
+- M8-AC-03、07 相关增量 partial，其他 AC 本轮 not verified。只在运行中的对应账号创作首页检测可见数字 ID，不将其写成 API 授权。真实账号登录、绑定与退出的桌面端到端流程未验证。
