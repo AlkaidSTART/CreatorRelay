@@ -51,3 +51,13 @@ M3-AC-05 本地浏览器会话隔离 pass。两个临时小红书账号同时访
 - 根目录 `pnpm test` 18 文件 65 通过。`pnpm lint` 无错误，OverviewTrendChart.tsx 和 navigation.ts 各一条既有警告。`git diff --check a43948b` 无输出。
 - AC 快照：M3-AC-05 partial，覆盖并行临时环境与重连隔离，未手工检查跨账号重连后真实登录态。M3-AC-01 至 04、06 至 08 本轮 not verified。重试按钮未人工点击，多标签时首个匹配页未必是上次前台页。本轮未新增验收报告。
 - 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.80 MiB）。
+
+## 账号浏览器启动与滚动
+
+2027-01-01 macOS，基线 37817aa。初始工作树干净。本批修改 app/setup.rs、browser_bridge/{accounts,navigation,viewport}.rs 及前端 BrowserWorkspace.tsx，新增 browserInput.ts 与 browserInput.test.ts。
+
+- 代码核对：启动使用独立只读连接在后台执行恢复。恢复标签共享最低优先级，已就绪的账号跳过恢复。浏览器路由发现新一代标签时可直接显示本次返回的目标，否则立即补查，省去原先额外的一轮 300 或 400 毫秒定时等待。此为代码路径差异，未实测整机冷启动或小红书首帧。
+- 临时实验 `python3 /tmp/cr-perf.py` 首次因 Python 不支持 TemporaryDirectory 的 ignore_cleanup_errors 失败，移除后使用 8 个临时配置分别启动本地空白 Moltskin，每次并行比较固定 150ms 和从 20ms 递增至 100ms 的端口轮询，检测到版本端点可访问的平均耗时 610.875 和 609.75ms。关闭 Python 代理自动发现后重复 8 次为 597.125 和 595.25ms。收益很小，已撤销轮询间隔改动。临时脚本未入库。
+- `pnpm test` 19 文件 67 通过，覆盖 100 个排队滚动事件合并成一次、总位移、在途事件及点击顺序、账号和标签边界。`pnpm lint` 通过，navigation.ts 和 OverviewTrendChart.tsx 两条既有警告。
+- AC 快照：M3-AC-05 partial，覆盖输入隔离及临时环境，真实平台多账号交互未验证。M3-AC-01～04、06～08 本批未复验。未新增验收报告。
+- src-tauri 下 `cargo test --lib` 88 通过、7 忽略，`cargo test --lib browser_bridge:: -- --include-ignored --test-threads=1 --nocapture` 11 通过，含临时环境并行、孤立进程恢复和本地输入。未启用线上登录测试。根目录 `pnpm tauri build --debug --bundles app` 成功生成 creatorrelay.app 55.86 MiB，`git diff --check 37817aa` 通过。

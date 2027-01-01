@@ -11,11 +11,12 @@ import {
 } from "./navigation";
 
 describe("PRD route navigation definitions", () => {
-  it("defines all 14 independent routes across 5 sidebar groups with unique paths", () => {
+  it("defines all 15 independent routes across 5 sidebar groups with unique paths", () => {
     const ids = PRD_ROUTES.map((route) => route.id);
     const paths = PRD_ROUTES.map((route) => route.path);
 
     expect(ids).toEqual([
+      "workbench",
       "platforms",
       "studio",
       "publishing",
@@ -31,7 +32,7 @@ describe("PRD route navigation definitions", () => {
       "settings",
       "settings-ai",
     ]);
-    expect(new Set(paths).size).toBe(14);
+    expect(new Set(paths).size).toBe(15);
     expect(NAV_GROUPS.map((group) => group.id)).toEqual([
       "sop",
       "assist",
@@ -40,7 +41,7 @@ describe("PRD route navigation definitions", () => {
       "system",
     ]);
     expect(
-      SOP_ROUTES.length +
+      NAV_GROUPS[0].routes.length +
         ASSIST_ROUTES.length +
         INTEGRATION_ROUTES.length +
         GOVERNANCE_ROUTES.length +

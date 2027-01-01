@@ -16,6 +16,8 @@ import { PublishingPage } from "@/views/publishing";
 import { SettingsPage } from "@/views/settings";
 import { StudioPage } from "@/views/studio/classic";
 
+import { Workbench } from "@/views/workbench";
+
 function App() {
   return (
     <HashRouter>
@@ -23,6 +25,7 @@ function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="/workbench" element={<Workbench />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/studio" element={<ContentStudioPage />} />
           <Route path="/studio/classic" element={<StudioPage />} />

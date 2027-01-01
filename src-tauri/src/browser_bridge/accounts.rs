@@ -37,8 +37,11 @@ impl Environments {
                 ))
             })
             .map_err(|e| e.to_string())?;
-        for row in rows {
-            let (id, platform, profile) = row.map_err(|e| e.to_string())?;
+        let accounts = rows
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        drop(stmt);
+        for (id, platform, profile) in accounts {
             if !profile
                 .strip_prefix("profile-")
                 .is_some_and(|s| uuid::Uuid::parse_str(s).is_ok())

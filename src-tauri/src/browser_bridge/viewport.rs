@@ -10,9 +10,11 @@ use serde_json::{Value, json};
 use tauri::State;
 use url::Url;
 
+pub(super) const RESTORED: u64 = 1;
+
 impl BrowserBridge {
     pub(super) fn present(&self, id: &str) -> Result<(), String> {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(RESTORED + 1);
         self.state.lock().map_err(|e| e.to_string())?.presentation = Some((
             NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             id.to_owned(),

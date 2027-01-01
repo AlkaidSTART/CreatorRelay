@@ -85,10 +85,6 @@ pub(crate) fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error:
         );
     }
     let environments = browser_bridge::accounts::Environments::default();
-    #[cfg(target_os = "macos")]
-    if let Err(e) = environments.restore(&conn, &platform_session_root, &database_path) {
-        let _ = logging::append_log(&log_path, "warn", "startup.browser", &e);
-    }
     app.manage(AppState {
         db: Mutex::new(conn),
         history_root,
@@ -104,5 +100,28 @@ pub(crate) fn initialize(app: &mut tauri::App) -> Result<(), Box<dyn std::error:
         browser_bridge,
     });
 
+    // Process ownership checks and CDP handshakes must not delay the first window.
+    #[cfg(target_os = "macos")]
+    {
+        let handle = app.handle().clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let state = handle.state::<AppState>();
+            let result = Connection::open_with_flags(
+                &state.database_path,
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .map_err(|e| e.to_string())
+            .and_then(|reader| {
+                state.environments.restore(
+                    &reader,
+                    &state.platform_session_root,
+                    &state.database_path,
+                )
+            });
+            if let Err(e) = result {
+                let _ = logging::append_log(&state.log_path, "warn", "startup.browser", &e);
+            }
+        });
+    }
     Ok(())
 }

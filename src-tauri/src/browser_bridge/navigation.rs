@@ -21,7 +21,8 @@ impl BrowserBridge {
         platform: &str,
     ) -> Result<(), String> {
         let _operation = self.operations.lock().map_err(|e| e.to_string())?;
-        if !self.connect_internal(false)?.devtools_ready {
+        // A user-initiated open may have won the race with background recovery.
+        if self.status()?.devtools_ready || !self.connect_internal(false)?.devtools_ready {
             return Ok(());
         }
         let link = creator_centers::list(conn, Some(platform))?
@@ -34,8 +35,8 @@ impl BrowserBridge {
             state.current_platform_id = Some(platform.into());
             state.current_target_id = Some(tab.id.clone());
             state.current_url = Some(tab.url);
-            drop(state);
-            self.present(&tab.id)?;
+            // Restored tabs share the lowest priority, even if recovery completes late.
+            state.presentation = Some((super::viewport::RESTORED, tab.id));
         }
         Ok(())
     }

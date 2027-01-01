@@ -46,11 +46,15 @@ pub(crate) fn test_ai_provider(
     ai::test_provider_with_vault(&conn, &provider_id, &ai::keyring_vault())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn ai_generate(
     request: ai::AiGenerateRequest,
     state: State<'_, AppState>,
 ) -> Result<ai::AiGenerateResult, String> {
-    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    // Keep the main connection available while waiting for the model.
+    let conn = rusqlite::Connection::open_with_flags(
+        &state.database_path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE,
+    ).map_err(|e| e.to_string())?;
     ai::generate_with_vault(&conn, &request, &ai::keyring_vault())
 }

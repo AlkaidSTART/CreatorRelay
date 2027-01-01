@@ -8,6 +8,12 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 账号浏览器启动与滚动
+
+- 已实现 macOS [后台重连](../src-tauri/src/app/setup.rs)、手动打开优先、[首屏复用](../src/features/creator-center/BrowserWorkspace.tsx)及[滚动合并](../src/features/creator-center/browserInput.ts)。
+- [验证记录](verification/M3-verification-2027-01-01.md#账号浏览器启动与滚动) 覆盖本地测试与端口轮询实验。真实平台首屏时长和高负载下滚动手感未实测。
+- 本批部分验证，未新增验收报告。下一步用真实多账号工作区对比从启动到首次可交互的耗时。
+
 ### 2027-01-01 · macOS 重启后恢复账号浏览器
 
 - 本批已实现。启动时检查已启用账号的目录锁，[重连逻辑](../src-tauri/src/browser_bridge/reconnect.rs) 核对进程和端口后独占接入，复用平台标签。账号选择页提供重新连接操作。

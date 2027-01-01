@@ -17,6 +17,7 @@ import {
 } from "@/components/Icons";
 
 export type RouteId =
+  | "workbench"
   | "dashboard"
   | "studio"
   | "publishing"
@@ -57,6 +58,17 @@ export interface NavGroupMeta {
 }
 
 export const PRD_ROUTES: RouteMeta[] = [
+  {
+    id: "workbench",
+    path: "/workbench",
+    label: "AI 工作台",
+    priority: "P0",
+    group: "sop",
+    icon: Sparkles,
+    availability: "available",
+    milestone: "M7",
+    hint: "从指令到复盘，跟踪五步创作发布流程",
+  },
   // 核心创作发布 SOP（按执行顺序 1 -> 5）
   {
     id: "platforms",
@@ -224,21 +236,22 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
 ];
 
-export const SOP_ROUTES = PRD_ROUTES.filter((route) => route.group === "sop");
+export const PRIMARY_ROUTES = PRD_ROUTES.filter((route) => route.group === "sop");
+export const SOP_ROUTES = PRIMARY_ROUTES.filter((route) => route.step !== undefined);
 export const ASSIST_ROUTES = PRD_ROUTES.filter((route) => route.group === "assist");
 export const INTEGRATION_ROUTES = PRD_ROUTES.filter((route) => route.group === "integration");
 export const GOVERNANCE_ROUTES = PRD_ROUTES.filter((route) => route.group === "governance");
 export const SYSTEM_ROUTES = PRD_ROUTES.filter((route) => route.group === "system");
 
 export const NAV_GROUPS: NavGroupMeta[] = [
-  { id: "sop", label: "创作发布流程", routes: SOP_ROUTES },
+  { id: "sop", label: "创作发布流程", routes: PRIMARY_ROUTES },
   { id: "assist", label: "日常辅助", routes: ASSIST_ROUTES },
   { id: "integration", label: "平台接入", routes: INTEGRATION_ROUTES },
   { id: "governance", label: "治理与诊断", routes: GOVERNANCE_ROUTES },
   { id: "system", label: "系统设置", routes: SYSTEM_ROUTES },
 ];
 
-export const PRIMARY_ROUTES = SOP_ROUTES;
+
 export const SECONDARY_ROUTES = [
   ...ASSIST_ROUTES,
   ...INTEGRATION_ROUTES,

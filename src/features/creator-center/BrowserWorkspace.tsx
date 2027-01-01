@@ -7,6 +7,8 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, LockKeyhole, Plus, Upload, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { createInputQueue } from "./browserInput";
+
 type Tab = {
   id: string;
   accountId: string;
@@ -96,6 +98,7 @@ export function BrowserRouteListener() {
     if (!visible) useBrowser.setState({ view: null, picker: false, error: "" });
     async function poll() {
       const { selected, generation, picker } = useBrowser.getState();
+      let immediate = false;
       try {
         const next = await invoke<View | null>("browser_view", {
           selected: selected || null,
@@ -106,10 +109,12 @@ export function BrowserRouteListener() {
           if (generation)
             useBrowser.setState({ selected: "", generation: "", view: null, picker: false });
         } else if (next.generation !== generation) {
+          const ready = next.tabs?.some((tab) => tab.id === next.preferred);
+          immediate = visible && !ready;
           useBrowser.setState({
             generation: next.generation,
             selected: next.preferred,
-            view: null,
+            view: ready ? { ...next, current: next.preferred } : null,
             picker: false,
             error: "",
           });
@@ -127,7 +132,7 @@ export function BrowserRouteListener() {
         if (!disposed)
           timeout = window.setTimeout(
             poll,
-            visible && useBrowser.getState().generation && !picker ? 400 : 300,
+            immediate ? 0 : visible && useBrowser.getState().generation && !picker ? 400 : 300,
           );
       }
     }
@@ -281,7 +286,12 @@ export function BrowserWorkspace() {
   const selectedTab = useRef<HTMLButtonElement>(null);
   const keyboard = useRef<HTMLTextAreaElement>(null);
   const { view, error, picker, generation } = useBrowser();
-  const queue = useRef(Promise.resolve());
+  const [enqueue] = useState(() =>
+    createInputQueue(
+      (command) => invoke<void>("browser_input", command),
+      (cause) => setError(String(cause)),
+    ),
+  );
   const lastMove = useRef(0);
   const composing = useRef(false);
   const active = view?.tabs?.find((t) => t.id === view.current);
@@ -345,16 +355,7 @@ export function BrowserWorkspace() {
   }, [id, origin, accountId, picker]);
   function send(input: Record<string, unknown>, tab = active) {
     if (!tab) return;
-    queue.current = queue.current
-      .then(() =>
-        invoke<void>("browser_input", {
-          id: tab.id,
-          accountId: tab.accountId,
-          origin: tab.origin,
-          input,
-        }),
-      )
-      .catch((e) => setError(String(e)));
+    void enqueue({ id: tab.id, accountId: tab.accountId, origin: tab.origin, input });
   }
   function point(e: React.MouseEvent<HTMLImageElement>) {
     const r = e.currentTarget.getBoundingClientRect();
