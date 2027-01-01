@@ -137,3 +137,53 @@ fn moltskin_local_compose() {
         "{res}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn startup_preserves_live_profile_and_reports_early_exit() {
+    let dir = tempfile::tempdir().unwrap();
+    let profile = dir.path();
+    let port = profile.join("DevToolsActivePort");
+    std::fs::write(&port, "keep").unwrap();
+    let lock = profile.join("SingletonLock");
+    std::os::unix::fs::symlink(format!("host-name-{}", std::process::id()), &lock).unwrap();
+    assert!(
+        super::process::prepare_profile(profile)
+            .unwrap_err()
+            .contains("仍在运行")
+    );
+    assert_eq!(std::fs::read_to_string(&port).unwrap(), "keep");
+    std::fs::remove_file(lock).unwrap();
+    super::process::prepare_profile(profile).unwrap();
+    assert!(!port.exists());
+    let mut child = std::process::Command::new("/usr/bin/false")
+        .spawn()
+        .unwrap();
+    child.wait().unwrap();
+    assert!(
+        super::process::wait_for_devtools(&mut child, profile, std::time::Instant::now())
+            .unwrap_err()
+            .contains("端口就绪前退出")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "requires installed Moltskin kernel; temporary profile only"]
+fn live_profile_owner_survives_duplicate_start() {
+    let dir = tempfile::tempdir().unwrap();
+    let first = BrowserBridge::new(dir.path().to_owned()).unwrap();
+    let second = BrowserBridge::new(dir.path().to_owned()).unwrap();
+    first.start().unwrap();
+    let port_file = dir
+        .path()
+        .join(super::MCP_PROFILE)
+        .join("DevToolsActivePort");
+    let original = std::fs::read(&port_file).unwrap();
+    assert!(second.start().unwrap_err().contains("仍在运行"));
+    assert_eq!(std::fs::read(&port_file).unwrap(), original);
+    assert!(first.status().unwrap().devtools_ready);
+    first.stop().unwrap();
+    assert!(second.start().unwrap().devtools_ready);
+    second.stop().unwrap();
+}

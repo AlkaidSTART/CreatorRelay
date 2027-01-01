@@ -34,9 +34,44 @@ pub(super) fn moltskin_executable() -> Result<PathBuf, String> {
         .ok_or_else(|| "请安装 Moltskin 内核或设置 CREATORRELAY_MOLTSKIN_PATH".into())
 }
 
-pub(super) fn wait_for_devtools(profile: &Path, deadline: Instant) -> Result<(u16, Value), String> {
+// A Chromium SingletonLock is a symlink to hostname-pid. Never remove the
+// live owner's port file or reuse a debugging endpoint from another process.
+pub(super) fn prepare_profile(profile: &Path) -> Result<(), String> {
+    #[cfg(unix)]
+    if let Ok(lock) = std::fs::read_link(profile.join("SingletonLock"))
+        && let Some(pid) = lock
+            .to_str()
+            .and_then(|s| s.rsplit_once('-'))
+            .and_then(|(_, s)| s.parse::<u32>().ok())
+            .filter(|p| *p > 0)
+        && std::process::Command::new("/bin/ps")
+            .args(["-p", &pid.to_string(), "-o", "pid="])
+            .output()
+            .is_ok_and(|o| o.status.success() && !o.stdout.is_empty())
+    {
+        return Err(format!(
+            "此账号的 Moltskin 仍在运行（进程 {pid}）。请关闭旧窗口或退出旧版 CreatorRelay 后重试。"
+        ));
+    }
+    match std::fs::remove_file(profile.join("DevToolsActivePort")) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("无法清理旧的 Moltskin 端口文件：{e}")),
+    }
+}
+
+pub(super) fn wait_for_devtools(
+    child: &mut std::process::Child,
+    profile: &Path,
+    deadline: Instant,
+) -> Result<(u16, Value), String> {
     let port_file = profile.join("DevToolsActivePort");
     loop {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            return Err(format!(
+                "Moltskin 在端口就绪前退出（{status}），请检查账号目录是否被其他实例占用。"
+            ));
+        }
         if let Ok(contents) = std::fs::read_to_string(&port_file)
             && let Some(port) = contents
                 .lines()
@@ -44,7 +79,14 @@ pub(super) fn wait_for_devtools(profile: &Path, deadline: Instant) -> Result<(u1
                 .and_then(|line| line.parse::<u16>().ok())
         {
             match get_json(&format!("http://127.0.0.1:{port}/json/version")) {
-                Ok(value) => return Ok((port, value)),
+                Ok(value) => {
+                    let path = contents.lines().nth(1).unwrap_or_default();
+                    if path.starts_with("/devtools/browser/")
+                        && value["webSocketDebuggerUrl"] == format!("ws://127.0.0.1:{port}{path}")
+                    {
+                        return Ok((port, value));
+                    }
+                }
                 Err(error) if Instant::now() < deadline => {
                     let _ = error;
                     thread::sleep(Duration::from_millis(150));

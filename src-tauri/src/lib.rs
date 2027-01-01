@@ -153,6 +153,18 @@ pub fn run() {
             commands::mcp::assistant_context_preview,
             commands::mcp::assistant_generate_reply
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running CreatorRelay");
+        .build(tauri::generate_context!())
+        .expect("error while building CreatorRelay")
+        .run(|handle, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                use tauri::Manager;
+                if let Some(state) = handle.try_state::<app::AppState>()
+                    && let Ok(environments) = state.browsers()
+                {
+                    for environment in environments {
+                        let _ = environment.bridge.stop();
+                    }
+                }
+            }
+        });
 }

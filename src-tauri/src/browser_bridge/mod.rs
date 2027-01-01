@@ -166,14 +166,18 @@ impl BrowserBridge {
         }
         state.child = None;
         let profile = state.profile_directory.clone();
-        let _ = std::fs::remove_file(profile.join("DevToolsActivePort"));
+        state.devtools_port = None;
+        if let Err(error) = process::prepare_profile(&profile) {
+            state.last_error = Some(error.clone());
+            return Err(error);
+        }
         let executable = state
             .executable
             .clone()
             .or_else(|| moltskin_executable().ok())
             .ok_or_else(|| "请安装 Moltskin 内核或设置 CREATORRELAY_MOLTSKIN_PATH".to_string())?;
         state.executable = Some(executable.clone());
-        let child = Command::new(&executable)
+        let mut child = Command::new(&executable)
             .args(
                 self.hardware_seed
                     .map(|n| format!("--moltskin-hardware-seed={n}")),
@@ -195,27 +199,24 @@ impl BrowserBridge {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|error| format!("无法启动专用 Moltskin：{error}"))?;
-        state.child = Some(child);
         state.last_error = None;
         drop(state);
-        let (port, version) =
-            match wait_for_devtools(&profile, Instant::now() + Duration::from_secs(15)) {
-                Ok(result) => result,
-                Err(error) => {
-                    let mut state = self
-                        .state
-                        .lock()
-                        .map_err(|lock_error| lock_error.to_string())?;
-                    if let Some(mut child) = state.child.take() {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                    }
-                    state.devtools_port = None;
-                    state.last_error = Some(error.clone());
-                    return Err(error);
-                }
-            };
+        let result = wait_for_devtools(
+            &mut child,
+            &profile,
+            Instant::now() + Duration::from_secs(15),
+        );
         let mut state = self.state.lock().map_err(|error| error.to_string())?;
+        let (port, version) = match result {
+            Ok(result) => result,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                state.last_error = Some(error.clone());
+                return Err(error);
+            }
+        };
+        state.child = Some(child);
         state.devtools_port = Some(port);
         state.browser_version = version
             .get("Browser")

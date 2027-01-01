@@ -36,3 +36,4 @@
 - 根目录 `pnpm typecheck` 通过，`pnpm test` 18 文件 65 通过，覆盖待绑定、一致、错号、未检测、登录页和禁用情形。`pnpm lint` 无错误，原有 navigation.ts 和 OverviewTrendChart.tsx 两条告警。
 - src-tauri 下 `cargo test --lib` 86 通过、5 忽略。`cargo test --lib moltskin_local_compose -- --ignored` 通过。追加模拟首页样本后 `cargo test --lib moltskin_local_compose -- --ignored --nocapture` 1 通过。识别昵称时跳过账号状态文字，遇多个不同 ID 拒绝识别。
 - M8-AC-03、07 相关增量 partial，其他 AC 本轮 not verified。只在运行中的对应账号创作首页检测可见数字 ID，不将其写成 API 授权。真实账号登录、绑定与退出的桌面端到端流程未验证。
+- 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.59 MiB）。
