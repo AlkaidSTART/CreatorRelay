@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PUBLISH_STATUS_META, contentKindText, taskActionSummary } from "@/utils/operations";
-import { STATUS_TONE, formatTime, isUncertain } from "../model";
+import { STATUS_TONE, formatTime, isBrowserPost, isUncertain } from "../model";
 import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["publishTaskList"];
@@ -56,12 +56,7 @@ export function PublishTaskList({
                 task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
 
               const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
-              const hasXhsAutoCompose =
-                isManualPending &&
-                task.platformId === "xiaohongshu" &&
-                task.contentKind === "imageText" &&
-                !task.externalId;
-
+              const hasXhsAutoCompose = isManualPending && isBrowserPost(task) && !task.errorCode;
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -89,7 +84,12 @@ export function PublishTaskList({
                       <div className="mt-1 truncate text-xs text-ink-muted">
                         {task.platformName} · {task.accountAlias} ·{" "}
                         {contentKindText(task.contentKind)} ·{" "}
-                        {task.executionMode === "auto" ? "自动发布" : "人工发布"} ·{" "}
+                        {isBrowserPost(task)
+                          ? "浏览器发布"
+                          : task.executionMode === "auto"
+                            ? "自动发布"
+                            : "人工发布"}{" "}
+                        ·{" "}
                         {task.scheduledAt
                           ? `计划 ${formatTime(task.scheduledAt)}`
                           : formatTime(task.updatedAt)}
@@ -112,7 +112,7 @@ export function PublishTaskList({
                   {/* Fixed Status Column */}
                   <div className="shrink-0">
                     <StatusText tone={tone} variant="plain">
-                      {meta.label}
+                      {isUncertain(task) ? "待核对" : hasXhsAutoCompose ? "待提交" : meta.label}
                     </StatusText>
                   </div>
 
@@ -157,9 +157,9 @@ export function PublishTaskList({
                         variant="primary"
                         size="sm"
                         disabled={working}
-                        onClick={() => void handleCompose(task)}
+                        onClick={() => void handlePreview(task)}
                       >
-                        填入 Moltskin
+                        预览并发布
                       </Button>
                     )}
 
@@ -191,18 +191,19 @@ export function PublishTaskList({
                         >
                           核对平台结果
                         </Button>
-                      ) : (
+                      ) : hasXhsAutoCompose ? null : (
                         <Button
-                          variant={hasXhsAutoCompose ? "secondary" : "primary"}
+                          variant="primary"
                           size="sm"
                           onClick={() => void handleStartManual(task)}
                         >
-                          {hasXhsAutoCompose ? "手动发布包" : "开始人工发布"}
+                          开始人工发布
                         </Button>
                       ))}
 
                     {task.status === "NEEDS_MANUAL_ACTION" &&
                       !task.paused &&
+                      !hasXhsAutoCompose &&
                       !isUncertain(task) && (
                         <Button
                           variant="secondary"
@@ -243,6 +244,19 @@ export function PublishTaskList({
                             </DropdownMenuItem>
                           )}
 
+                          {hasXhsAutoCompose && (
+                            <>
+                              <DropdownMenuItem
+                                disabled={working}
+                                onSelect={() => void handleCompose(task)}
+                              >
+                                仅填写图文
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => void handleStartManual(task)}>
+                                导出人工发布包
+                              </DropdownMenuItem>
+                            </>
+                          )}
                           {isManualPending && (
                             <>
                               <DropdownMenuItem onSelect={() => void handleOpenPlatform(task)}>

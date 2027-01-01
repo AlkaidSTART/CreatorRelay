@@ -86,7 +86,10 @@ export function buildDraftTargets(
         source: "platform",
         capability: "restricted",
         selectable: true,
-        reason: "小红书通过Moltskin 浏览器人工协作发布；生成平台稿后请核对账号绑定并手动提交",
+        reason:
+          kind === "imageText"
+            ? "可在发布中心上传图文，核对后由浏览器提交"
+            : "请在内置浏览器核对账号后手动发布",
       });
       continue;
     }

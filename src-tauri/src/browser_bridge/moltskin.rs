@@ -116,14 +116,24 @@ pub(crate) fn xhs_identity(
 
 #[tauri::command(async)]
 pub(crate) fn xhs_compose(
+    app: tauri::AppHandle,
+    publish: Option<bool>,
     state: State<'_, AppState>,
     task_id: String,
     version: String,
-) -> Result<(), String> {
-    let (bridge, uid, post, images) = {
+) -> Result<String, String> {
+    let submit = publish.unwrap_or(false);
+    let (bridge, uid, account_id, alias, post, images, workspace) = {
         let db = state.db.lock().map_err(|e| e.to_string())?;
         let ws = active_workspace(&db)?.ok_or("请先选择工作区")?;
-        let (uid,account_id):(String,String)=db.query_row("SELECT a.uid,a.id FROM publish_tasks t JOIN platform_accounts a ON t.account_id=a.id WHERE t.id=? AND t.content_version=? AND t.platform_id='xiaohongshu' AND a.platform_id=t.platform_id AND a.uid<>'' AND t.status='NEEDS_MANUAL_ACTION' AND t.is_paused=0 AND t.execution_mode='manual' AND coalesce(t.external_id,'')=''",params![task_id,version],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|"请先绑定账号并确认当前版本的人工发布任务")?;
+        let (uid,account_id,alias):(String,String,String)=db.query_row("SELECT a.uid,a.id,a.alias FROM publish_tasks t JOIN platform_accounts a ON t.account_id=a.id WHERE t.id=? AND t.content_version=? AND t.platform_id='xiaohongshu' AND a.platform_id=t.platform_id AND a.uid<>'' AND a.enabled=1 AND t.error_code IS NULL AND t.confirmed_at IS NOT NULL AND t.status='NEEDS_MANUAL_ACTION' AND t.is_paused=0 AND t.execution_mode='manual' AND coalesce(t.external_id,'')=''",params![task_id,version],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"请先绑定账号并确认当前版本的人工发布任务")?;
+        if submit {
+            let task = crate::operations::publish_task(&db, &task_id)?;
+            if task.scheduled_at.is_some() {
+                return Err("定时任务不能立即提交".into());
+            }
+            crate::operations::check_browser_cover(&db, &ws, &task_id)?;
+        }
         let load = |index| crate::operations::image_post(&db, &ws, &task_id, index);
         let post = load(None)?;
         let images = (0..post["count"].as_u64().ok_or("缺少图片")? as usize)
@@ -132,10 +142,17 @@ pub(crate) fn xhs_compose(
         (
             state.browser_for(&db, XHS, Some(&account_id))?,
             uid,
+            account_id,
+            alias,
             post,
             images,
+            ws,
         )
     };
+    if !bridge.status()?.devtools_ready {
+        let reader = rusqlite::Connection::open(&state.database_path).map_err(|e| e.to_string())?;
+        bridge.open_creator_center(&reader, XHS)?;
+    }
     bridge.with_current(XHS, |target, _| {
         let identity = isolated(target, "if(location.pathname.startsWith('/publish/')) throw Error('请先核对已有草稿并返回小红书首页'); return readVisibleIdentity()")?;
         if identity["uid"] != uid {
@@ -162,14 +179,71 @@ pub(crate) fn xhs_compose(
                     Value::Array(images)
                 );
                 return isolated(target, &script).and_then(|ok| {
-                    if ok == true {
-                        Ok(())
-                    } else {
-                        Err("请核对图文".into())
+                    if ok!=true{return Err("请核对图文".into())}
+                    if !submit{return Ok("已填入图文，请在浏览器核对后自行发布".into())}
+                    use tauri_plugin_dialog::{DialogExt,MessageDialogButtons};
+                    let form=|reviewed:&Value|isolated(target,&format!("return ({})({job},{reviewed})",include_str!("xhs_submit.js")));
+                    let snapshot=form(&Value::Null)?;
+                    let prompt=format!("小红书 · {alias}（{uid}）\n{}\n共 {} 张图片，首图为封面。确认后立即公开发布。",post["title"].as_str().unwrap_or_default(),post["count"]);
+                    if !app.dialog().message(prompt).title("确认发布图文").buttons(MessageDialogButtons::OkCancelCustom("确认发布".into(),"暂不发布".into())).blocking_show(){
+                        return Ok("未提交，图文已留在编辑页".into())
                     }
+                    verify_session(&bridge,&uid)?;
+                    if form(&Value::Null)?!=snapshot{return Err("表单已变化，未提交".into())}
+                    {
+                        // with_current holds the browser operation lock. Never wait on
+                        // AppState.db here: other commands take those locks in reverse.
+                        let mut db=state.db.try_lock().map_err(|_|"数据库忙，未提交，请核对页面")?;
+                        if active_workspace(&db)?.as_deref()!=Some(workspace.as_path()) || crate::operations::image_post(&db,&workspace,&task_id,None)?!=post{
+                            return Err("工作区或内容发生变化，未提交".into())
+                        }
+                        crate::operations::claim_browser_submission(&mut db,&task_id,&version,&account_id,&uid)?;
+                    }
+                    let uncertain="提交结果待核对，请查看小红书笔记管理，勿重复发布";
+                    // Navigation can destroy the JS context before the click returns.
+                    // Observe the receipt even in that case. Never dispatch twice.
+                    let _=form(&snapshot);
+                    let check=format!("return ({})()",include_str!("xhs_receipt.js"));
+                    for _ in 0..40{
+                        std::thread::sleep(std::time::Duration::from_millis(400));
+                        if let Ok(Value::String(note))=isolated(target,&check){
+                            let mut db=state.db.try_lock().map_err(|_|uncertain)?;
+                            crate::operations::record_browser_receipt(&mut db,&task_id,&note).map_err(|_|uncertain)?;
+                            return Ok("小红书发布成功，已归档作品".into())
+                        }
+                    }
+                    Err(uncertain.into())
                 });
             }
         }
         Err("编辑器未就绪，请检查登录状态".into())
     })
+}
+
+// The editor does not always show the UID. Check a fresh creator homepage
+// in this exact account process without replacing the reviewed editor.
+fn verify_session(bridge: &super::BrowserBridge, uid: &str) -> Result<(), String> {
+    let port = bridge
+        .state
+        .lock()
+        .map_err(|e| e.to_string())?
+        .devtools_port
+        .ok_or("浏览器已关闭")?;
+    let home = super::tabs::new_tab(port, "https://creator.xiaohongshu.com/new/home")?;
+    let mut result = Err("未能再次验证小红书账号，未提交".into());
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        if let Ok(identity) = isolated(&home, "return readVisibleIdentity()")
+            && let Some(actual) = identity["uid"].as_str()
+        {
+            if actual == uid {
+                result = Ok(())
+            } else {
+                result = Err("小红书账号已切换，未提交".into())
+            }
+            break;
+        }
+    }
+    let _ = super::cdp::cdp_command(&home.websocket_url, "Page.close", json!({}));
+    result
 }

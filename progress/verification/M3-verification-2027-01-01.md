@@ -38,3 +38,4 @@ M3-AC-05 本地浏览器会话隔离 pass。两个临时小红书账号同时访
 - 用户仅批准关闭上述两个旧进程。核对可执行文件、目录、锁、回环监听者后，使用 Node WebSocket 向对应浏览器分别发送 Browser.close。首个连接关闭时报告 WebSocket error，复查 3417 已退出。2725 返回确认。`ps -p 3417,2725 -o pid,ppid,stat` 无进程，`find "$HOME/Library/Application Support/com.allure.creatorrelay/platform-sessions" -name SingletonLock` 无锁。未删除账号数据。
 - 在 src-tauri 执行 `cargo test --lib` 87 通过、6 忽略。`cargo test --lib live_profile_owner_survives_duplicate_start -- --ignored --nocapture` 1 通过，第二实例被拒绝，原端口文件不变，原实例关闭后新实例可启动。`cargo test --lib concurrent_profiles_and_frame_rate -- --ignored --nocapture` 1 通过，双账号隔离及重启通过。
 - M3-AC-05 临时账号隔离 pass，M3-AC-01 生命周期 partial，其余 AC 本轮 not verified。未操作真实平台页面，未实测 Tauri 整体退出。强制终止或开发模式热重启可能绕过退出回调。Unix 使用 SingletonLock 检查，不自动结束其他实例。Windows 未验证。
+- 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.61 MiB）。

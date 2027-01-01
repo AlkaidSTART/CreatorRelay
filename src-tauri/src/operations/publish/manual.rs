@@ -9,6 +9,9 @@ pub fn complete_manual_publish_task(
     task_id: &str,
     input: &ManualCompletionInput,
 ) -> Result<PublishTask, String> {
+    if task_record(conn, task_id)?.next_action.as_deref() == Some("verify_browser_submission") {
+        return Err("请先核对浏览器提交结果".into());
+    }
     finish(conn, task_id, input, "manual")
 }
 
@@ -68,4 +71,101 @@ pub(crate) fn finish(
         &format!("externalId={external_id}"),
     )?;
     publish_task(conn, task_id)
+}
+
+// Commit the uncertainty marker before dispatch. A crash or lost CDP reply must not
+// turn a possibly submitted post back into a retryable task.
+pub(crate) fn claim_browser_submission(
+    conn: &mut Connection,
+    id: &str,
+    version: &str,
+    account: &str,
+    uid: &str,
+) -> Result<(), String> {
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    let n=tx.execute("UPDATE publish_tasks SET error_code='RESULT_UNCERTAIN',
+        error_message='提交结果待核对，请先查看小红书笔记管理，切勿重复发布',
+        next_action='verify_browser_submission', attempt_count=attempt_count+1,updated_at=?1
+        WHERE id=?2 AND content_version=?3 AND account_id=?4 AND status='NEEDS_MANUAL_ACTION'
+        AND platform_id='xiaohongshu' AND execution_mode='manual' AND confirmed_at IS NOT NULL
+        AND scheduled_at IS NULL AND is_paused=0 AND error_code IS NULL AND coalesce(external_id,'')=''
+        AND EXISTS(SELECT 1 FROM platform_accounts WHERE id=?4 AND uid=?5 AND uid<>'' AND enabled=1 AND platform_id='xiaohongshu')",
+        params![Utc::now().to_rfc3339(),id,version,account,uid]).map_err(|e|e.to_string())?;
+    if n != 1 {
+        return Err("任务或账号已变化，或已经提交，请核对结果".into());
+    }
+    insert_task_event(
+        &tx,
+        id,
+        "BROWSER_SUBMIT_CONFIRMED",
+        "已确认小红书图文提交，等待平台回执",
+    )?;
+    tx.commit().map_err(|e| e.to_string())
+}
+
+pub(crate) fn record_browser_receipt(
+    conn: &mut Connection,
+    id: &str,
+    note: &str,
+) -> Result<(), String> {
+    if note.len() != 24 || !note.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("无效的小红书作品 ID".into());
+    }
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    let task = task_record(&tx, id)?;
+    if task.platform_id != "xiaohongshu"
+        || task.error_code.as_deref() != Some("RESULT_UNCERTAIN")
+        || task.next_action.as_deref() != Some("verify_browser_submission")
+    {
+        return Err("任务状态变化，请人工核对结果".into());
+    }
+    finish(
+        &tx,
+        id,
+        &ManualCompletionInput {
+            external_id: Some(note.into()),
+            external_url: Some(format!("https://www.xiaohongshu.com/explore/{note}")),
+        },
+        "browser",
+    )?;
+    tx.commit().map_err(|e| e.to_string())
+}
+
+#[test]
+fn browser_receipt_requires_single_matching_confirmed_attempt() {
+    let mut db = Connection::open_in_memory().unwrap();
+    crate::database::migrate(&mut db).unwrap();
+    db.execute_batch("INSERT INTO platform_accounts(id,platform_id,alias,uid,status,profile_id,credential_ref,created_at,updated_at)
+      VALUES('a','xiaohongshu','测试','123456','UNAUTHORIZED','p','r','now','now');
+      INSERT INTO publish_tasks(id,source_type,source_id,content_id,content_version,content_kind,platform_id,platform_name,account_id,account_alias,title,status,idempotency_key,created_at,updated_at)
+      VALUES('t','content','s','c','v','imageText','xiaohongshu','小红书','a','测试','测试','NEEDS_MANUAL_ACTION','k','now','now');").unwrap();
+    let claim = |db: &mut Connection| claim_browser_submission(db, "t", "v", "a", "123456");
+    assert!(claim(&mut db).is_err());
+    db.execute("UPDATE publish_tasks SET confirmed_at='now'", [])
+        .unwrap();
+    assert!(claim_browser_submission(&mut db, "t", "v", "a", "222222").is_err());
+    assert!(claim_browser_submission(&mut db, "t", "old", "a", "123456").is_err());
+    claim(&mut db).unwrap();
+    assert!(claim(&mut db).is_err());
+    assert!(record_browser_receipt(&mut db, "t", "bad").is_err());
+    assert_eq!(
+        publish_task(&db, "t").unwrap().error_code.as_deref(),
+        Some("RESULT_UNCERTAIN")
+    );
+    let note = "0123456789abcdef01234567";
+    record_browser_receipt(&mut db, "t", note).unwrap();
+    assert_eq!(
+        publish_task(&db, "t").unwrap().status,
+        PublishTaskStatus::Success
+    );
+    assert!(record_browser_receipt(&mut db, "t", note).is_err());
+    assert_eq!(
+        db.query_row(
+            "SELECT count(*) FROM external_works WHERE source='browser' AND external_id=?",
+            [note],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
 }

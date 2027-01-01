@@ -5,14 +5,9 @@ import type { usePublishing } from "../hooks/usePublishing";
 
 type Props = ReturnType<typeof usePublishing>["publishPreviewModal"];
 
-export function PublishPreviewModal({
-  showToast,
-  preview,
-  cancelTask,
-  clearPreview,
-  confirming,
-  handleConfirm,
-}: Props) {
+export function PublishPreviewModal({ preview, clearPreview, confirming, handleConfirm }: Props) {
+  const action = preview?.actions.find((item) => item.id === "browser_publish");
+  const browser = action?.available;
   return (
     preview && (
       <div
@@ -40,31 +35,21 @@ export function PublishPreviewModal({
             </button>
           </div>
 
-          <div className="mt-4 divide-y divide-line border-y border-line text-sm">
-            <div className="flex items-center justify-between py-2">
-              <span className="text-ink-muted">执行方式</span>
-              <span className="text-ink">
-                {preview.executionMode === "auto" ? "自动发布" : "人工发布"}
-              </span>
+          {browser ? (
+            <p className="mt-4 border-y border-line py-3 text-xs leading-5 text-ink-secondary">
+              自动上传并填写图文，首图为封面。核对后点击「确认发布」才会公开提交。
+            </p>
+          ) : (
+            <div className="mt-4 border-y border-line py-3 text-xs text-ink-secondary">
+              {preview.executionMode === "auto" ? "自动发布" : "人工发布"}
+              {preview.capabilityReason && (
+                <span> · {action?.reason ?? preview.capabilityReason}</span>
+              )}
             </div>
-            <div className="flex items-center justify-between py-2">
-              <span className="text-ink-muted">运行时能力</span>
-              <span className="text-ink">{preview.capability}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4 py-2">
-              <span className="text-ink-muted">内容版本</span>
-              <span className="truncate text-xs text-ink-secondary">
-                {preview.task.contentVersion}
-              </span>
-            </div>
-          </div>
-
-          {preview.capabilityReason && (
-            <p className="mt-3 text-xs text-warn">{preview.capabilityReason}</p>
           )}
 
           <div className="mt-4">
-            <h3 className="text-xs font-medium text-ink-secondary">正文 / 短文案</h3>
+            <h3 className="text-xs font-medium text-ink-secondary">正文</h3>
             <pre className="mt-2 max-h-40 overflow-y-auto border border-line bg-canvas p-3 font-sans text-xs whitespace-pre-wrap text-ink-secondary">
               {preview.task.body || "该形态无 Markdown 正文，请核对下方媒体文件。"}
             </pre>
@@ -74,16 +59,14 @@ export function PublishPreviewModal({
                   {preview.task.tags.length > 0 && (
                     <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
                   )}
-                  <p>
-                    Moltskin
-                    将按下方顺序上传图片并填写文案。请在小红书核对封面和话题后点击发布，发布后请手动回传结果。
-                  </p>
                 </div>
               )}
           </div>
 
           <div className="mt-4">
-            <h3 className="text-xs font-medium text-ink-secondary">媒体顺序与封面</h3>
+            <h3 className="text-xs font-medium text-ink-secondary">
+              媒体 · {preview.task.media.length}
+            </h3>
             {preview.task.media.length > 0 ? (
               <ol className="mt-2 divide-y divide-line border-y border-line">
                 {preview.task.media
@@ -93,15 +76,15 @@ export function PublishPreviewModal({
                     else ordered.splice(index, 0, asset);
                     return ordered;
                   }, [])
-                  .map((asset) => (
+                  .map((asset, index) => (
                     <li
                       key={asset.id}
                       className="flex items-center gap-3 py-2 text-xs text-ink-secondary"
                     >
                       <span className="w-4 text-ink-muted">{asset.order}</span>
                       <span className="min-w-0 flex-1 truncate">{asset.originalName}</span>
-                      <span className="text-ink-muted">{asset.mimeType}</span>
-                      {preview.task.cover?.id === asset.id && (
+
+                      {(browser ? index === 0 : preview.task.cover?.id === asset.id) && (
                         <span className="text-accent-deep">封面</span>
                       )}
                     </li>
@@ -110,7 +93,8 @@ export function PublishPreviewModal({
             ) : (
               <p className="mt-2 text-xs text-ink-muted">此形态无媒体文件。</p>
             )}
-            {preview.task.cover &&
+            {!browser &&
+              preview.task.cover &&
               !preview.task.media.some((asset) => asset.id === preview.task.cover?.id) && (
                 <p className="mt-2 text-xs text-ink-secondary">
                   独立封面：{preview.task.cover.originalName}
@@ -126,48 +110,24 @@ export function PublishPreviewModal({
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <Button
-              variant="ghost"
-              size="md"
-              className="text-err"
-              onClick={async () => {
-                const updated = await cancelTask(preview.taskId, "用户在发布确认界面取消");
-                if (updated) showToast("发布任务已取消");
-              }}
-            >
-              取消任务
+          <div className="mt-6 flex items-center justify-end gap-3">
+            <Button variant="secondary" size="md" disabled={confirming} onClick={clearPreview}>
+              返回
             </Button>
-            <div className="flex flex-wrap items-center gap-2">
-              {preview.executionMode === "manual" &&
-                !preview.task.scheduledAt &&
-                preview.task.platformId === "xiaohongshu" &&
-                preview.task.contentKind === "imageText" && (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    disabled={!preview.validation.ok || !preview.confirmationToken || confirming}
-                    onClick={() => void handleConfirm(true)}
-                  >
-                    上传图文到小红书，留待本人发布
-                  </Button>
-                )}
-              <Button variant="secondary" size="md" onClick={clearPreview}>
-                返回检查
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                disabled={!preview.validation.ok || !preview.confirmationToken || confirming}
-                onClick={() => void handleConfirm()}
-              >
-                {confirming
-                  ? "正在执行..."
+            <Button
+              variant="primary"
+              size="md"
+              disabled={!preview.validation.ok || !preview.confirmationToken || confirming}
+              onClick={() => void handleConfirm(Boolean(browser))}
+            >
+              {confirming
+                ? "处理中…"
+                : browser
+                  ? "上传并核对"
                   : preview.executionMode === "auto"
                     ? "确认并自动发布"
-                    : "确认并进入人工发布"}
-              </Button>
-            </div>
+                    : "进入人工发布"}
+            </Button>
           </div>
         </div>
       </div>

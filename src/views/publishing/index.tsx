@@ -31,9 +31,9 @@ export function PublishingPage() {
   const successCount = tasks.filter((task) => task.status === "SUCCESS").length;
   const sopHint =
     createdCount > 0
-      ? `有 ${createdCount} 条待确认任务：先点「预览并确认」锁定内容版本，再进入人工发布或上传。`
+      ? `有 ${createdCount} 条任务待确认。小红书图文可在上传后核对并发布。`
       : manualCount > 0
-        ? `有 ${manualCount} 条待人工处理任务：按每条任务下方的提示操作。已提交的作品请先核对结果，勿重复发布。`
+        ? `有 ${manualCount} 条任务待处理。已提交的作品请先核对结果，勿重复发布。`
         : successCount > 0
           ? `已有 ${successCount} 条已发布记录。下一步前往内容中心同步线上作品与指标。`
           : "第 3 步：先在内容工作室的「平台稿」面板创建发布任务，再回到本页预览、发布并回传结果。";

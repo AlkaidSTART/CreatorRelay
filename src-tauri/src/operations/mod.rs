@@ -102,3 +102,29 @@ pub(crate) fn image_post(
         json!({"title":task.title.trim(),"body":task.body.trim(),"tags":source.tags,"count":media.len()}),
     )
 }
+pub(crate) use publish::{claim_browser_submission, record_browser_receipt};
+
+pub(crate) fn check_browser_cover(
+    conn: &Connection,
+    workspace: &Path,
+    id: &str,
+) -> Result<(), String> {
+    let task = publish::task_record(conn, id)?;
+    let Some(cover) = task.cover()? else {
+        return Ok(());
+    };
+    let media = task.media()?;
+    let first = media.iter().min_by_key(|a| a.order).ok_or("没有首图")?;
+    let read = |asset: &str| match task.source_type {
+        PublishSourceType::Content => {
+            content::read_content_asset(workspace, &task.content_id, asset)
+        }
+        PublishSourceType::PlatformDraft => {
+            content::read_platform_draft_asset(workspace, &task.source_id, asset)
+        }
+    };
+    if cover.byte_size != first.byte_size || read(&cover.id)?.bytes != read(&first.id)?.bytes {
+        return Err("独立封面与首图不同，请改用人工发布或将封面排在第一张".into());
+    }
+    Ok(())
+}

@@ -72,19 +72,20 @@ export function usePublishing() {
     }
   }
 
-  async function handleCompose(task: PublishTask) {
+  async function handleCompose(task: PublishTask, publish = false) {
     try {
       setWorking(true);
-      await invoke("xhs_compose", {
+      const message = await invoke<string>("xhs_compose", {
+        publish,
         taskId: task.id,
         version: task.contentVersion,
       });
-      showToast("已填入 Moltskin，请核对后本人发布并回传结果。");
-      await loadTasks();
+      showToast(message);
     } catch (error) {
       showToast(String(error));
     } finally {
       setWorking(false);
+      await loadTasks();
     }
   }
 
@@ -94,7 +95,8 @@ export function usePublishing() {
     try {
       const task = await confirmTask(preview.taskId, preview.confirmationToken);
       if (task) {
-        if (compose && task.status === "NEEDS_MANUAL_ACTION") return await handleCompose(task);
+        if (compose && task.status === "NEEDS_MANUAL_ACTION")
+          return await handleCompose(task, true);
         showToast(
           task.status === "SUCCESS"
             ? "发布成功，外部作品已归档"
@@ -202,9 +204,7 @@ export function usePublishing() {
       handleOpenResult,
     },
     publishPreviewModal: {
-      showToast,
       preview,
-      cancelTask,
       clearPreview,
       confirming,
       handleConfirm,

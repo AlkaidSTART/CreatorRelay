@@ -130,10 +130,55 @@ fn moltskin_local_compose() {
         "YWFh".repeat(20000)
     );
     let res=c.call("Runtime.evaluate",json!({"contextId":ctx["result"]["executionContextId"],"expression":script,"returnByValue":true,"awaitPromise":true})).unwrap();
-    bridge.stop().unwrap();
     assert_eq!(
         res["result"]["result"]["value"],
         json!([60000, "b", "正文测试 #标签", false, true]),
+        "{res}"
+    );
+    let submit = include_str!("xhs_submit.js").replace("location.pathname", "'/publish/publish'");
+    let script = format!(
+        r#"(()=>{{
+        {}
+        const submit=({});
+        const receipt=({});
+        const job={{uid:'123456',expires:Date.now()/1000+60,post:{{title:'标题测试',body:'正文测试',tags:['标签'],count:1}}}};
+        document.body.insertAdjacentHTML('beforeend','<div class="img-preview" style="height:20px;background-image:linear-gradient(red,blue)"></div>');
+        const button=document.querySelector('button');
+        let clicks=0;
+        button.onclick=()=>clicks++;
+        const reviewed=submit(job,null);
+        if(clicks||receipt())throw Error('预览不得提交或归档');
+        const blocked=()=>{{try{{submit(job,reviewed);return false}}catch{{return true}}}};
+        button.disabled=true;
+        if(!blocked())throw Error('按钮不可用');
+        button.disabled=false;
+        const body=document.querySelector('textarea');
+        const old=body.value;
+        body.value='变化';
+        if(!blocked())throw Error('内容变化');
+        body.value=old;
+        job.uid='654321';
+        if(!blocked())throw Error('账号变化');
+        job.uid='123456';
+        submit(job,reviewed);
+        if(clicks!==1||receipt())throw Error('点击不等于成功');
+        document.body.innerHTML='<div class="publish-success">发布成功</div>';
+        if(receipt())throw Error('缺少作品 ID');
+        const panel=document.querySelector('div');
+        panel.insertAdjacentHTML('beforeend','<br><a href="https://www.xiaohongshu.com/explore/0123456789abcdef01234567">查看作品</a>');
+        const id=receipt();
+        panel.insertAdjacentHTML('beforeend','<a href="https://www.xiaohongshu.com/explore/0123456789abcdef01234568">其他作品</a>');
+        return [clicks,id,receipt()];
+    }})()"#,
+        include_str!("identity.js"),
+        submit,
+        include_str!("xhs_receipt.js")
+    );
+    let res=c.call("Runtime.evaluate",json!({"contextId":ctx["result"]["executionContextId"],"expression":script,"returnByValue":true})).unwrap();
+    bridge.stop().unwrap();
+    assert_eq!(
+        res["result"]["result"]["value"],
+        json!([1, "0123456789abcdef01234567", null]),
         "{res}"
     );
 }

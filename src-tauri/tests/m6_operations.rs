@@ -1001,3 +1001,45 @@ fn m6_partial_sync_failure_is_visible_and_keeps_successful_works() {
     .unwrap();
     assert_eq!(works.len(), 4);
 }
+
+#[test]
+fn browser_publish_requires_bound_account_and_matching_first_image() {
+    let mut f = fixture();
+    insert_account(&mut f, "xhs", "xiaohongshu", "本地测试");
+    for count in [1, 2] {
+        let package = create_image_text(&f, count);
+        let tasks = create_tasks(
+            &mut f,
+            PublishSourceType::Content,
+            &package.manifest.id,
+            vec![target("xiaohongshu", "小红书", "xhs", "本地测试", None)],
+        );
+        let preview =
+            operations::prepare_publish_task(&mut f.conn, &f.runtime, &f.workspace, &tasks[0].id)
+                .unwrap();
+        let action = preview
+            .actions
+            .iter()
+            .find(|a| a.id == "browser_publish")
+            .unwrap();
+        assert_eq!(action.available, count == 1, "{:?}", action.reason);
+        if count == 2 {
+            assert!(action.reason.as_ref().unwrap().contains("封面"));
+        }
+        f.conn
+            .execute("UPDATE platform_accounts SET enabled=0 WHERE id='xhs'", [])
+            .unwrap();
+        let blocked =
+            operations::prepare_publish_task(&mut f.conn, &f.runtime, &f.workspace, &tasks[0].id)
+                .unwrap();
+        assert!(
+            blocked
+                .actions
+                .iter()
+                .any(|a| a.id == "browser_publish" && !a.available)
+        );
+        f.conn
+            .execute("UPDATE platform_accounts SET enabled=1 WHERE id='xhs'", [])
+            .unwrap();
+    }
+}

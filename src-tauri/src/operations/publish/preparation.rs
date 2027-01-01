@@ -53,6 +53,12 @@ pub fn prepare_publish_task(
 ) -> Result<PublishPreview, String> {
     let task = task_record(conn, task_id)?;
     if matches!(
+        task.error_code.as_deref(),
+        Some("RESULT_UNCERTAIN" | "RESULT_MISMATCH")
+    ) {
+        return Err("请先核对上次提交结果，不能重复发布".into());
+    }
+    if matches!(
         task.status,
         PublishTaskStatus::Success | PublishTaskStatus::Publishing | PublishTaskStatus::Cancelled
     ) {
@@ -146,7 +152,7 @@ pub fn prepare_publish_task(
             task.idempotency_key
         ),
     )?;
-    let actions = vec![
+    let mut actions = vec![
         PreviewAction {
             id: "auto_publish",
             label: "自动发布",
@@ -174,6 +180,30 @@ pub fn prepare_publish_task(
             reason: None,
         },
     ];
+    if task.platform_id == "xiaohongshu"
+        && task.content_kind.as_str() == "imageText"
+        && task.scheduled_at.is_none()
+        && execution_mode == PublishExecutionMode::Manual
+    {
+        let bound:bool=conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM platform_accounts WHERE id=? AND platform_id='xiaohongshu' AND enabled=1 AND uid<>'')",
+            [&task.account_id],|row|row.get(0)).map_err(|e|e.to_string())?;
+        let reason = if !bound {
+            Some("请先在平台账号中绑定小红书账号，或选择人工发布".to_owned())
+        } else if !validation.ok {
+            Some("请先修正内容问题".to_owned())
+        } else {
+            crate::operations::image_post(conn, workspace, &task.id, None)
+                .and_then(|_| crate::operations::check_browser_cover(conn, workspace, &task.id))
+                .err()
+        };
+        actions.push(PreviewAction {
+            id: "browser_publish".into(),
+            label: "浏览器发布".into(),
+            available: reason.is_none(),
+            reason,
+        });
+    }
     Ok(PublishPreview {
         task: task_record(conn, &task.id)?.to_view()?,
         task_id: task.id,

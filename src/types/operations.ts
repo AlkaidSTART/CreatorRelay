@@ -68,7 +68,7 @@ export interface CreatePublishTasksResult {
 }
 
 export interface PreviewAction {
-  id: "auto_publish" | "manual_package" | "cancel";
+  id: "auto_publish" | "browser_publish" | "manual_package" | "cancel";
   label: string;
   available: boolean;
   reason?: string | null;

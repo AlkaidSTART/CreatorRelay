@@ -6,7 +6,7 @@ export type TaskFilter = "ALL" | "UNCERTAIN" | PublishTaskStatus;
 export const filterOptions: Array<{ id: TaskFilter; label: string }> = [
   { id: "ALL", label: "全部任务" },
   { id: "CREATED", label: "待确认" },
-  { id: "NEEDS_MANUAL_ACTION", label: "人工处理" },
+  { id: "NEEDS_MANUAL_ACTION", label: "待处理" },
   { id: "UNCERTAIN", label: "待核对" },
   { id: "SCHEDULED", label: "定时队列" },
   { id: "SUCCESS", label: "已发布" },
@@ -43,6 +43,17 @@ export function isUncertain(task: PublishTask) {
 
 export function matchesTaskFilter(task: PublishTask, filter: TaskFilter): boolean {
   if (filter === "ALL") return true;
+  if (filter === "NEEDS_MANUAL_ACTION") return task.status === filter && !isUncertain(task);
   if (filter === "UNCERTAIN") return task.status === "NEEDS_MANUAL_ACTION" && isUncertain(task);
   return task.status === filter;
+}
+
+export function isBrowserPost(task: PublishTask) {
+  return (
+    task.platformId === "xiaohongshu" &&
+    task.contentKind === "imageText" &&
+    task.executionMode === "manual" &&
+    !task.scheduledAt &&
+    !task.externalId
+  );
 }
