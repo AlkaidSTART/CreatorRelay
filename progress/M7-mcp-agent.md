@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 工作台通用选择控件
+
+- 已实现工作台及创作者中心复用 [Select](../src/components/Select.tsx)，并新增 [Checkbox](../src/components/Checkbox.tsx) 替换各页系统默认勾选框。
+- [验证记录](verification/M7-verification-2027-01-01.md#通用选择控件) 覆盖菜单交互、复选框和打包。桌面 WebKit 尚未复核。
+- 本批部分验证，无新增验收报告。下一步在 macOS 桌面窗口检查弹层和键盘焦点。
+
+
 ### 2027-01-01 · 工作台视觉调整
 
 - 已完成 [首屏与进度条](../src/views/workbench/index.tsx)、[山景](../src/views/workbench/Landscape.tsx) 和 [主题及窗口适配](../src/views/workbench/desk.css)。保留按步骤展开与历史切换。

@@ -26,3 +26,12 @@
 - 根目录 `pnpm exec vite --port 5278 --host 127.0.0.1`，临时 Playwright 脚本 `node /tmp/desk-flow.cjs`、`node /tmp/desk-check.cjs`、`node /tmp/atelier.cjs` 通过。浏览器演示页 /#/workbench 选择掘金、纯文章后生成，刷新并创建任务，预览返回、新建和历史恢复正常。模拟回执和指标后能切换至复盘。检查浅色首屏和深色输入态。在 1280×740、970×710、825×690、1440×900 下，调整后空白工作台 scrollHeight 和 clientHeight 分别相等，宽度亦相等。
 - `pnpm test` 20 文件 71 通过。`pnpm lint` 通过，保留导航和趋势图两条原有警告。`pnpm tauri build --debug --bundles app` 成功，55.88 MiB。`git diff --check 3444434` 通过。
 - M7-AC-04 partial，验证界面步骤和历史。M7 其余 AC 本批 not verified。未调用真实模型或外部发布，未在桌面 WebKit 人工复核。未新增验收报告。
+
+## 通用选择控件
+
+2027-01-01，基线 3469d4f 加已有工作台样式、文档修改，HEAD 98d1a88。仅核对 Select、Checkbox 与相关调用点，排除前一批布局更改。
+
+- `rg -n '<Checkbox' src/views | wc -l` 共 16 处。业务页面不再直接使用原生 select 或 checkbox。
+- `pnpm exec vite --port 5278 --host 127.0.0.1` 和 `node /tmp/controls.cjs` 通过。Chrome 演示环境打开工作台，选账号、清空、重选，选择纯文章生成主稿，再新建并从历史恢复。AI 模型配置添加供应商弹窗的默认模型勾选框 appearance 为 none，点击标签和空格切换通过。临时脚本未入库。
+- `pnpm test` 20 文件 71 通过，`pnpm lint` 无错误，保留导航和趋势图两条既有警告。`pnpm tauri build --debug --bundles app` 成功，55.88 MiB。
+- M7-AC-04 partial，仅验证工作台菜单与历史切换。其余 AC 未复验，未逐页人工测试全部勾选框或桌面 WebKit。无新增验收报告。
