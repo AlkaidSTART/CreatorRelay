@@ -7,6 +7,39 @@ use crate::creator_centers;
 use url::Url;
 
 impl BrowserBridge {
+    fn existing_tab(&self, platform: &str, allowed: &Url) -> Result<Option<CdpTarget>, String> {
+        Ok(self
+            .display_tabs()?
+            .into_iter()
+            .find(|tab| url_matches_platform_id(platform, allowed, &tab.url)))
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(super) fn restore_account(
+        &self,
+        conn: &rusqlite::Connection,
+        platform: &str,
+    ) -> Result<(), String> {
+        let _operation = self.operations.lock().map_err(|e| e.to_string())?;
+        if !self.connect_internal(false)?.devtools_ready {
+            return Ok(());
+        }
+        let link = creator_centers::list(conn, Some(platform))?
+            .into_iter()
+            .next()
+            .ok_or("平台配置不可用")?;
+        let allowed = Url::parse(&link.url).map_err(|e| e.to_string())?;
+        if let Some(tab) = self.existing_tab(platform, &allowed)? {
+            let mut state = self.state.lock().map_err(|e| e.to_string())?;
+            state.current_platform_id = Some(platform.into());
+            state.current_target_id = Some(tab.id.clone());
+            state.current_url = Some(tab.url);
+            drop(state);
+            self.present(&tab.id)?;
+        }
+        Ok(())
+    }
+
     pub fn open_creator_center(
         &self,
         conn: &rusqlite::Connection,
@@ -32,7 +65,21 @@ impl BrowserBridge {
             .map_err(|error| error.to_string())?
             .devtools_port
             .ok_or_else(|| "Chrome DevTools 端口不可用".to_string())?;
-        let target = open_or_reuse_tab(port, platform_id, &allowed, &link.url)?;
+        #[cfg(target_os = "macos")]
+        let recovered = matches!(
+            self.state.lock().map_err(|e| e.to_string())?.child,
+            Some(super::reconnect::Process::Recovered { .. })
+        );
+        #[cfg(not(target_os = "macos"))]
+        let recovered = false;
+        let target = if recovered {
+            match self.existing_tab(platform_id, &allowed)? {
+                Some(tab) => tab,
+                None => super::tabs::new_tab(port, &link.url)?,
+            }
+        } else {
+            open_or_reuse_tab(port, platform_id, &allowed, &link.url)?
+        };
         self.present(&target.id)?;
         let target_id = target.id.clone();
         let mut page = wait_for_page_text(&target, platform_id, &link.platform_name)?;
@@ -71,6 +118,7 @@ impl BrowserBridge {
         };
         if exited {
             state.child = None;
+            state.lease = None;
             state.devtools_port = None;
             return Err("MCP 浏览器尚未启动".to_string());
         }

@@ -19,7 +19,7 @@ impl BrowserBridge {
         ));
         Ok(())
     }
-    fn display_tabs(&self) -> Result<Vec<CdpTarget>, String> {
+    pub(super) fn display_tabs(&self) -> Result<Vec<CdpTarget>, String> {
         let port = self
             .state
             .lock()

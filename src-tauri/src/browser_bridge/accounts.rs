@@ -18,6 +18,48 @@ pub(crate) struct Environments {
 }
 
 impl Environments {
+    #[cfg(target_os = "macos")]
+    pub(crate) fn restore(
+        &self,
+        db: &Connection,
+        root: &Path,
+        db_path: &Path,
+    ) -> Result<(), String> {
+        let mut stmt = db
+            .prepare("SELECT id,platform_id,profile_id FROM platform_accounts WHERE enabled=1")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })
+            .map_err(|e| e.to_string())?;
+        for row in rows {
+            let (id, platform, profile) = row.map_err(|e| e.to_string())?;
+            if !profile
+                .strip_prefix("profile-")
+                .is_some_and(|s| uuid::Uuid::parse_str(s).is_ok())
+                || !root
+                    .join(profile)
+                    .join(super::MCP_PROFILE)
+                    .join("SingletonLock")
+                    .is_symlink()
+            {
+                continue;
+            }
+            let result = self
+                .account(db, root, db_path, &platform, &id)
+                .and_then(|bridge| bridge.restore_account(db, &platform));
+            if let Err(e) = result {
+                eprintln!("Moltskin 恢复跳过 {platform}: {e}");
+            }
+        }
+        Ok(())
+    }
+
     pub fn account(
         &self,
         db: &Connection,

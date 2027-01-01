@@ -5,7 +5,8 @@ use self::process::{moltskin_executable, status_view, wait_for_devtools};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
+mod reconnect;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -55,7 +56,8 @@ struct CdpTarget {
 #[derive(Debug)]
 struct BrowserState {
     presentation: Option<(u64, String)>,
-    child: Option<Child>,
+    child: Option<reconnect::Process>,
+    lease: Option<std::fs::File>,
     profile_directory: PathBuf,
     executable: Option<PathBuf>,
     browser_version: Option<String>,
@@ -101,6 +103,7 @@ impl BrowserBridge {
             state: Arc::new(Mutex::new(BrowserState {
                 presentation: None,
                 child: None,
+                lease: None,
                 profile_directory,
                 executable,
                 browser_version: None,
@@ -123,6 +126,7 @@ impl BrowserBridge {
             && let Some(status) = child.try_wait().map_err(|error| error.to_string())?
         {
             state.child = None;
+            state.lease = None;
             state.devtools_port = None;
             state.current_platform_id = None;
             state.current_target_id = None;
@@ -155,6 +159,10 @@ impl BrowserBridge {
     }
 
     fn start_internal(&self) -> Result<BrowserBridgeStatus, String> {
+        self.connect_internal(true)
+    }
+
+    fn connect_internal(&self, launch: bool) -> Result<BrowserBridgeStatus, String> {
         let mut state = self.state.lock().map_err(|error| error.to_string())?;
         if let Some(child) = state.child.as_mut()
             && child
@@ -165,8 +173,23 @@ impl BrowserBridge {
             return Ok(status_view(&state));
         }
         state.child = None;
+        state.lease = None;
+        state.current_platform_id = None;
+        state.current_target_id = None;
+        state.current_url = None;
+        state.current_page_status = None;
+        state.staged_content_id = None;
+        state.presentation = None;
         let profile = state.profile_directory.clone();
         state.devtools_port = None;
+        let lease = reconnect::lease(&profile)?;
+        if reconnect::attach(&mut state, self.hardware_seed)? {
+            state.lease = Some(lease);
+            return Ok(status_view(&state));
+        }
+        if !launch {
+            return Ok(status_view(&state));
+        }
         if let Err(error) = process::prepare_profile(&profile) {
             state.last_error = Some(error.clone());
             return Err(error);
@@ -216,7 +239,8 @@ impl BrowserBridge {
                 return Err(error);
             }
         };
-        state.child = Some(child);
+        state.child = Some(reconnect::Process::Spawned(child));
+        state.lease = Some(lease);
         state.devtools_port = Some(port);
         state.browser_version = version
             .get("Browser")
@@ -251,6 +275,7 @@ impl BrowserState {
                     tabs::get_json(&format!("http://127.0.0.1:{port}/json/version"))
                 && let Some(ws) = version["webSocketDebuggerUrl"].as_str()
                 && ws.starts_with(&format!("ws://127.0.0.1:{port}/devtools/browser/"))
+                && child.matches_endpoint(ws)
                 && let Ok(mut c) = cdp::Session::connect(ws)
             {
                 let _ = c.set_timeout(2);
@@ -260,12 +285,23 @@ impl BrowserState {
                     std::thread::sleep(Duration::from_millis(30));
                 }
             }
-            if matches!(child.try_wait(), Ok(None)) {
-                child.kill().map_err(|e| e.to_string())?;
+            match child {
+                reconnect::Process::Spawned(process) => {
+                    if matches!(process.try_wait(), Ok(None)) {
+                        process.kill().map_err(|e| e.to_string())?;
+                    }
+                    process.wait().map_err(|e| e.to_string())?;
+                }
+                #[cfg(target_os = "macos")]
+                reconnect::Process::Recovered { .. } => {
+                    if matches!(child.try_wait(), Ok(None)) {
+                        return Err("旧浏览器暂未关闭，请稍后重试".into());
+                    }
+                }
             }
-            child.wait().map_err(|e| e.to_string())?;
         }
         self.child = None;
+        self.lease = None;
         Ok(())
     }
 }
