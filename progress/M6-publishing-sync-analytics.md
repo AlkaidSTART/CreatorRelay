@@ -8,6 +8,12 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 图文任务停在上传视频页
+
+- 已修改 [compose.js](../src-tauri/src/browser_bridge/compose.js) 等待可点击的图文标签和图片输入框。[moltskin.rs](../src-tauri/src/browser_bridge/moltskin.rs) 支持在编辑页重新核对账号后原地重试。
+- [验证记录](verification/M6-verification-2027-01-01.md#图文标签切换) 覆盖真实页面空白标签切换和本地多图填稿。原浏览器进程已退出，真实账号原地重试、上传和回执尚未验证。
+- 本批 partial，M6 未验收，报告未创建。下一步用授权测试账号复核原地重试、发布确认和结果回读。M2 前置验收仍待完成。
+
 ### 2027-01-01 · 小红书图文浏览器发布
 
 - 立即发布路径已接入[发布预览](../src/views/publishing/components/PublishPreviewModal.tsx)、[账号浏览器](../src-tauri/src/browser_bridge/moltskin.rs)和[结果归档](../src-tauri/src/operations/publish/manual.rs)。保留发布前确认与人工处理。

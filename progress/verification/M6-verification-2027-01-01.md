@@ -17,3 +17,14 @@ M6-AC-02、03、04、05、06、14 本地测试通过，真实平台流程 partia
 ## 最终复核
 
 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.72 MiB）。在 src-tauri 稍后独立运行 `cargo test --no-fail-fast`，129 通过、6 忽略，rustdoc 成功（0 项）。再执行 `cargo test --lib moltskin_local_compose -- --ignored --nocapture`，1 通过。根目录 `git diff --check 8b92c0a` 通过。
+
+## 图文标签切换
+
+2027-01-01 macOS，基线 2dd966d。本批涉及 src-tauri/src/browser_bridge 下的 compose.js、moltskin.rs、tests.rs。
+
+- 本机通过 CDP Runtime.evaluate 检查发布页。三个“上传图文”标签横坐标为 -9726、385、385。对每个标签中心执行 el.contains(document.elementFromPoint(x,y))，依次为 false、false、true。原脚本只取首项且未等待异步加载。
+- 确认视频控件文件数为 0、无编辑器后仅点击命中的图文标签。执行 `node /tmp/crcheck.cjs "$(python3 /tmp/cr-xhs-check.py)"`，临时脚本在写文件前返回，确认上传图文选中、accept 为 .jpg,.jpeg,.png,.webp、文件数 0。没有上传、填入真实内容或提交。
+- 后续 `node /tmp/cr-home-check.cjs` 连接 55013 返回 ECONNREFUSED，`ps -p 18743 -o pid,ppid,comm` 无进程。原因未知，未接入其他账号。临时脚本仅为现场诊断，回归使用下列仓库测试。
+- src-tauri 下 `cargo test --lib moltskin_local_compose -- --ignored --nocapture` 1 通过。临时空白页面模拟延迟出现、屏幕外和重叠副本、延迟切换输入框，验证双图顺序、正文话题、重复填稿拦截、账号错配拦截及未点击发布。`cargo test --lib` 88 通过，7 忽略。
+- AC 快照：M6-AC-02、03 partial。真实页面仅验证到空白图片上传框。线上重试身份校验、上传、最终确认与回执 not verified。M6-AC-01、04 至 14 本轮未复验。
+- 根目录 `pnpm tauri build --debug --bundles app` 成功生成 creatorrelay.app（55.80 MiB），`git diff --check 2dd966d` 通过。
