@@ -8,6 +8,14 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 地址栏并排账号标签
+
+- [BrowserWorkspace](../src/features/creator-center/BrowserWorkspace.tsx) 已实现同一行多账号切换、当前项高亮和横向滚动，替换上轮的下拉框。
+- [本地验证记录](verification/M8-verification-2027-01-01.md#地址栏并排账号标签) 覆盖模拟账号切换和输入，真实多账号桌面操作仍待核对。
+- 本次增量未验收，未创建报告。下一步在已授权多账号窗口核对标签和页面对应关系。
+
+
+
 ### 2027-01-01 · 内置网页输入与工具栏
 
 - 实现已完成。[BrowserWorkspace](../src/features/creator-center/BrowserWorkspace.tsx) 保留点击后的键盘焦点，移除独立标题行，多网页切换合并至地址栏。

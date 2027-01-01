@@ -29,7 +29,7 @@ window.__TAURI_INTERNALS__ = {
   transformCallback: () => 1,
   invoke: async (cmd,args) => {
     if (cmd==="browser_view") return {generation:"1",preferred:"A",current:args.selected||"A",
-      tabs:["A","B"].map(id=>({id,accountId:id,alias:id,title:"Test",platformId:"xiaohongshu",origin:"https://example.test"}))};
+      tabs:(window.testTabs||["A","B"]).map(id=>({id,accountId:id,alias:id,title:"Test",platformId:"xiaohongshu",origin:"https://example.test"}))};
     if (cmd==="browser_stream") { args.frames.onmessage(data); return "stream"; }
     if (cmd==="browser_input") window.events.push(args);
   }
@@ -80,8 +80,24 @@ try {
     assert.ok(result.inputs.some((i) => i.key === "Backspace" && i.down));
   }
   await type("A", "13800138000");
-  await page.getByLabel("切换网页").selectOption("B");
+  const tabs = page.getByRole("group", { name: "切换网页" }).getByRole("button");
+  assert.equal(await tabs.count(), 2);
+  const [a, b] = await Promise.all([tabs.first().boundingBox(), tabs.last().boundingBox()]);
+  assert.ok(a.y === b.y && a.x + a.width <= b.x);
+  assert.equal(await tabs.first().getAttribute("aria-pressed"), "true");
+  await tabs.last().click();
+  assert.equal(await tabs.last().getAttribute("aria-pressed"), "true");
   await type("B", "012345");
+  await page.evaluate(() => {
+    window.testTabs = ["A", "B", ...Array.from({ length: 10 }, (_, i) => "运营账号" + i)];
+  });
+  await tabs.nth(11).waitFor();
+  const group = page.getByRole("group", { name: "切换网页" });
+  assert.ok(await group.evaluate((el) => el.scrollWidth > el.clientWidth));
+  await tabs.last().click();
+  assert.equal(await tabs.last().getAttribute("aria-pressed"), "true");
+  assert.ok(await group.evaluate((el) => el.scrollLeft > 0));
+  await type("运营账号9", "002");
   console.log("PASS: click focus, phone, code, Backspace, text and account switch");
 } finally {
   await browser?.close();

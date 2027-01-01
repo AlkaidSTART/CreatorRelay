@@ -260,6 +260,7 @@ function PlatformPicker() {
 }
 
 export function BrowserWorkspace() {
+  const selectedTab = useRef<HTMLButtonElement>(null);
   const keyboard = useRef<HTMLTextAreaElement>(null);
   const { view, error, picker, generation } = useBrowser();
   const queue = useRef(Promise.resolve());
@@ -270,6 +271,9 @@ export function BrowserWorkspace() {
   const id = active?.id,
     accountId = active?.accountId,
     origin = active?.origin;
+  useEffect(() => {
+    selectedTab.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [id, picker, view?.tabs?.length]);
   useEffect(() => {
     if (!id || picker) return;
     const element = image.current;
@@ -433,34 +437,51 @@ export function BrowserWorkspace() {
                 <Icon size={16} />
               </button>
             ))}
-            <div className="mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-surface-soft px-3 py-1.5 text-xs">
+            <div className="mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-soft px-1 py-1 text-xs">
               {view?.tabs && view.tabs.length > 1 ? (
-                <select
+                <div
+                  role="group"
                   aria-label="切换网页"
-                  className="max-w-40 truncate bg-transparent font-semibold"
-                  value={active?.id ?? ""}
-                  onChange={(e) => {
-                    const tab = view.tabs?.find((t) => t.id === e.target.value);
-                    if (!tab) return;
-                    useBrowser.setState({
-                      selected: tab.id,
-                      view: { ...view, current: tab.id },
-                      error: "",
-                    });
-                    send({ kind: "activate" }, tab);
-                  }}
+                  className="flex min-w-0 max-w-[70%] items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
                 >
-                  {view.tabs.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.alias} · {t.title || t.origin}
-                    </option>
-                  ))}
-                </select>
+                  {view.tabs.map((tab) => {
+                    const selected = tab.id === active?.id;
+                    const duplicate = view.tabs?.some(
+                      (other) => other.id !== tab.id && other.alias === tab.alias,
+                    );
+                    return (
+                      <button
+                        key={tab.id}
+                        ref={selected ? selectedTab : null}
+                        aria-pressed={selected}
+                        title={tab.alias + " · " + tab.title + " · " + tab.origin}
+                        className={`flex h-7 max-w-40 shrink-0 items-center gap-1.5 rounded-lg px-2.5 focus-visible:outline-offset-[-2px] ${selected ? "bg-surface text-ink font-semibold shadow-sm ring-1 ring-inset ring-line" : "text-ink-secondary hover:bg-hover"}`}
+                        onClick={() => {
+                          if (selected) return;
+                          useBrowser.setState({
+                            selected: tab.id,
+                            view: { ...view, current: tab.id },
+                            error: "",
+                          });
+                          send({ kind: "activate" }, tab);
+                        }}
+                      >
+                        {tab.platformId && <PlatformLogo platformId={tab.platformId} size={15} />}
+                        <span className="truncate">
+                          {tab.alias}
+                          {duplicate && " · " + (tab.title || tab.origin)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
-                active && <strong className="truncate max-w-40">{active.alias}</strong>
+                active && <strong className="max-w-40 truncate px-2">{active.alias}</strong>
               )}
-              {active && <LockKeyhole size={13} />}
-              <span className="truncate">{active?.origin || "等待平台页面"}</span>
+              {active && <LockKeyhole className="shrink-0" size={13} />}
+              <span title={active?.origin} className="min-w-0 truncate pr-2">
+                {active?.origin || "等待平台页面"}
+              </span>
             </div>
             <button
               className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs hover:bg-surface-soft"

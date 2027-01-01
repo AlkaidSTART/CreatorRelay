@@ -18,3 +18,13 @@
 - src-tauri 下 `cargo test --lib local_viewport_input -- --ignored --nocapture` 1 通过，实际 Moltskin 本地输入框验证点击、文本、退格和滚动。
 - 根目录 `pnpm test` 17 文件 63 项通过。`pnpm lint` 无错误，原有 navigation.ts、OverviewTrendChart.tsx 两条告警。`git diff --check` 通过。
 - M8-AC-03、07、09 相关交互 partial。未做 macOS WebView 到真实平台的端到端验证，未发送验证码。其余 AC 本次 not verified。
+- 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.56 MiB）。
+
+## 地址栏并排账号标签
+
+基线及 HEAD 为 f7e1c9e 加本轮工作树。通过 `git status --short`、`git diff --stat` 核对，排除前一批打包结果补记。范围为 BrowserWorkspace.tsx、scripts/check-browser-input.mjs 和 M8 记录。
+
+- 根目录 `node scripts/check-browser-input.mjs` 通过。Chrome 本地渲染、模拟 Tauri 数据，两个标签同排且不重叠，点击切换选中状态及输入目标。扩到 12 个标签后复跑通过，验证横向溢出、滚动和末项输入。
+- 根目录 `pnpm lint` 无错误，保留 navigation.ts 和 OverviewTrendChart.tsx 两项原有告警。`git diff --check` 通过。
+- M8-AC-03、07、09 相关界面验证 partial。未操作真实账号或验证桌面多账号会话，其他 AC 本批 not verified。
+- 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app。
