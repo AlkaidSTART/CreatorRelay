@@ -232,3 +232,72 @@ fn live_profile_owner_survives_duplicate_start() {
     assert!(second.start().unwrap().devtools_ready);
     second.stop().unwrap();
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "requires local Moltskin on macOS"]
+fn recover_orphan_preserves_draft() {
+    use super::{cdp::cdp_command, tabs::get_json};
+    use serde_json::json;
+    const KEY: &str = "CREATORRELAY_TEST_ORPHAN_DIR";
+    if let Some(path) = std::env::var_os(KEY) {
+        let mut browser = BrowserBridge::new(path.into()).unwrap();
+        browser.hardware_seed = Some(123456);
+        browser.start().unwrap();
+        // Simulate a dev server restart without running BrowserState::drop.
+        std::process::exit(0);
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut browser = BrowserBridge::new(dir.path().into()).unwrap();
+    browser.hardware_seed = Some(123456);
+    assert!(!browser.connect_internal(false).unwrap().devtools_ready);
+    assert!(
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--ignored", "recover_orphan_preserves_draft"])
+            .env(KEY, dir.path())
+            .status()
+            .unwrap()
+            .success()
+    );
+    let profile = browser.state.lock().unwrap().profile_directory.clone();
+    let file = profile.join("DevToolsActivePort");
+    let recorded = std::fs::read_to_string(&file).unwrap();
+    let port = recorded.lines().next().unwrap();
+    let tabs = get_json(&format!("http://127.0.0.1:{port}/json/list")).unwrap();
+    let ws = tabs
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["type"] == "page")
+        .unwrap()["webSocketDebuggerUrl"]
+        .as_str()
+        .unwrap();
+    let evaluate =
+        |expr: &str| cdp_command(ws, "Runtime.evaluate", json!({"expression":expr})).unwrap();
+    evaluate("document.body.textContent='draft'");
+    browser.hardware_seed = Some(654321);
+    assert!(
+        browser
+            .connect_internal(false)
+            .unwrap_err()
+            .contains("不匹配")
+    );
+    browser.hardware_seed = Some(123456);
+    std::fs::write(&file, "1\n/invalid").unwrap();
+    assert!(
+        browser
+            .connect_internal(false)
+            .unwrap_err()
+            .contains("不一致")
+    );
+    std::fs::write(&file, recorded.as_bytes()).unwrap();
+    assert!(browser.connect_internal(false).unwrap().devtools_ready);
+    assert!(browser.start().unwrap().devtools_ready);
+    assert!(super::reconnect::lease(&profile).is_err());
+    assert_eq!(
+        evaluate("document.body.textContent")["result"]["result"]["value"],
+        "draft"
+    );
+    browser.stop().unwrap();
+    assert!(super::reconnect::lease(&profile).is_ok());
+}
