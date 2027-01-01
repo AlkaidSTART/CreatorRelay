@@ -251,7 +251,6 @@ export const NAV_GROUPS: NavGroupMeta[] = [
   { id: "system", label: "系统设置", routes: SYSTEM_ROUTES },
 ];
 
-
 export const SECONDARY_ROUTES = [
   ...ASSIST_ROUTES,
   ...INTEGRATION_ROUTES,

@@ -1,0 +1,241 @@
+.desk {
+  --desk-paper: var(--bg-canvas);
+  --jade: color-mix(in srgb, #358474 72%, var(--ink-primary));
+  --soft-jade: color-mix(in srgb, var(--jade) 9%, transparent);
+  container-type: inline-size;
+}
+.desk-inner {
+  max-width: 1040px;
+  margin: auto;
+  padding: 30px clamp(24px, 6cqw, 76px) 64px;
+}
+.desk-header h1 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.desk-header button {
+  font-size: 13px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.desk-header h1 svg {
+  color: var(--jade);
+}
+.desk-track {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(6px, 1.5cqw, 18px);
+  margin: 32px 0 36px;
+}
+.desk-track button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 0 0 12px;
+  position: relative;
+  color: var(--ink-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.desk-track button::before,
+.desk-track button::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 3px;
+  background: var(--border-hairline);
+}
+.desk-track button::after {
+  background: var(--jade);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+.desk-track .done::after,
+.desk-track [aria-current]::after {
+  transform: scaleX(1);
+}
+.desk-track button[aria-current],
+.desk-track .done,
+.desk-track button:hover:enabled {
+  color: var(--jade);
+  font-weight: 600;
+}
+.desk-track button[aria-pressed="true"] {
+  color: var(--ink-primary);
+}
+.desk-track button:enabled {
+  cursor: pointer;
+}
+.desk-track button:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 3px;
+}
+.desk-track span {
+  display: grid;
+  place-items: center;
+  font:
+    500 11px ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+  color: inherit;
+  min-width: 15px;
+}
+.desk-track [aria-current] span {
+  color: var(--jade);
+}
+.desk-track small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.desk-hero {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: clamp(126px, 17cqw, 176px);
+  margin-top: clamp(12px, 6vh, 64px);
+}
+.desk-hero h2 {
+  font-size: clamp(26px, 3.55cqw, 38px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+}
+.desk-landscape {
+  position: absolute;
+  right: 0;
+  bottom: -15px;
+  z-index: -1;
+  width: 60%;
+  height: auto;
+  color: var(--jade);
+  mask-image: linear-gradient(to right, transparent, #000 34%, #000 89%, transparent);
+}
+.desk-composer {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 19px;
+  padding: 22px;
+  box-shadow:
+    0 2px 4px #0e362208,
+    0 16px 42px -19px #15352e24;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.desk-composer:focus-within {
+  border-color: color-mix(in srgb, var(--jade) 52%, transparent);
+  box-shadow:
+    0 0 0 3px var(--soft-jade),
+    0 16px 40px -23px #15352e33;
+}
+.desk-composer textarea {
+  font-size: 16px;
+  line-height: 1.8;
+  min-height: 126px;
+  resize: none;
+  padding: 0 3px;
+  field-sizing: content;
+  max-height: 38vh;
+}
+.desk-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+.desk-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  min-width: 0;
+  border-radius: 9px;
+}
+.desk-choice select {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.desk-choice:focus-within,
+.desk-choice:hover {
+  background: var(--soft-jade);
+  color: var(--jade);
+}
+.desk-choice svg {
+  flex: none;
+  color: var(--ink-secondary);
+}
+.desk-toolbar .desk-submit {
+  background: var(--jade);
+  color: white;
+  border: none;
+  border-radius: 11px;
+  height: 39px;
+  padding: 0 17px;
+  gap: 10px;
+  box-shadow: none;
+  font-size: 14px;
+}
+.desk-toolbar .desk-submit:disabled {
+  opacity: 0.68;
+}
+@container (max-width:760px) {
+  .desk-track small {
+    display: none;
+  }
+  .desk-track button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .desk-hero {
+    margin-top: 10px;
+  }
+  .desk-composer {
+    padding: 15px;
+  }
+  .desk-toolbar .desk-submit {
+    padding: 0 11px;
+  }
+  .desk-choice {
+    padding: 8px 5px;
+    gap: 4px;
+  }
+}
+@container (max-width:560px) {
+  .desk-landscape {
+    width: 46%;
+  }
+  .desk-hero h2 {
+    font-size: 22px;
+  }
+  .desk-track button {
+    flex-direction: column;
+  }
+  .desk-header h1 {
+    font-size: 16px;
+  }
+  .desk-inner {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-track button::after {
+    transition: none;
+  }
+}

@@ -90,7 +90,12 @@ const setError = (error: string) => useBrowser.setState({ error });
 export function BrowserRouteListener() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const visible = pathname === "/browser";
+  const [overlay, setOverlay] = useState(false);
+  const inDesk = pathname === "/workbench";
+  const visible = pathname === "/browser" || (inDesk && overlay);
+  useEffect(() => {
+    if (!inDesk) setOverlay(false);
+  }, [inDesk]);
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false,
@@ -118,7 +123,9 @@ export function BrowserRouteListener() {
             picker: false,
             error: "",
           });
-          if (!visible) void navigate("/browser");
+          if (inDesk) {
+            if (next.generation !== "1") setOverlay(true);
+          } else if (!visible) void navigate("/browser");
         } else if (visible && !picker) {
           useBrowser.setState((state) => ({
             view: next,
@@ -141,8 +148,20 @@ export function BrowserRouteListener() {
       disposed = true;
       window.clearTimeout(timeout);
     };
-  }, [navigate, visible]);
-  return null;
+  }, [navigate, visible, inDesk]);
+  return inDesk && overlay ? (
+    <div className="fixed inset-0 z-[100] flex flex-col bg-surface p-3">
+      <button
+        className="flex items-center gap-2 self-start px-3 py-2 text-sm text-ink"
+        onClick={() => setOverlay(false)}
+      >
+        <ArrowLeft size={16} /> 返回 AI 工作台
+      </button>
+      <div className="min-h-0 flex-1">
+        <BrowserWorkspace />
+      </div>
+    </div>
+  ) : null;
 }
 
 function PlatformPicker() {
