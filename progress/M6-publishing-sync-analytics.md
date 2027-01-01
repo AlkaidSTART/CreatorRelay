@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 小红书图文浏览器发布
+
+- 立即发布路径已接入[发布预览](../src/views/publishing/components/PublishPreviewModal.tsx)、[账号浏览器](../src-tauri/src/browser_bridge/moltskin.rs)和[结果归档](../src-tauri/src/operations/publish/manual.rs)。保留发布前确认与人工处理。
+- [验证记录](verification/M6-verification-2027-01-01.md) 覆盖本地浏览器、模拟回执和任务状态。未在真实平台上传或发布，线上控件和回执兼容性待验证。
+- 当前增量 partial，M6 仍未验收，未创建报告。下一步在获授权的测试账号上核对最终提交、回执和作品归属。M2 前置验收仍待完成。
+
+
 ### 2026-12-31 · 多账号并行浏览器
 
 - 范围为发布任务、作品与图文操作按 accountId 选择环境。实现已接入 [环境管理](../src-tauri/src/browser_bridge/accounts.rs)、[画面与输入](../src-tauri/src/browser_bridge/viewport.rs) 和 [账号标签页](../src/features/creator-center/BrowserWorkspace.tsx)。
