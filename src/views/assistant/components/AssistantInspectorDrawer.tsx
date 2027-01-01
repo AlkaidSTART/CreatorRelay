@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { useMemo } from "react";
 import type { AiProvider } from "@/types/ai";
@@ -177,8 +178,7 @@ export function AssistantInspectorDrawer({
                 <div className="space-y-3 text-xs text-ink-secondary">
                   <label className="flex cursor-pointer items-center justify-between gap-2">
                     允许只读工具
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={settingsDraft.readEnabled}
                       onChange={(event) =>
                         onSettingsDraftChange({
@@ -190,8 +190,7 @@ export function AssistantInspectorDrawer({
                   </label>
                   <label className="flex cursor-pointer items-center justify-between gap-2">
                     异常自动重启
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={settingsDraft.autoRestart}
                       onChange={(event) =>
                         onSettingsDraftChange({
@@ -352,8 +351,7 @@ export function AssistantInspectorDrawer({
                     key={key}
                     className="flex cursor-pointer items-center gap-2 border border-line bg-surface px-2 py-1 text-ink-secondary"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={Boolean(scope[key])}
                       onChange={(event) => onScopeChange({ ...scope, [key]: event.target.checked })}
                     />

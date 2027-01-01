@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useOperationsStore } from "@/stores/operationsStore";
@@ -347,8 +348,7 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
                     target.selectable ? "hover:bg-hover/40" : "cursor-not-allowed opacity-60"
                   }`}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={Boolean(selected[key])}
                     disabled={!target.selectable}
                     onChange={(event) =>

@@ -1,3 +1,4 @@
+import { Select } from "@/components/Select";
 import { usePlatformStore } from "@/stores/platformStore";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
@@ -386,7 +387,8 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                   </div>
 
                   {options.length > 0 && (
-                    <select
+                    <Select
+                      size="sm"
                       aria-label={link.platformName + "浏览器账号"}
                       value={accountId}
                       onChange={(e) => setChosen({ ...chosen, [link.platformId]: e.target.value })}
@@ -398,7 +400,7 @@ export function CreatorCentersPanel({ embedded = false }: CreatorCentersPanelPro
                         </option>
                       ))}
                       <option value="">访客环境</option>
-                    </select>
+                    </Select>
                   )}
                   <div className="min-w-[240px] flex-1">
                     <label className="sr-only" htmlFor={`creator-center-${link.platformId}`}>

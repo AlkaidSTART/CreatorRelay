@@ -1,3 +1,4 @@
+import { Select } from "@/components/Select";
 import "./desk.css";
 import { Landscape } from "./Landscape";
 import { useEffect, useState } from "react";
@@ -12,7 +13,6 @@ import {
   History,
   ArrowUp,
   CircleUserRound,
-  ChevronDown,
   Layers,
   Settings2,
 } from "lucide-react";
@@ -41,7 +41,7 @@ export function Workbench() {
 }
 
 const field = "min-w-0 rounded-full border border-line bg-surface px-3 py-2 text-xs";
-const panel = "rounded-[20px] border border-line bg-surface p-5";
+const panel = "desk-stage rounded-[18px] border border-line bg-surface p-6";
 function Desk({ path }: { path: string }) {
   const d = useDesk(path);
   const { run, update, task, work, editor, busy, provider, account } = d;
@@ -185,59 +185,54 @@ function Desk({ path }: { path: string }) {
               )}
               <div className="desk-toolbar">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="desk-choice">
-                    <CircleUserRound size={16} />
-                    <span className="max-w-[170px] truncate">
-                      {account ? account.platformName + " · " + account.alias : "选择账号"}
-                    </span>
-                    <ChevronDown size={13} />
-                    <select
-                      aria-label="目标账号"
-                      className={field + " max-w-[230px]"}
-                      disabled={locked}
-                      value={run.accountId}
-                      onChange={(e) => {
-                        const a = d.accounts.find((x) => x.id === e.target.value);
-                        update(
-                          { accountId: e.target.value },
-                          a ? "选择账号 · " + a.platformName + " · " + a.alias : "暂不指定账号",
-                        );
-                      }}
-                    >
-                      <option value="">选择账号</option>
-                      {d.accounts
-                        .filter((a) => a.enabled !== false)
-                        .map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.platformName} · {a.alias}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <span aria-hidden="true" className="h-4 w-px bg-line" />
-                  <label className="desk-choice">
-                    <Layers size={16} />
-                    {contentKindLabel(run.kind)}
-                    <ChevronDown size={13} />
-                    <select
-                      className={field}
-                      aria-label="内容形态"
-                      value={run.kind}
-                      disabled={locked || !!run.contentId}
-                      onChange={(e) =>
-                        update(
-                          { kind: e.target.value as ContentKind },
-                          "选择" + contentKindLabel(e.target.value as ContentKind),
-                        )
-                      }
-                    >
-                      {CONTENT_KIND_META.map((k) => (
-                        <option value={k.kind} key={k.kind}>
-                          {k.label}
+                  <Select
+                    size="sm"
+                    leadingIcon={<CircleUserRound size={16} aria-hidden="true" />}
+                    placeholder="选择账号"
+                    aria-label="目标账号"
+                    className="desk-choice max-w-[225px]"
+                    disabled={locked}
+                    value={run.accountId}
+                    onChange={(e) => {
+                      const a = d.accounts.find((x) => x.id === e.target.value);
+                      update(
+                        { accountId: e.target.value },
+                        a ? "选择账号 · " + a.platformName + " · " + a.alias : "暂不指定账号",
+                      );
+                    }}
+                  >
+                    <option value="">选择账号</option>
+                    {d.accounts
+                      .filter((a) => a.enabled !== false)
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.platformName} · {a.alias}
                         </option>
                       ))}
-                    </select>
-                  </label>
+                  </Select>
+
+                  <span aria-hidden="true" className="h-4 w-px bg-line" />
+                  <Select
+                    size="sm"
+                    leadingIcon={<Layers size={16} aria-hidden="true" />}
+                    className="desk-choice"
+                    aria-label="内容形态"
+                    value={run.kind}
+                    disabled={locked || !!run.contentId}
+                    onChange={(e) =>
+                      update(
+                        { kind: e.target.value as ContentKind },
+                        "选择" + contentKindLabel(e.target.value as ContentKind),
+                      )
+                    }
+                  >
+                    {CONTENT_KIND_META.map((k) => (
+                      <option value={k.kind} key={k.kind}>
+                        {k.label}
+                      </option>
+                    ))}
+                  </Select>
+
                   <Button
                     title={manage ? "收起账号" : "管理账号"}
                     aria-label={manage ? "收起账号" : "管理账号"}
@@ -398,7 +393,8 @@ function Desk({ path }: { path: string }) {
               )}
               {task?.status === "SUCCESS" && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <select
+                  <Select
+                    size="sm"
                     className={field}
                     aria-label="同步适配器"
                     value={adapter}
@@ -412,7 +408,7 @@ function Desk({ path }: { path: string }) {
                         {a.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <Button
                     disabled={!!busy || !account || !selectedAdapter}
                     onClick={() => void d.sync(adapter)}
@@ -453,10 +449,11 @@ function Desk({ path }: { path: string }) {
           )}
         </div>
         <Dialog open={history} onOpenChange={setHistory}>
-          <DialogContent className="max-h-[80vh] gap-4 overflow-y-auto">
+          <DialogContent className="desk-history max-h-[80vh] gap-4 overflow-y-auto">
             <DialogTitle>流程历史</DialogTitle>
             <DialogDescription>按工作区保存在本机。选择一条流程可继续处理。</DialogDescription>
-            <select
+            <Select
+              size="sm"
               aria-label="切换历史流程"
               className={field + " w-full"}
               disabled={!!busy}
@@ -469,21 +466,23 @@ function Desk({ path }: { path: string }) {
                   {contentKindLabel(r.kind)}
                 </option>
               ))}
-            </select>
-            <ol className="space-y-4" aria-live="polite">
+            </Select>
+            <ol className="ml-1" aria-live="polite">
               {run.events.map((event, i) => (
                 <li
-                  className="border-l border-line pl-3 text-sm"
+                  className="relative border-l border-line pb-5 pl-5 text-sm last:pb-0"
                   key={event.time + "-" + (run.events.length - i)}
                 >
-                  <time className="text-xs text-ink-muted">
+                  <time className="text-xs tabular-nums text-ink-muted">
                     {new Date(event.time).toLocaleString()}
                   </time>
                   <p>{event.message}</p>
                   {event.text && (
                     <details className="mt-1 text-xs text-ink-muted">
                       <summary className="cursor-pointer">查看内容</summary>
-                      <p className="mt-2 whitespace-pre-wrap break-words leading-5">{event.text}</p>
+                      <p className="mt-2 rounded-xl bg-surface-soft p-3 whitespace-pre-wrap break-words leading-6 text-ink-secondary">
+                        {event.text}
+                      </p>
                     </details>
                   )}
                 </li>

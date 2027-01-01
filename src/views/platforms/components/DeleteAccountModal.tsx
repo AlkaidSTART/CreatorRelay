@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { Button } from "@/components/Button";
 import { ModalShell, CloseButton } from "@/components/ModalShell";
 import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
@@ -22,13 +23,12 @@ export function DeleteAccountModal({
         </p>
         <div className="mt-4 divide-y divide-line border-y border-line">
           <label className="flex cursor-pointer items-start gap-3 py-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={deleteState.credentials}
               onChange={(event) =>
                 setDeleteState({ ...deleteState, credentials: event.target.checked })
               }
-              className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+              className="mt-1"
             />
             <span>
               <span className="block text-sm font-medium text-ink">
@@ -38,13 +38,12 @@ export function DeleteAccountModal({
             </span>
           </label>
           <label className="flex cursor-pointer items-start gap-3 py-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={deleteState.sessions}
               onChange={(event) =>
                 setDeleteState({ ...deleteState, sessions: event.target.checked })
               }
-              className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+              className="mt-1"
             />
             <span className="min-w-0">
               <span className="block text-sm font-medium text-ink">删除该账号的隔离会话容器</span>
@@ -54,8 +53,7 @@ export function DeleteAccountModal({
             </span>
           </label>
           <label className="flex cursor-pointer items-start gap-3 py-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={deleteState.historyRetainedUnderstood}
               onChange={(event) =>
                 setDeleteState({
@@ -63,7 +61,7 @@ export function DeleteAccountModal({
                   historyRetainedUnderstood: event.target.checked,
                 })
               }
-              className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+              className="mt-1"
             />
             <span>
               <span className="block text-sm font-medium text-ink">保留历史作品记录</span>

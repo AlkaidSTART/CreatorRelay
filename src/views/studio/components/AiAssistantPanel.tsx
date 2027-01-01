@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -291,11 +292,9 @@ export function AiAssistantPanel() {
                   key={String(label)}
                   className="flex cursor-pointer items-center gap-2 border border-line px-2 py-2"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={Boolean(checked)}
                     onChange={(event) => (setter as (value: boolean) => void)(event.target.checked)}
-                    className="accent-[var(--accent-primary)]"
                   />
                   {String(label)}
                 </label>

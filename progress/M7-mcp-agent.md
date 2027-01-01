@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 工作台视觉调整
+
+- 已完成 [首屏与进度条](../src/views/workbench/index.tsx)、[山景](../src/views/workbench/Landscape.tsx) 和 [主题及窗口适配](../src/views/workbench/desk.css)。保留按步骤展开与历史切换。
+- [验证记录](verification/M7-verification-2027-01-01.md#工作台视觉调整) 覆盖浏览器浅色和深色、四种窗口、模拟任务流与桌面构建。桌面 WebKit 视觉效果尚未人工复核。
+- 本次增量部分验证，未新增验收报告。下一步在桌面端复核输入、缩放和真实任务状态。
+
+
 ### 2027-01-01 · AI 工作台与分步发布
 
 - 已实现 [AI 工作台](../src/views/workbench/index.tsx) 路由、横向五步进度、[生成与回填](../src/views/workbench/useDesk.ts)、按工作区保留历史、任务确认和指标复盘。首屏只展示指令与必要选项，按进度切换当前面板。

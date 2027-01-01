@@ -1,3 +1,4 @@
+import { Select } from "@/components/Select";
 import { useLocation, useNavigate } from "react-router";
 import { create } from "zustand";
 import { useCreatorCenterStore } from "@/stores/creatorCenterStore";
@@ -230,7 +231,9 @@ function PlatformPicker() {
           }}
           className="mb-5 flex items-center gap-3"
         >
-          <select
+          <Select
+            size="sm"
+            contentClassName="z-[110]"
             aria-label="账号平台"
             value={platform}
             onChange={(e) => setPlatform(e.target.value)}
@@ -241,7 +244,7 @@ function PlatformPicker() {
                 {l.platformName}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             aria-label="账号别名"
             placeholder="账号别名，例如品牌主号"

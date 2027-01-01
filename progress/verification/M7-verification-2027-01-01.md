@@ -18,3 +18,11 @@
 - `pnpm lint` 通过，navigation.ts、OverviewTrendChart.tsx 两处既有警告。开发中修复 JSX 多余括号和断言消息缺失。`pnpm tauri build --debug --bundles app` 类型检查与构建成功，creatorrelay.app 55.86 MiB，存在动态导入拆包警告。`git diff --check 37817aa` 通过。
 - `pnpm exec vite --port 5278 --host 127.0.0.1` 后运行临时 Playwright 脚本 `node /tmp/desk-check.cjs`、`node /tmp/desk-flow.cjs`、`node /tmp/desk-mock.cjs` 均通过。演示复现步骤为打开 /#/workbench，选择掘金技术主号与纯文章，输入指令后生成，刷新确认标题保留，创建任务、进入预览、返回并刷新，新建流程后在历史记录切回原任务。初始隐藏下游内容，恢复后显示待确认。测试注入发布成功、同账号同作品回执和指标，进度切到内容中心、数据分析和演示复盘。模拟桌面命令返回带 publish 字段的 JSON，确认只调用 ai_generate、create_content_package、list_content_packages、save_content_package，图文文案写入 summary。临时脚本未入库。
 - M7-AC-04、05、06、09 partial。工作台调用现有模型和业务接口，上传与公开发布仍走已有确认。每个流程一个账号，历史存于当前设备的工作区专属 localStorage，未验证大容量、真实供应商、真实浏览器覆盖层和外部发布回读。M7-AC-01～03、07～08、10～12 本轮 not verified。未新增验收报告。
+
+## 工作台视觉调整
+
+2027-01-01，macOS。基线 3444434 加当时已存在的工作台修改，期间 HEAD 3469d4f。本批仅涉及 src/views/workbench/index.tsx、Landscape.tsx、desk.css，排除原有工作台逻辑、路由和命令改动。
+
+- 根目录 `pnpm exec vite --port 5278 --host 127.0.0.1`，临时 Playwright 脚本 `node /tmp/desk-flow.cjs`、`node /tmp/desk-check.cjs`、`node /tmp/atelier.cjs` 通过。浏览器演示页 /#/workbench 选择掘金、纯文章后生成，刷新并创建任务，预览返回、新建和历史恢复正常。模拟回执和指标后能切换至复盘。检查浅色首屏和深色输入态。在 1280×740、970×710、825×690、1440×900 下，调整后空白工作台 scrollHeight 和 clientHeight 分别相等，宽度亦相等。
+- `pnpm test` 20 文件 71 通过。`pnpm lint` 通过，保留导航和趋势图两条原有警告。`pnpm tauri build --debug --bundles app` 成功，55.88 MiB。`git diff --check 3444434` 通过。
+- M7-AC-04 partial，验证界面步骤和历史。M7 其余 AC 本批 not verified。未调用真实模型或外部发布，未在桌面 WebKit 人工复核。未新增验收报告。

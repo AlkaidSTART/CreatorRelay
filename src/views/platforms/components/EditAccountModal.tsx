@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { Button } from "@/components/Button";
 import { TextInput } from "@/components/TextInput";
 import { ModalShell, CloseButton } from "@/components/ModalShell";
@@ -40,11 +41,9 @@ export function EditAccountModal({ editState, setEditState, busyAccountId, handl
                 <span className="block text-sm font-medium text-ink">启用账号</span>
                 <span className="text-xs text-ink-muted">禁用会暂停依赖该账号的任务</span>
               </span>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={editState.enabled}
                 onChange={(event) => setEditState({ ...editState, enabled: event.target.checked })}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
               />
             </label>
             <label className="flex cursor-pointer items-center justify-between py-3">
@@ -52,14 +51,12 @@ export function EditAccountModal({ editState, setEditState, busyAccountId, handl
                 <span className="block text-sm font-medium text-ink">设为该平台默认账号</span>
                 <span className="text-xs text-ink-muted">同一平台只保留一个默认账号</span>
               </span>
-              <input
-                type="checkbox"
+              <Checkbox
                 disabled={!editState.enabled}
                 checked={editState.isDefault}
                 onChange={(event) =>
                   setEditState({ ...editState, isDefault: event.target.checked })
                 }
-                className="h-4 w-4 accent-[var(--accent-primary)]"
               />
             </label>
           </div>

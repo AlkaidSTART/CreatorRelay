@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/Button";
 import { MoreHorizontal, X } from "@/components/Icons";
@@ -834,8 +835,7 @@ export function PluginManager() {
                     key={permission.id}
                     className="flex cursor-pointer items-start gap-3 py-3 hover:bg-hover/40"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={draftGrants[permission.id] === true}
                       onChange={(event) =>
                         setDraftGrants((current) => ({
@@ -843,7 +843,7 @@ export function PluginManager() {
                           [permission.id]: event.target.checked,
                         }))
                       }
-                      className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+                      className="mt-1"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-3">
@@ -910,11 +910,10 @@ export function PluginManager() {
             </div>
           </div>
           <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs text-err">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={deletePluginData}
               onChange={(event) => setDeletePluginData(event.target.checked)}
-              className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+              className="mt-1"
             />
             <span>同时删除该插件的缓存和数据目录。</span>
           </label>

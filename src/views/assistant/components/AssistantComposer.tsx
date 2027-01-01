@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { useEffect, useRef, useState } from "react";
 import type { AiProvider } from "@/types/ai";
 import type { ContentPackageSummary } from "@/types/content";
@@ -232,13 +233,11 @@ export function AssistantComposer({
                       key={item.key}
                       className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-ink-secondary transition-colors hover:bg-hover/60"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={Boolean(scope[item.key])}
                         onChange={(event) =>
                           onScopeChange({ ...scope, [item.key]: event.target.checked })
                         }
-                        className="accent-[var(--accent-primary)]"
                       />
                       {item.label}
                     </label>
@@ -251,8 +250,7 @@ export function AssistantComposer({
               <div className="space-y-3 text-xs text-ink-secondary">
                 <label className="flex cursor-pointer items-center justify-between">
                   <span>允许只读工具</span>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={policyDraft.readEnabled}
                     onChange={(event) =>
                       setPolicyDraft({ ...policyDraft, readEnabled: event.target.checked })
@@ -261,8 +259,7 @@ export function AssistantComposer({
                 </label>
                 <label className="flex cursor-pointer items-center justify-between">
                   <span>异常自动重启 MCP Host</span>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={policyDraft.autoRestart}
                     onChange={(event) =>
                       setPolicyDraft({ ...policyDraft, autoRestart: event.target.checked })

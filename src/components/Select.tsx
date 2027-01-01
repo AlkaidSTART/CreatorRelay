@@ -54,6 +54,7 @@ export interface SelectProps extends Omit<
   placeholder?: string;
   name?: string;
   required?: boolean;
+  leadingIcon?: ReactNode;
   contentClassName?: string;
   align?: "start" | "center" | "end";
   sideOffset?: number;
@@ -155,6 +156,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   {
     size = "md",
     className = "",
+    leadingIcon,
     contentClassName,
     value,
     defaultValue,
@@ -205,6 +207,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
       required={required}
     >
       <SelectTrigger ref={ref} id={id} size={size} className={className} {...props}>
+        {leadingIcon}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent align={align} sideOffset={sideOffset} className={contentClassName}>

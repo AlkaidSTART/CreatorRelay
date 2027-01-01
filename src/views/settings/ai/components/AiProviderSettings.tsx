@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Plus } from "@/components/Icons";
@@ -303,13 +304,11 @@ export function AiProviderSettings() {
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
               <span className="text-sm text-ink-secondary">默认模型</span>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={form.isDefault}
                   onChange={(event) =>
                     setForm((current) => ({ ...current, isDefault: event.target.checked }))
                   }
-                  className="h-4 w-4 accent-[var(--accent-primary)]"
                 />
                 保存后设为默认模型
               </label>
