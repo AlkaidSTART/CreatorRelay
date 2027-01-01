@@ -8,6 +8,12 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · Moltskin 多账号隔离复核
+
+- 实现状态 partial。扩展 [双账号测试](../src-tauri/src/browser_bridge/viewport.rs)，覆盖同源缓存、重启和页面可见设备信息。
+- [验证记录](verification/M3-verification-2027-01-01.md) 显示本地会话隔离通过，部分设备信息相同，独立出口和真实双账号运营待验证。
+- 本轮增量未验收，未创建新报告。原 [M3 验收](M3-acceptance.md) 不变。下一步用两个授权账号核对切换、重开和草稿归属。
+
 ### 2026-12-31 · 多账号并行浏览器
 
 - 范围为账号级浏览器进程、配置与生命周期。实现已接入 [环境管理](../src-tauri/src/browser_bridge/accounts.rs)、[画面与输入](../src-tauri/src/browser_bridge/viewport.rs) 和 [账号标签页](../src/features/creator-center/BrowserWorkspace.tsx)。

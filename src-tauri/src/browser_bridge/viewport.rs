@@ -539,21 +539,33 @@ fn concurrent_profiles_and_frame_rate() {
         call(
             &mut c,
             "Runtime.evaluate",
-            json!({"expression":expr,"returnByValue":true}),
+            json!({"expression":expr,"returnByValue":true,"awaitPromise":true}),
         )
         .unwrap()["result"]["value"]
             .clone()
     };
+    let features = "[navigator.hardwareConcurrency,navigator.deviceMemory,navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.userAgent]";
+    let fa = eval(&ta, features);
+    let fb = eval(&tb, features);
+    assert!(fa.is_array() && fb.is_array());
+    println!("A={fa} B={fb}");
+    let write = "(async()=>{const cache=await caches.open('creator');await cache.put('/draft',new Response(localStorage.account));return true})()";
+    let draft = "caches.match('/draft').then(r=>r?r.text():'empty')";
     let read = "document.cookie+'|'+localStorage.getItem('account')";
     eval(
         &ta,
         "document.cookie='session=A;max-age=3600';localStorage.account='A'",
     );
+    assert_eq!(eval(&ta, write), true);
+    assert_eq!(eval(&tb, draft), "empty");
     assert_eq!(eval(&tb, read), "|null");
     eval(
         &tb,
         "document.cookie='session=B;max-age=3600';localStorage.account='B'",
     );
+    assert_eq!(eval(&tb, write), true);
+    assert_eq!(eval(&ta, draft), "A");
+    assert_eq!(eval(&tb, draft), "B");
     assert_eq!(eval(&ta, read), "session=A|A");
     assert_eq!(eval(&tb, read), "session=B|B");
     let begin = Instant::now();
@@ -588,7 +600,11 @@ fn concurrent_profiles_and_frame_rate() {
         .unwrap();
     assert_eq!(a.hardware_seed, again.hardware_seed);
     again.start().unwrap();
-    assert_eq!(eval(&page(&again), read), "session=A|A");
+    let reopened = page(&again);
+    assert_eq!(eval(&reopened, read), "session=A|A");
+    assert_eq!(eval(&reopened, draft), "A");
+    assert_eq!(eval(&reopened, features), fa);
+    assert_eq!(eval(&tb, draft), "B");
     pool.remove(&first.id).unwrap();
     pool.remove(&second.id).unwrap();
     drop(server);
