@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · Moltskin 账号目录占用
+
+- 已处理两个残留进程。[启动检查](../src-tauri/src/browser_bridge/process.rs) 保留在用端口文件并识别提前退出，[应用退出](../src-tauri/src/lib.rs) 增加浏览器关闭逻辑。
+- [验证记录](verification/M3-verification-2027-01-01.md#账号目录占用与启动超时) 中临时环境重复启动及双账号复测通过。强制结束应用仍可能留下子进程。
+- 本批未验收，未创建新报告。下一步验证桌面正常退出及重开后的真实账号状态。
+
+
 ### 2027-01-01 · 小红书网页登录与绑定状态
 
 - 已实现[在线身份读取](../src-tauri/src/browser_bridge/moltskin.rs)和[账号状态展示](../src/views/platforms/browserStatus.ts)。平台管理页区分网页已登录和首次绑定，确认后强制刷新。

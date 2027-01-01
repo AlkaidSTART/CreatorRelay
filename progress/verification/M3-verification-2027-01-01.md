@@ -29,3 +29,12 @@ M3-AC-05 本地浏览器会话隔离 pass。两个临时小红书账号同时访
 - src-tauri 下 `cargo test --lib` 86 通过、5 忽略。`cargo test --lib moltskin_local_compose -- --ignored` 通过。追加模拟首页样本后 `cargo test --lib moltskin_local_compose -- --ignored --nocapture` 1 通过。识别昵称时跳过账号状态文字，遇多个不同 ID 拒绝识别。
 - M3-AC-01、05 相关增量 partial，其他 AC 本轮 not verified。只在运行中的对应账号创作首页检测可见数字 ID，不将其写成 API 授权。真实账号登录、绑定与退出的桌面端到端流程未验证。
 - 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.59 MiB）。
+
+## 账号目录占用与启动超时
+
+基线 6e85d17，代码 HEAD 7b3cdca，已执行 `git diff --stat 6e85d17 HEAD`，排除 M3/M8 既有打包补记。范围为 src-tauri/src/lib.rs 及 browser_bridge 下 mod.rs、process.rs、tests.rs。通过 `git status --short`、`git diff --stat`、`git diff --check` 检查。
+
+- macOS 操作证据。`ps -p 2725,3417 -o pid,ppid,command` 与 `lsof -nP -a -p 3417,2725 -iTCP -sTCP:LISTEN` 确认知乎、小红书两个旧 Moltskin 进程的父进程均为 1，目录与 SingletonLock 指向吻合，端口仍监听。小红书的 DevToolsActivePort 已缺失。旧启动路径在启动前直接移除端口文件，未检查进程退出。
+- 用户仅批准关闭上述两个旧进程。核对可执行文件、目录、锁、回环监听者后，使用 Node WebSocket 向对应浏览器分别发送 Browser.close。首个连接关闭时报告 WebSocket error，复查 3417 已退出。2725 返回确认。`ps -p 3417,2725 -o pid,ppid,stat` 无进程，`find "$HOME/Library/Application Support/com.allure.creatorrelay/platform-sessions" -name SingletonLock` 无锁。未删除账号数据。
+- 在 src-tauri 执行 `cargo test --lib` 87 通过、6 忽略。`cargo test --lib live_profile_owner_survives_duplicate_start -- --ignored --nocapture` 1 通过，第二实例被拒绝，原端口文件不变，原实例关闭后新实例可启动。`cargo test --lib concurrent_profiles_and_frame_rate -- --ignored --nocapture` 1 通过，双账号隔离及重启通过。
+- M3-AC-05 临时账号隔离 pass，M3-AC-01 生命周期 partial，其余 AC 本轮 not verified。未操作真实平台页面，未实测 Tauri 整体退出。强制终止或开发模式热重启可能绕过退出回调。Unix 使用 SingletonLock 检查，不自动结束其他实例。Windows 未验证。
