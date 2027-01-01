@@ -1,3 +1,4 @@
+import { browserStatus, type BrowserIdentity } from "../browserStatus";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
@@ -50,6 +51,40 @@ export function usePlatformAccounts() {
     void initialize();
   }, [initialize]);
 
+  const [sessions, setSessions] = useState<Record<string, BrowserIdentity>>({});
+  const [revision, recheck] = useState(0);
+  useEffect(() => {
+    const targets = accounts.filter((a) => a.platformId === "xiaohongshu" && a.enabled !== false);
+    if (!isTauri() || !targets.length) return;
+    let disposed = false;
+    let timer: number;
+    async function refresh() {
+      const entries = await Promise.all(
+        targets.map(
+          async (a) =>
+            [
+              a.id,
+              await invoke<BrowserIdentity>("xhs_browser_status", { accountId: a.id }).catch(
+                () => null,
+              ),
+            ] as const,
+        ),
+      );
+      if (disposed) return;
+      setSessions(Object.fromEntries(entries));
+      timer = window.setTimeout(refresh, 5000);
+    }
+    void refresh();
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+    };
+  }, [accounts, revision]);
+  const browserStates = useMemo(
+    () => Object.fromEntries(accounts.map((a) => [a.id, browserStatus(a, sessions[a.id])])),
+    [accounts, sessions],
+  );
+
   async function handleBrowserAccount(account: PlatformAccountItem) {
     setBusyAccountId(account.id);
     try {
@@ -73,7 +108,8 @@ export function usePlatformAccounts() {
       )
         return;
       await invoke("xhs_identity", { accountId: account.id, expected: identity.uid });
-      await initialize();
+      await initialize(true);
+      recheck((n) => n + 1);
       showToast("已核对并绑定小红书账号");
     } catch (error) {
       showToast(String(error));
@@ -171,6 +207,10 @@ export function usePlatformAccounts() {
   }
 
   async function handleCheck(account: PlatformAccountItem) {
+    if (account.platformId === "xiaohongshu") {
+      recheck((n) => n + 1);
+      return;
+    }
     setBusyAccountId(account.id);
     try {
       const result = await checkStatus(account.id);
@@ -293,6 +333,7 @@ export function usePlatformAccounts() {
     scrollToCreatorCenters: () => scrollToSection("creator-centers-section"),
     categoryFilters: { accounts, categoryFilter, setCategoryFilter },
     accountList: {
+      browserStates,
       catalog,
       accounts,
       setAddPlatformId,

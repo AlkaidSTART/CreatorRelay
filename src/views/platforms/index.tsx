@@ -33,13 +33,14 @@ export function PlatformsPage() {
   const readyCount = accountList.accounts.filter(
     (account) =>
       account.enabled !== false &&
-      (account.status === "ACTIVE" ||
-        (account.platformId === "xiaohongshu" && Boolean(account.uid))),
+      (accountList.browserStates[account.id]?.ready ?? account.status === "ACTIVE"),
   ).length;
   const sopHint =
     readyCount > 0
       ? `当前已有 ${readyCount} 个可用账号。确认账号无误后，进入内容工作室撰写主稿。`
-      : "第 1 步：点击右上角「接入平台账号」添加目标账号。小红书请在 Moltskin 登录后识别并绑定账号。";
+      : accountList.accounts.length
+        ? "请在内置浏览器打开小红书创作首页并确认绑定，其他平台请核对授权状态。"
+        : "第 1 步：点击右上角「接入平台账号」添加目标账号。小红书请在 Moltskin 登录后识别并绑定账号。";
   return (
     <main className="flex h-full min-w-0 flex-col bg-transparent">
       <PageHeader

@@ -107,6 +107,11 @@ fn moltskin_local_compose() {
     let script = format!(
         r#"(async()=>{{
         {}
+        document.body.innerText='测试昵称\n账号状态正常\n0 关注数 0 粉丝数 4 获赞与收藏\n小红书账号： 123456 还没有简介';
+        const identity=readVisibleIdentity();
+        if(identity?.nickname!=='测试昵称'||identity.uid!=='123456') throw Error("登录身份解析失败");
+        document.body.innerText+='\n小红书账号：999999';
+        if(readVisibleIdentity()!==null) throw Error("身份冲突未拦截");
         document.body.innerHTML='小红书账号：123456<input type=file multiple accept="image/png"><button>发布</button>';
         let clicked=false;
         document.querySelector('button').onclick=()=>clicked=true;

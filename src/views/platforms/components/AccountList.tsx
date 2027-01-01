@@ -20,6 +20,7 @@ import type { usePlatformAccounts } from "../hooks/usePlatformAccounts";
 type Props = ReturnType<typeof usePlatformAccounts>["accountList"];
 
 export function AccountList({
+  browserStates,
   catalog,
   accounts,
   setAddPlatformId,
@@ -63,7 +64,8 @@ export function AccountList({
 
           <div className="divide-y divide-line border-t border-b border-line">
             {group.accounts.map((account) => {
-              const status = ACCOUNT_STATUS_META[account.status];
+              const session = browserStates[account.id];
+              const status = session ?? ACCOUNT_STATUS_META[account.status];
               const disabled = account.enabled === false;
               const busy = busyAccountId === account.id;
               const verifiedIdentity = account.nickname || account.uid;
@@ -97,14 +99,8 @@ export function AccountList({
                           <span className="text-xs font-medium text-accent">默认</span>
                         )}
                       </div>
-                      {isXhsMissingOsCred ? (
-                        <p className="mt-1 truncate text-xs text-ink-muted">
-                          请在 内置 Moltskin 页面登录并核对小红书账号
-                        </p>
-                      ) : (
-                        account.lastError && (
-                          <p className="mt-1 truncate text-xs text-err">{account.lastError}</p>
-                        )
+                      {hasIssue && (
+                        <p className="mt-1 truncate text-xs text-err">{account.lastError}</p>
                       )}
                     </div>
                   </div>
@@ -112,13 +108,19 @@ export function AccountList({
                   {/* Identity */}
                   <div className="min-w-[180px] flex-1">
                     <div className="truncate text-sm text-ink-secondary">
-                      {account.nickname && account.uid
-                        ? `${account.nickname} · ${account.uid}`
-                        : verifiedIdentity || "未验证身份"}
+                      {session && "identity" in session
+                        ? session.identity
+                        : account.nickname && account.uid
+                          ? `${account.nickname} · ${account.uid}`
+                          : verifiedIdentity || "未验证身份"}
                     </div>
                     <div className="text-xs text-ink-muted">
-                      {AUTH_METHOD_LABEL[account.authMode] ?? account.authMode} ·{" "}
-                      {formatCheckedAt(account.lastCheckedAt)}
+                      {session?.detail ?? (
+                        <>
+                          {AUTH_METHOD_LABEL[account.authMode] ?? account.authMode} ·{" "}
+                          {formatCheckedAt(account.lastCheckedAt)}
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -128,15 +130,15 @@ export function AccountList({
                   </div>
 
                   {/* Status */}
-                  <div className="w-24 shrink-0">
-                    <StatusText tone={isXhsMissingOsCred ? "muted" : status.tone} variant="plain">
-                      {isXhsMissingOsCred ? "浏览器协作" : status.label}
+                  <div className="min-w-24 shrink-0">
+                    <StatusText tone={status.tone} variant="plain">
+                      {status.label}
                     </StatusText>
                   </div>
 
                   {/* Actions */}
                   <div className="relative flex shrink-0 items-center gap-1">
-                    {!disabled && account.status !== "ACTIVE" ? (
+                    {!disabled && (session || account.status !== "ACTIVE") ? (
                       account.platformId === "xiaohongshu" ? (
                         <Button
                           variant={account.uid ? "secondary" : "primary"}
@@ -144,7 +146,11 @@ export function AccountList({
                           disabled={busy}
                           onClick={() => handleBrowserAccount(account)}
                         >
-                          {account.uid ? "核对账号" : "登录与绑定"}
+                          {account.uid
+                            ? "核对账号"
+                            : session && "identity" in session
+                              ? "确认绑定"
+                              : "登录与绑定"}
                         </Button>
                       ) : (
                         <Button

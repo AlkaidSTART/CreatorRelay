@@ -56,6 +56,36 @@ pub(super) fn isolated(target: &CdpTarget, body: &str) -> Result<Value, String> 
         .ok_or("页面变化，请检查浏览器".into())
 }
 
+// Observe only an already-running account. Never open or navigate a page while polling.
+#[tauri::command(async)]
+pub(crate) fn xhs_browser_status(
+    state: State<'_, AppState>,
+    account_id: String,
+) -> Result<Value, String> {
+    if account_id.trim().is_empty() {
+        return Err("请指定账号".into());
+    }
+    let enabled:bool=state.db.lock().map_err(|e|e.to_string())?.query_row(
+        "SELECT EXISTS(SELECT 1 FROM platform_accounts WHERE id=? AND platform_id='xiaohongshu' AND enabled=1)",
+        [&account_id],|row|row.get(0)).map_err(|e|e.to_string())?;
+    if !enabled {
+        return Ok(Value::Null);
+    }
+    let Ok(bridge) = state.running_browser(Some(&account_id)) else {
+        return Ok(Value::Null);
+    };
+    bridge.with_current(XHS, |target, _| {
+        isolated(
+            target,
+            r#"
+        if (/^\/login(?:\/|$)/.test(location.pathname)) return {loginRequired:true};
+        if (!['/','/new/home','/new/home/'].includes(location.pathname)) return null;
+        return readVisibleIdentity();
+    "#,
+        )
+    })
+}
+
 #[tauri::command(async)]
 pub(crate) fn xhs_identity(
     state: State<'_, AppState>,
@@ -76,7 +106,7 @@ pub(crate) fn xhs_identity(
         if identity["uid"] != uid {
             return Err("浏览器账号变化，请重新确认".into());
         }
-        let n=db.execute("UPDATE platform_accounts SET uid=?1,nickname=?2,updated_at=?3 WHERE id=?4 AND platform_id='xiaohongshu' AND (uid='' OR uid=?1) AND NOT EXISTS(SELECT 1 FROM platform_accounts WHERE platform_id='xiaohongshu' AND uid=?1 AND id<>?4)",params![uid,identity["nickname"].as_str().unwrap_or_default(),chrono::Utc::now().to_rfc3339(),account_id]).map_err(|e|e.to_string())?;
+        let n=db.execute("UPDATE platform_accounts SET uid=?1,nickname=?2,updated_at=?3,last_checked_at=?3 WHERE id=?4 AND platform_id='xiaohongshu' AND (uid='' OR uid=?1) AND NOT EXISTS(SELECT 1 FROM platform_accounts WHERE platform_id='xiaohongshu' AND uid=?1 AND id<>?4)",params![uid,identity["nickname"].as_str().unwrap_or_default(),chrono::Utc::now().to_rfc3339(),account_id]).map_err(|e|e.to_string())?;
         if n != 1 {
             return Err("账号不匹配或已绑定到其他记录".into());
         }

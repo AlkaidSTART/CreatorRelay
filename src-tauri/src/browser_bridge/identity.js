@@ -1,5 +1,5 @@
 function readVisibleIdentity() {
-  const text = document.body?.innerText || "";
+  const text = (document.body?.innerText || "").normalize("NFKC").replace(/[\u200B-\u200F\uFEFF]/g, "");
   const ids = new Set(
     Array.from(text.matchAll(/小红书账号\s*[:：]\s*(\d{5,24})(?![\w-])/g), (m) => m[1]),
   );
@@ -26,8 +26,9 @@ function readVisibleIdentity() {
         (line) =>
           line.length <= 40 &&
           !metricLabel.test(line) &&
+          !/^账号状态/.test(line) &&
           !metricCount.test(line) &&
           !/创作服务平台/.test(line),
       ) || "";
-  return { platform: "xiaohongshu", uid, nickname };
+  return { platform: "xiaohongshu", uid, nickname: nickname.replace(/\s*账号状态正常$/, "").trim() };
 }

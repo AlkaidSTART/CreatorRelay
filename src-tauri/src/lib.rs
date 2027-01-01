@@ -132,6 +132,7 @@ pub fn run() {
             browser_bridge::viewport::browser_detach,
             browser_bridge::viewport::browser_link,
             browser_bridge::viewport::browser_pick_files,
+            browser_bridge::moltskin::xhs_browser_status,
             browser_bridge::moltskin::xhs_identity,
             browser_bridge::moltskin::xhs_compose,
             commands::browser_bridge::creator_browser_stop,
