@@ -354,7 +354,7 @@ export function PlatformDraftPanel({ onShowChecks }: { onShowChecks: () => void 
                     onChange={(event) =>
                       setSelected((current) => ({ ...current, [key]: event.target.checked }))
                     }
-                    className="mt-1 accent-[var(--accent-primary)]"
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
