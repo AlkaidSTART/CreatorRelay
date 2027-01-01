@@ -4,7 +4,7 @@ import { useCreatorCenterStore } from "@/stores/creatorCenterStore";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
 import { usePlatformStore } from "@/stores/platformStore";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
-import { ArrowLeft, ArrowRight, Globe, LockKeyhole, Plus, Upload, RotateCw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole, Plus, Upload, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 type Tab = {
@@ -358,6 +358,8 @@ export function BrowserWorkspace() {
     const pos = point(e);
     if (!pos) return;
     if (phase === "mousePressed") {
+      // Suppress the default mousedown that would blur the keyboard proxy.
+      e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       keyboard.current?.focus({ preventScroll: true });
       setError("");
@@ -391,52 +393,15 @@ export function BrowserWorkspace() {
       aria-label="Moltskin 浏览器"
       className="flex h-full min-w-0 flex-col overflow-hidden bg-surface text-ink"
     >
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
-        <Globe size={17} />
-        <strong className="mr-3 text-sm">Moltskin</strong>
-        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
-          {view?.tabs?.map((t) => (
-            <button
-              key={t.id}
-              title={t.alias + " · " + t.title + " · " + t.origin}
-              aria-pressed={active?.id === t.id}
-              className={`flex shrink-0 items-center gap-2 max-w-60 min-w-24 rounded-lg px-3 py-2 text-left text-xs ${active?.id === t.id ? "bg-secondary-container text-on-secondary-container" : "text-ink-secondary hover:bg-surface-soft"}`}
-              onClick={() => {
-                useBrowser.setState({
-                  selected: t.id,
-                  view: { ...view, current: t.id },
-                  picker: false,
-                  error: "",
-                });
-                send({ kind: "activate" }, t);
-              }}
-            >
-              {t.platformId && <PlatformLogo platformId={t.platformId} size={17} />}
-              <span className="truncate">
-                {t.alias} · {t.title || t.origin}
-              </span>
-            </button>
-          ))}
-        </div>
-        {generation && (
-          <button
-            className="flex items-center gap-1 rounded-lg px-3 py-2 text-xs hover:bg-surface-soft"
-            onClick={() => useBrowser.setState({ picker: !picker, error: "" })}
-          >
-            {picker ? (
-              <>
-                <ArrowLeft size={16} />
-                返回网页
-              </>
-            ) : (
-              <>
-                <Plus size={16} />
-                打开账号
-              </>
-            )}
-          </button>
-        )}
-      </div>
+      {generation && picker && (
+        <button
+          className="m-3 flex items-center gap-1 self-start rounded-lg px-3 py-2 text-xs hover:bg-surface-soft"
+          onClick={() => useBrowser.setState({ picker: false, error: "" })}
+        >
+          <ArrowLeft size={16} />
+          返回网页
+        </button>
+      )}
       {error && (
         <button
           className="bg-warn-container px-4 py-2 text-left text-xs"
@@ -469,10 +434,41 @@ export function BrowserWorkspace() {
               </button>
             ))}
             <div className="mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-surface-soft px-3 py-1.5 text-xs">
-              {active && <strong className="truncate max-w-40">{active.alias}</strong>}
+              {view?.tabs && view.tabs.length > 1 ? (
+                <select
+                  aria-label="切换网页"
+                  className="max-w-40 truncate bg-transparent font-semibold"
+                  value={active?.id ?? ""}
+                  onChange={(e) => {
+                    const tab = view.tabs?.find((t) => t.id === e.target.value);
+                    if (!tab) return;
+                    useBrowser.setState({
+                      selected: tab.id,
+                      view: { ...view, current: tab.id },
+                      error: "",
+                    });
+                    send({ kind: "activate" }, tab);
+                  }}
+                >
+                  {view.tabs.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.alias} · {t.title || t.origin}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                active && <strong className="truncate max-w-40">{active.alias}</strong>
+              )}
               {active && <LockKeyhole size={13} />}
               <span className="truncate">{active?.origin || "等待平台页面"}</span>
             </div>
+            <button
+              className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs hover:bg-surface-soft"
+              onClick={() => useBrowser.setState({ picker: true, error: "" })}
+            >
+              <Plus size={16} />
+              打开账号
+            </button>
             {active?.accountId && (
               <EnvironmentCheck
                 key={JSON.stringify([active.accountId, active.id, active.origin])}

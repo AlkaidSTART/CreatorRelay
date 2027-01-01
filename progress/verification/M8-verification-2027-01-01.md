@@ -9,3 +9,12 @@
 - src-tauri 下 `cargo test --no-fail-fast` 首轮 4 项旧请求缺账号，补充测试账号后复跑 126 通过、5 忽略。新增换号断言时漏写 context_scope，补齐后 `cargo test --test m8_browser_bridge` 5 通过。缺账号、错平台不发令牌，同平台换号被 AUTHORIZATION_PAYLOAD_CHANGED 拦截。十平台联网测试没有开启环境开关，不计为实测。
 - macOS 仅只读核对本地账号数量，`sqlite3 -readonly "$HOME/Library/Application Support/com.allure.creatorrelay/creatorrelay.sqlite3" 'select platform_id,enabled,uid!="" ,count(*) from platform_accounts group by 1,2,3'` 返回一个启用且已绑定的小红书账号。未操作真实账号、上传或发布。未实测新版面板、真实双账号、外部 IP 服务或独立出口。页面 UID 核对仅覆盖可识别的小红书创作页。未配置独立代理。
 - 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.56 MiB）。`git diff --check` 通过。
+
+## 网页键盘焦点与工具栏
+
+2027-01-01，基线与 HEAD 为 dc85eef，工作树初始干净。通过 `git diff --stat` 和 `git status --short` 核对，本轮仅涉及 BrowserWorkspace.tsx、scripts/check-browser-input.mjs 和 M8 跟踪记录。
+
+- 根目录 `node scripts/check-browser-input.mjs` 使用本地 Chrome 渲染实际 React 组件，模拟 Tauri IPC 和两个账号。修复前点击后焦点为 BODY，11 位数字和退格未送达。阻止 pointerdown 后续默认聚焦行为后复跑通过，焦点为 TEXTAREA，手机号、前导零验证码、退格、中文文本和切换后账号路由符合预期。中文使用 insertText，未模拟完整输入法组合。
+- src-tauri 下 `cargo test --lib local_viewport_input -- --ignored --nocapture` 1 通过，实际 Moltskin 本地输入框验证点击、文本、退格和滚动。
+- 根目录 `pnpm test` 17 文件 63 项通过。`pnpm lint` 无错误，原有 navigation.ts、OverviewTrendChart.tsx 两条告警。`git diff --check` 通过。
+- M8-AC-03、07、09 相关交互 partial。未做 macOS WebView 到真实平台的端到端验证，未发送验证码。其余 AC 本次 not verified。

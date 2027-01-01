@@ -8,6 +8,14 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 · 内置网页输入与工具栏
+
+- 实现已完成。[BrowserWorkspace](../src/features/creator-center/BrowserWorkspace.tsx) 保留点击后的键盘焦点，移除独立标题行，多网页切换合并至地址栏。
+- [本地验证](verification/M8-verification-2027-01-01.md#网页键盘焦点与工具栏) 通过。桌面版真实登录表单尚未复核，未操作真实账号。
+- 本次增量未验收，未创建报告。下一步在 macOS 桌面内核复查登录表单的输入和切换。
+
+
+
 ### 2027-01-01 · 账号绑定与环境检查
 
 - 实现状态 partial。已完成[浏览器工具栏](../src/features/creator-center/BrowserWorkspace.tsx)及[创作中心账号确认](../src/features/creator-center/CreatorCentersPanel.tsx)，自动化请求不再跟随当前标签页切换账号。
