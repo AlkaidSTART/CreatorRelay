@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { EMPHASIZED_EASE, SNAPPY_SPRING } from "@/lib/motion";
+import { CreationNavigation } from "./CreationNavigation";
 import { findRouteByPathname, NAV_GROUPS, routeAvailabilityLabel } from "@/routes/navigation";
 import { usePlatformStore, useStudioStore, useUiStore, useWorkspaceStore } from "@/stores";
 import { CONTENT_KIND_META } from "@/types/content";
@@ -64,7 +65,9 @@ export function AppLayout() {
   const notice = useUiStore((state) => state.notice);
 
   const activeRoute = findRouteByPathname(location.pathname);
-  const isStudioRoute = location.pathname.startsWith("/studio");
+  const inCreation = activeRoute.id === "creation" || !!activeRoute.step;
+  const sidebarId = inCreation ? "creation" : activeRoute.id;
+  const isStudioRoute = activeRoute.id === "studio";
 
   const navScrollRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
@@ -107,12 +110,12 @@ export function AppLayout() {
       return;
     }
     const prev = lastPillTargetRef.current;
-    if (prev && prev.routeId === activeRoute.id && prev.sidebarOpen === sidebarOpen) {
+    if (prev && prev.routeId === sidebarId && prev.sidebarOpen === sidebarOpen) {
       return;
     }
     const animate = prev !== null && prev.sidebarOpen === sidebarOpen;
-    syncPillPosition(activeRoute.id, animate);
-  }, [activeRoute.id, sidebarOpen, loading, syncPillPosition]);
+    syncPillPosition(sidebarId, animate);
+  }, [sidebarId, sidebarOpen, loading, syncPillPosition]);
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -276,10 +279,16 @@ export function AppLayout() {
                         </div>
                         <nav className="flex flex-col gap-0.5" aria-label={group.label}>
                           {group.routes.map((item) => {
+                            if (item.id === "creation")
+                              return (
+                                <CreationNavigation
+                                  key={item.id}
+                                  expanded={sidebarOpen}
+                                  active={inCreation}
+                                />
+                              );
                             const Icon = item.icon;
-                            const stepTitle = item.step
-                              ? `第 ${item.step} 步 · ${item.hint ?? item.label}`
-                              : item.hint;
+                            const stepTitle = item.hint;
                             return (
                               <NavLink
                                 key={item.id}
@@ -318,19 +327,6 @@ export function AppLayout() {
                                       }`}
                                     />
                                     <span className="relative z-10 truncate">{item.label}</span>
-                                    {item.step !== undefined &&
-                                      item.availability === "available" && (
-                                        <span
-                                          aria-label={`步骤 ${item.step}`}
-                                          className={`relative z-10 ml-auto grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full px-1 text-[10.5px] font-semibold tabular-nums transition-colors ${
-                                            isActive
-                                              ? "bg-accent/15 text-accent"
-                                              : "bg-surface-high/80 text-ink-muted group-hover:text-ink-secondary"
-                                          }`}
-                                        >
-                                          {item.step}
-                                        </span>
-                                      )}
                                     {item.availability !== "available" && (
                                       <span
                                         className={`relative z-10 ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -361,10 +357,16 @@ export function AppLayout() {
                         }`}
                       >
                         {group.routes.map((item) => {
+                          if (item.id === "creation")
+                            return (
+                              <CreationNavigation
+                                key={item.id}
+                                expanded={sidebarOpen}
+                                active={inCreation}
+                              />
+                            );
                           const Icon = item.icon;
-                          const tooltipText = item.step
-                            ? `${item.step}. ${item.label}`
-                            : item.label;
+                          const tooltipText = item.label;
                           return (
                             <Tooltip key={item.id}>
                               <TooltipTrigger asChild>

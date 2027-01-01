@@ -1,5 +1,6 @@
 import {
   type IconComponent,
+  Workflow,
   BarChart3,
   BookOpen,
   Bot,
@@ -18,6 +19,7 @@ import {
 
 export type RouteId =
   | "workbench"
+  | "creation"
   | "dashboard"
   | "studio"
   | "publishing"
@@ -69,10 +71,21 @@ export const PRD_ROUTES: RouteMeta[] = [
     milestone: "M7",
     hint: "从指令到复盘，跟踪五步创作发布流程",
   },
+  {
+    id: "creation",
+    path: "/creation",
+    label: "创作流程",
+    priority: "P0",
+    group: "sop",
+    icon: Workflow,
+    availability: "available",
+    milestone: "M1",
+    hint: "平台账号、内容创作、发布与分析",
+  },
   // 核心创作发布 SOP（按执行顺序 1 -> 5）
   {
     id: "platforms",
-    path: "/platforms",
+    path: "/creation/platforms",
     label: "平台账号",
     priority: "P0",
     group: "sop",
@@ -84,7 +97,7 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
   {
     id: "studio",
-    path: "/studio",
+    path: "/creation/studio",
     label: "内容工作室",
     priority: "P0",
     group: "sop",
@@ -96,7 +109,7 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
   {
     id: "publishing",
-    path: "/publishing",
+    path: "/creation/publishing",
     label: "发布中心",
     priority: "P0/P1",
     group: "sop",
@@ -108,7 +121,7 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
   {
     id: "content",
-    path: "/content",
+    path: "/creation/content",
     label: "内容中心",
     priority: "P0",
     group: "sop",
@@ -120,7 +133,7 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
   {
     id: "analytics",
-    path: "/analytics",
+    path: "/creation/analytics",
     label: "数据分析",
     priority: "P0",
     group: "sop",
@@ -236,15 +249,15 @@ export const PRD_ROUTES: RouteMeta[] = [
   },
 ];
 
-export const PRIMARY_ROUTES = PRD_ROUTES.filter((route) => route.group === "sop");
-export const SOP_ROUTES = PRIMARY_ROUTES.filter((route) => route.step !== undefined);
+export const PRIMARY_ROUTES = PRD_ROUTES.filter((route) => route.group === "sop" && !route.step);
+export const SOP_ROUTES = PRD_ROUTES.filter((route) => route.step !== undefined);
 export const ASSIST_ROUTES = PRD_ROUTES.filter((route) => route.group === "assist");
 export const INTEGRATION_ROUTES = PRD_ROUTES.filter((route) => route.group === "integration");
 export const GOVERNANCE_ROUTES = PRD_ROUTES.filter((route) => route.group === "governance");
 export const SYSTEM_ROUTES = PRD_ROUTES.filter((route) => route.group === "system");
 
 export const NAV_GROUPS: NavGroupMeta[] = [
-  { id: "sop", label: "创作发布流程", routes: PRIMARY_ROUTES },
+  { id: "sop", label: "创作模块", routes: PRIMARY_ROUTES },
   { id: "assist", label: "日常辅助", routes: ASSIST_ROUTES },
   { id: "integration", label: "平台接入", routes: INTEGRATION_ROUTES },
   { id: "governance", label: "治理与诊断", routes: GOVERNANCE_ROUTES },
@@ -269,6 +282,10 @@ export function routeAvailabilityLabel(route: RouteMeta) {
 }
 
 export function findRouteByPathname(pathname: string): RouteMeta {
+  const legacy = SOP_ROUTES.find(
+    (route) => pathname === "/" + route.id || pathname.startsWith("/" + route.id + "/"),
+  );
+  if (legacy) return legacy;
   return (
     ROUTES_BY_SPECIFICITY.find(
       (route) => pathname === route.path || pathname.startsWith(`${route.path}/`),

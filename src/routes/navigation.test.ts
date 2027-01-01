@@ -11,12 +11,13 @@ import {
 } from "./navigation";
 
 describe("PRD route navigation definitions", () => {
-  it("defines all 15 independent routes across 5 sidebar groups with unique paths", () => {
+  it("defines all 16 routes across 5 sidebar groups with unique paths", () => {
     const ids = PRD_ROUTES.map((route) => route.id);
     const paths = PRD_ROUTES.map((route) => route.path);
 
     expect(ids).toEqual([
       "workbench",
+      "creation",
       "platforms",
       "studio",
       "publishing",
@@ -32,7 +33,7 @@ describe("PRD route navigation definitions", () => {
       "settings",
       "settings-ai",
     ]);
-    expect(new Set(paths).size).toBe(15);
+    expect(new Set(paths).size).toBe(16);
     expect(NAV_GROUPS.map((group) => group.id)).toEqual([
       "sop",
       "assist",
@@ -42,6 +43,7 @@ describe("PRD route navigation definitions", () => {
     ]);
     expect(
       NAV_GROUPS[0].routes.length +
+        SOP_ROUTES.length +
         ASSIST_ROUTES.length +
         INTEGRATION_ROUTES.length +
         GOVERNANCE_ROUTES.length +
@@ -57,7 +59,15 @@ describe("PRD route navigation definitions", () => {
       { id: "content", step: 4 },
       { id: "analytics", step: 5 },
     ]);
-    expect(NAV_GROUPS[0].label).toBe("创作发布流程");
+    expect(NAV_GROUPS[0].label).toBe("创作模块");
+    expect(NAV_GROUPS[0].routes.map((r) => r.label)).toEqual(["AI 工作台", "创作流程"]);
+    expect(findRouteByPathname("/creation").id).toBe("creation");
+    for (const route of SOP_ROUTES) {
+      expect(route.path).toBe("/creation/" + route.id);
+      expect(findRouteByPathname(route.path)).toBe(route);
+      expect(findRouteByPathname("/" + route.id)).toBe(route);
+    }
+    expect(findRouteByPathname("/creation/studio/classic").id).toBe("studio");
   });
 
   it("resolves active route metadata from pathname including nested settings routes", () => {

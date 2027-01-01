@@ -8,6 +8,11 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 创作模块导航
+
+已实现并列入口、嵌套路由、独立纵向子导航及旧地址转发，见 src/routes/router.tsx、src/layouts/CreationNavigation.tsx 和 src/layouts/AppLayout.tsx。[专项验证记录](verification/M1-verification-2027-01-01.md)覆盖浏览器交互和自动化测试。验证状态 partial，无已知实现阻塞，下一步在 macOS 原生窗口复核布局。本次增量尚未验收，未创建新报告，原 M1-acceptance.md 保持不变。
+
+
 > 本节记录实施跟踪状态，不是验收报告，也不能作为验收通过的依据。
 
 - **总结日期：** 2026-11-25
