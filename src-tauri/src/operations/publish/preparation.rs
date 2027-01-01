@@ -88,6 +88,32 @@ pub fn prepare_publish_task(
     } else {
         PublishExecutionMode::Manual
     };
+    let browser_action = if task.platform_id == "xiaohongshu"
+        && task.content_kind.as_str() == "imageText"
+        && task.scheduled_at.is_none()
+        && execution_mode == PublishExecutionMode::Manual
+    {
+        let bound:bool=conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM platform_accounts WHERE id=? AND platform_id='xiaohongshu' AND enabled=1 AND uid<>'')",
+            [&task.account_id],|row|row.get(0)).map_err(|e|e.to_string())?;
+        let reason = if !bound {
+            Some("请先在平台账号中绑定小红书账号，或选择人工发布".to_owned())
+        } else if !validation.ok {
+            Some("请先修正内容问题".to_owned())
+        } else {
+            crate::operations::image_post(conn, workspace, &task.id, None)
+                .and_then(|_| crate::operations::check_browser_cover(conn, workspace, &task.id))
+                .err()
+        };
+        Some(PreviewAction {
+            id: "browser_publish".into(),
+            label: "浏览器发布".into(),
+            available: reason.is_none(),
+            reason,
+        })
+    } else {
+        None
+    };
     let confirmation_hash = digest(
         &serde_json::to_string(&serde_json::json!({
             "taskId": task.id,
@@ -103,6 +129,7 @@ pub fn prepare_publish_task(
             "adapterId": task.adapter_id,
             "executionMode": execution_mode.as_str(),
             "scheduledAt": task.scheduled_at,
+            "browserPublish":browser_action.as_ref().is_some_and(|action|action.available),
         }))
         .map_err(|error| error.to_string())?,
     );
@@ -131,6 +158,11 @@ pub fn prepare_publish_task(
             source_issue.or_else(|| validation.issues.first().map(|issue| issue.message.clone())),
             if execution_mode == PublishExecutionMode::Auto {
                 "confirm_and_publish"
+            } else if browser_action
+                .as_ref()
+                .is_some_and(|action| action.available)
+            {
+                "confirm_browser_publish"
             } else {
                 "confirm_manual_review"
             },
@@ -180,30 +212,7 @@ pub fn prepare_publish_task(
             reason: None,
         },
     ];
-    if task.platform_id == "xiaohongshu"
-        && task.content_kind.as_str() == "imageText"
-        && task.scheduled_at.is_none()
-        && execution_mode == PublishExecutionMode::Manual
-    {
-        let bound:bool=conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM platform_accounts WHERE id=? AND platform_id='xiaohongshu' AND enabled=1 AND uid<>'')",
-            [&task.account_id],|row|row.get(0)).map_err(|e|e.to_string())?;
-        let reason = if !bound {
-            Some("请先在平台账号中绑定小红书账号，或选择人工发布".to_owned())
-        } else if !validation.ok {
-            Some("请先修正内容问题".to_owned())
-        } else {
-            crate::operations::image_post(conn, workspace, &task.id, None)
-                .and_then(|_| crate::operations::check_browser_cover(conn, workspace, &task.id))
-                .err()
-        };
-        actions.push(PreviewAction {
-            id: "browser_publish".into(),
-            label: "浏览器发布".into(),
-            available: reason.is_none(),
-            reason,
-        });
-    }
+    actions.extend(browser_action);
     Ok(PublishPreview {
         task: task_record(conn, &task.id)?.to_view()?,
         task_id: task.id,

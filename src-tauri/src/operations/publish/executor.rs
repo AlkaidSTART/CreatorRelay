@@ -62,7 +62,8 @@ pub fn confirm_publish_task(
     if task.execution_mode == PublishExecutionMode::Manual {
         conn.execute(
             "UPDATE publish_tasks
-             SET status=?1, next_action='export_manual_package_or_open_platform', updated_at=?2
+             SET status=?1, next_action=CASE WHEN next_action='confirm_browser_publish' THEN 'browser_publish'
+                 ELSE 'export_manual_package_or_open_platform' END, updated_at=?2
              WHERE id=?3",
             params![
                 PublishTaskStatus::NeedsManualAction.as_str(),

@@ -87,7 +87,8 @@ pub(crate) fn claim_browser_submission(
         error_message='提交结果待核对，请先查看小红书笔记管理，切勿重复发布',
         next_action='verify_browser_submission', attempt_count=attempt_count+1,updated_at=?1
         WHERE id=?2 AND content_version=?3 AND account_id=?4 AND status='NEEDS_MANUAL_ACTION'
-        AND platform_id='xiaohongshu' AND execution_mode='manual' AND confirmed_at IS NOT NULL
+        AND platform_id='xiaohongshu' AND content_kind='imageText' AND execution_mode='manual'
+        AND next_action='browser_publish' AND confirmed_at IS NOT NULL
         AND scheduled_at IS NULL AND is_paused=0 AND error_code IS NULL AND coalesce(external_id,'')=''
         AND EXISTS(SELECT 1 FROM platform_accounts WHERE id=?4 AND uid=?5 AND uid<>'' AND enabled=1 AND platform_id='xiaohongshu')",
         params![Utc::now().to_rfc3339(),id,version,account,uid]).map_err(|e|e.to_string())?;
@@ -141,8 +142,11 @@ fn browser_receipt_requires_single_matching_confirmed_attempt() {
       VALUES('t','content','s','c','v','imageText','xiaohongshu','小红书','a','测试','测试','NEEDS_MANUAL_ACTION','k','now','now');").unwrap();
     let claim = |db: &mut Connection| claim_browser_submission(db, "t", "v", "a", "123456");
     assert!(claim(&mut db).is_err());
-    db.execute("UPDATE publish_tasks SET confirmed_at='now'", [])
-        .unwrap();
+    db.execute(
+        "UPDATE publish_tasks SET confirmed_at='now',next_action='browser_publish'",
+        [],
+    )
+    .unwrap();
     assert!(claim_browser_submission(&mut db, "t", "v", "a", "222222").is_err());
     assert!(claim_browser_submission(&mut db, "t", "old", "a", "123456").is_err());
     claim(&mut db).unwrap();

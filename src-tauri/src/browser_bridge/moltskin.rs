@@ -126,9 +126,19 @@ pub(crate) fn xhs_compose(
     let (bridge, uid, account_id, alias, post, images, workspace) = {
         let db = state.db.lock().map_err(|e| e.to_string())?;
         let ws = active_workspace(&db)?.ok_or("请先选择工作区")?;
-        let (uid,account_id,alias):(String,String,String)=db.query_row("SELECT a.uid,a.id,a.alias FROM publish_tasks t JOIN platform_accounts a ON t.account_id=a.id WHERE t.id=? AND t.content_version=? AND t.platform_id='xiaohongshu' AND a.platform_id=t.platform_id AND a.uid<>'' AND a.enabled=1 AND t.error_code IS NULL AND t.confirmed_at IS NOT NULL AND t.status='NEEDS_MANUAL_ACTION' AND t.is_paused=0 AND t.execution_mode='manual' AND coalesce(t.external_id,'')=''",params![task_id,version],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(|_|"请先绑定账号并确认当前版本的人工发布任务")?;
+        let (uid,account_id,alias):(String,String,String)=db.query_row(
+            "SELECT a.uid,a.id,a.alias FROM publish_tasks t JOIN platform_accounts a ON t.account_id=a.id
+             WHERE t.id=? AND t.content_version=? AND t.platform_id='xiaohongshu'
+             AND a.platform_id=t.platform_id AND a.uid<>'' AND a.enabled=1 AND t.error_code IS NULL
+             AND t.confirmed_at IS NOT NULL AND t.status='NEEDS_MANUAL_ACTION' AND t.is_paused=0
+             AND t.execution_mode='manual' AND coalesce(t.external_id,'')=''",
+            params![task_id,version],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))
+            .map_err(|_|"请检查账号绑定及任务状态，重新预览当前版本")?;
         if submit {
             let task = crate::operations::publish_task(&db, &task_id)?;
+            if task.next_action.as_deref() != Some("browser_publish") {
+                return Err("请重新预览并确认浏览器发布".into());
+            }
             if task.scheduled_at.is_some() {
                 return Err("定时任务不能立即提交".into());
             }
@@ -154,70 +164,131 @@ pub(crate) fn xhs_compose(
         bridge.open_creator_center(&reader, XHS)?;
     }
     bridge.with_current(XHS, |target, _| {
-        let identity = isolated(target, "if(location.pathname.startsWith('/publish/')) throw Error('请先核对已有草稿并返回小红书首页'); return readVisibleIdentity()")?;
-        if identity["uid"] != uid {
-            return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
-        }
-        bridge.present(&target.id)?;
-        let mut c = Session::connect(&target.websocket_url)?;
-        c.set_timeout(20)?;
-        c.call(
-            "Page.navigate",
-            json!({"url":"https://creator.xiaohongshu.com/publish/publish"}),
-        )?;
         let job = json!({"post":post,"uid":uid,"expires":chrono::Utc::now().timestamp()+180});
-        for _ in 0..60 {
-            std::thread::sleep(std::time::Duration::from_millis(250));
-            if isolated(
-                target,
-                "return location.pathname==='/publish/publish' && document.readyState!=='loading'",
-            ) == Ok(json!(true))
-            {
-                let script = format!(
-                    "return ({})({job},{});",
-                    include_str!("compose.js"),
-                    Value::Array(images)
-                );
-                return isolated(target, &script).and_then(|ok| {
-                    if ok!=true{return Err("请核对图文".into())}
-                    if !submit{return Ok("已填入图文，请在浏览器核对后自行发布".into())}
-                    use tauri_plugin_dialog::{DialogExt,MessageDialogButtons};
-                    let form=|reviewed:&Value|isolated(target,&format!("return ({})({job},{reviewed})",include_str!("xhs_submit.js")));
-                    let snapshot=form(&Value::Null)?;
-                    let prompt=format!("小红书 · {alias}（{uid}）\n{}\n共 {} 张图片，首图为封面。确认后立即公开发布。",post["title"].as_str().unwrap_or_default(),post["count"]);
-                    if !app.dialog().message(prompt).title("确认发布图文").buttons(MessageDialogButtons::OkCancelCustom("确认发布".into(),"暂不发布".into())).blocking_show(){
-                        return Ok("未提交，图文已留在编辑页".into())
-                    }
-                    verify_session(&bridge,&uid)?;
-                    if form(&Value::Null)?!=snapshot{return Err("表单已变化，未提交".into())}
-                    {
-                        // with_current holds the browser operation lock. Never wait on
-                        // AppState.db here: other commands take those locks in reverse.
-                        let mut db=state.db.try_lock().map_err(|_|"数据库忙，未提交，请核对页面")?;
-                        if active_workspace(&db)?.as_deref()!=Some(workspace.as_path()) || crate::operations::image_post(&db,&workspace,&task_id,None)?!=post{
-                            return Err("工作区或内容发生变化，未提交".into())
-                        }
-                        crate::operations::claim_browser_submission(&mut db,&task_id,&version,&account_id,&uid)?;
-                    }
-                    let uncertain="提交结果待核对，请查看小红书笔记管理，勿重复发布";
-                    // Navigation can destroy the JS context before the click returns.
-                    // Observe the receipt even in that case. Never dispatch twice.
-                    let _=form(&snapshot);
-                    let check=format!("return ({})()",include_str!("xhs_receipt.js"));
-                    for _ in 0..40{
-                        std::thread::sleep(std::time::Duration::from_millis(400));
-                        if let Ok(Value::String(note))=isolated(target,&check){
-                            let mut db=state.db.try_lock().map_err(|_|uncertain)?;
-                            crate::operations::record_browser_receipt(&mut db,&task_id,&note).map_err(|_|uncertain)?;
-                            return Ok("小红书发布成功，已归档作品".into())
-                        }
-                    }
-                    Err(uncertain.into())
-                });
-            }
+        stage_images(&bridge, target, &job, images)?;
+        if !submit {
+            return Ok("已填入图文，请在浏览器核对后自行发布".into());
         }
-        Err("编辑器未就绪，请检查登录状态".into())
+
+        let snapshot = inspect_or_submit(target, &job, &Value::Null)?;
+        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+        let prompt = format!(
+            "小红书 · {alias}（{uid}）\n{}\n共 {} 张图片，首图为封面。确认后立即公开发布。",
+            post["title"].as_str().unwrap_or_default(),
+            post["count"]
+        );
+        let confirmed = app
+            .dialog()
+            .message(prompt)
+            .title("确认发布图文")
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                "确认发布".into(),
+                "暂不发布".into(),
+            ))
+            .blocking_show();
+        if !confirmed {
+            return Ok("未提交，图文已留在编辑页".into());
+        }
+        verify_session(&bridge, &uid)?;
+        if inspect_or_submit(target, &job, &Value::Null)? != snapshot {
+            return Err("表单已变化，未提交".into());
+        }
+        {
+            // Other commands acquire the database before the browser operation lock.
+            let mut db = state
+                .db
+                .try_lock()
+                .map_err(|_| "数据库忙，未提交，请核对页面")?;
+            if active_workspace(&db)?.as_deref() != Some(workspace.as_path())
+                || crate::operations::image_post(&db, &workspace, &task_id, None)? != post
+            {
+                return Err("工作区或内容发生变化，未提交".into());
+            }
+            crate::operations::claim_browser_submission(
+                &mut db,
+                &task_id,
+                &version,
+                &account_id,
+                &uid,
+            )?;
+        }
+
+        // Navigation may destroy the execution context before the click returns.
+        // Observe the receipt even if the call disconnects. Never click twice.
+        let _ = inspect_or_submit(target, &job, &snapshot);
+        let uncertain = "提交结果待核对，请查看小红书笔记管理，勿重复发布";
+        let note = wait_for_receipt(target).ok_or(uncertain)?;
+        let mut db = state.db.try_lock().map_err(|_| uncertain)?;
+        crate::operations::record_browser_receipt(&mut db, &task_id, &note)
+            .map_err(|_| uncertain)?;
+        Ok("小红书发布成功，已归档作品".into())
     })
+}
+
+fn stage_images(
+    bridge: &super::BrowserBridge,
+    target: &CdpTarget,
+    job: &Value,
+    images: Vec<Value>,
+) -> Result<(), String> {
+    let identity = isolated(
+        target,
+        r#"
+        if (!['/', '/new/home', '/new/home/'].includes(location.pathname))
+          throw Error('请先核对已有草稿并返回小红书首页');
+        return readVisibleIdentity();
+    "#,
+    )?;
+    if identity["uid"] != job["uid"] {
+        return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
+    }
+    bridge.present(&target.id)?;
+    let mut c = Session::connect(&target.websocket_url)?;
+    c.set_timeout(20)?;
+    c.call(
+        "Page.navigate",
+        json!({"url":"https://creator.xiaohongshu.com/publish/publish"}),
+    )?;
+    for _ in 0..60 {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let ready = isolated(
+            target,
+            "return ['/publish/publish','/publish/publish/'].includes(location.pathname) && document.readyState!=='loading'",
+        );
+        if ready == Ok(json!(true)) {
+            let script = format!(
+                "return ({})({job},{});",
+                include_str!("compose.js"),
+                Value::Array(images)
+            );
+            if isolated(target, &script)? != true {
+                return Err("请核对图文".into());
+            }
+            return Ok(());
+        }
+    }
+    Err("编辑器未就绪，请检查登录状态".into())
+}
+
+fn inspect_or_submit(target: &CdpTarget, job: &Value, reviewed: &Value) -> Result<Value, String> {
+    isolated(
+        target,
+        &format!(
+            "return ({})({job},{reviewed})",
+            include_str!("xhs_submit.js")
+        ),
+    )
+}
+
+fn wait_for_receipt(target: &CdpTarget) -> Option<String> {
+    let check = format!("return ({})()", include_str!("xhs_receipt.js"));
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        if let Ok(Value::String(note)) = isolated(target, &check) {
+            return Some(note);
+        }
+    }
+    None
 }
 
 // The editor does not always show the UID. Check a fresh creator homepage

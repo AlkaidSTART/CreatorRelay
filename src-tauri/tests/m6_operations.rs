@@ -1023,6 +1023,22 @@ fn browser_publish_requires_bound_account_and_matching_first_image() {
             .find(|a| a.id == "browser_publish")
             .unwrap();
         assert_eq!(action.available, count == 1, "{:?}", action.reason);
+        let confirmed = operations::confirm_publish_task(
+            &mut f.conn,
+            &f.runtime,
+            &f.workspace,
+            &tasks[0].id,
+            preview.confirmation_token.as_deref().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            confirmed.next_action.as_deref(),
+            Some(if count == 1 {
+                "browser_publish"
+            } else {
+                "export_manual_package_or_open_platform"
+            })
+        );
         if count == 2 {
             assert!(action.reason.as_ref().unwrap().contains("封面"));
         }

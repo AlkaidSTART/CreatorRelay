@@ -51,7 +51,8 @@ export function PublishTaskList({
             {visibleTasks.map((task) => {
               const meta = PUBLISH_STATUS_META[task.status];
               const tone = task.paused ? "err" : STATUS_TONE[task.status];
-              const canCancel = !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
+              const canCancel =
+                !isUncertain(task) && !["SUCCESS", "CANCELLED", "PUBLISHING"].includes(task.status);
               const isManualPending =
                 task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
 
@@ -84,11 +85,13 @@ export function PublishTaskList({
                       <div className="mt-1 truncate text-xs text-ink-muted">
                         {task.platformName} · {task.accountAlias} ·{" "}
                         {contentKindText(task.contentKind)} ·{" "}
-                        {isBrowserPost(task)
-                          ? "浏览器发布"
-                          : task.executionMode === "auto"
-                            ? "自动发布"
-                            : "人工发布"}{" "}
+                        {task.status === "SUCCESS"
+                          ? "已归档"
+                          : isBrowserPost(task)
+                            ? "浏览器发布"
+                            : task.executionMode === "auto"
+                              ? "自动发布"
+                              : "人工发布"}{" "}
                         ·{" "}
                         {task.scheduledAt
                           ? `计划 ${formatTime(task.scheduledAt)}`

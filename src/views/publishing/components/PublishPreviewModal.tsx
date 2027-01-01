@@ -42,7 +42,7 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
           ) : (
             <div className="mt-4 border-y border-line py-3 text-xs text-ink-secondary">
               {preview.executionMode === "auto" ? "自动发布" : "人工发布"}
-              {preview.capabilityReason && (
+              {(action?.reason || preview.capabilityReason) && (
                 <span> · {action?.reason ?? preview.capabilityReason}</span>
               )}
             </div>

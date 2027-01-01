@@ -53,6 +53,9 @@ export function isBrowserPost(task: PublishTask) {
     task.platformId === "xiaohongshu" &&
     task.contentKind === "imageText" &&
     task.executionMode === "manual" &&
+    (task.status === "CREATED" ||
+      task.nextAction === "browser_publish" ||
+      task.nextAction === "verify_browser_submission") &&
     !task.scheduledAt &&
     !task.externalId
   );
