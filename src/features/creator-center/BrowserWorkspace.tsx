@@ -1,6 +1,5 @@
 import { Select } from "@/components/Select";
-import { useLocation, useNavigate } from "react-router";
-import { create } from "zustand";
+import { useBrowser, setError, type Tab } from "./browserStore";
 import { useCreatorCenterStore } from "@/stores/creatorCenterStore";
 import { PlatformLogo } from "@/features/platform/PlatformLogo";
 import { usePlatformStore } from "@/stores/platformStore";
@@ -9,15 +8,6 @@ import { ArrowLeft, ArrowRight, LockKeyhole, Plus, Upload, RotateCw, X } from "l
 import { useEffect, useRef, useState } from "react";
 
 import { createInputQueue } from "./browserInput";
-
-type Tab = {
-  id: string;
-  accountId: string;
-  alias: string;
-  platformId: string;
-  title: string;
-  origin: string;
-};
 
 export function EnvironmentCheck({ tab }: { tab: Tab }) {
   const [report, setReport] = useState("");
@@ -68,102 +58,8 @@ export function EnvironmentCheck({ tab }: { tab: Tab }) {
   );
 }
 
-type View = { generation: string; preferred: string; tabs?: Tab[]; current?: string };
 const tool =
   "flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-soft disabled:opacity-40 cursor-pointer";
-
-// Keep the target across route changes, but discard pixel data as soon as the user leaves.
-const useBrowser = create<{
-  selected: string;
-  generation: string;
-  view: View | null;
-  error: string;
-  picker: boolean;
-}>(() => ({
-  selected: "",
-  generation: "",
-  view: null,
-  error: "",
-  picker: false,
-}));
-const setError = (error: string) => useBrowser.setState({ error });
-
-export function BrowserRouteListener() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [overlay, setOverlay] = useState(false);
-  const inDesk = pathname === "/workbench";
-  const visible = pathname === "/browser" || (inDesk && overlay);
-  useEffect(() => {
-    if (!inDesk) setOverlay(false);
-  }, [inDesk]);
-  useEffect(() => {
-    if (!isTauri()) return;
-    let disposed = false,
-      timeout = 0;
-    if (!visible) useBrowser.setState({ view: null, picker: false, error: "" });
-    async function poll() {
-      const { selected, generation, picker } = useBrowser.getState();
-      let immediate = false;
-      try {
-        const next = await invoke<View | null>("browser_view", {
-          selected: selected || null,
-          visible: visible && !picker,
-        });
-        if (disposed || selected !== useBrowser.getState().selected) return;
-        if (!next) {
-          if (generation)
-            useBrowser.setState({ selected: "", generation: "", view: null, picker: false });
-        } else if (next.generation !== generation) {
-          const ready = next.tabs?.some((tab) => tab.id === next.preferred);
-          immediate = visible && !ready;
-          useBrowser.setState({
-            generation: next.generation,
-            selected: next.preferred,
-            view: ready ? { ...next, current: next.preferred } : null,
-            picker: false,
-            error: "",
-          });
-          if (inDesk) {
-            if (next.generation !== "1") setOverlay(true);
-          } else if (!visible) void navigate("/browser");
-        } else if (visible && !picker) {
-          useBrowser.setState((state) => ({
-            view: next,
-            selected: next.current || selected,
-            error: state.error.startsWith("连接中") ? "" : state.error,
-          }));
-        }
-      } catch (e) {
-        if (!disposed && visible) setError("连接中 · " + String(e));
-      } finally {
-        if (!disposed)
-          timeout = window.setTimeout(
-            poll,
-            immediate ? 0 : visible && useBrowser.getState().generation && !picker ? 400 : 300,
-          );
-      }
-    }
-    void poll();
-    return () => {
-      disposed = true;
-      window.clearTimeout(timeout);
-    };
-  }, [navigate, visible, inDesk]);
-  return inDesk && overlay ? (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-surface p-3">
-      <button
-        className="flex items-center gap-2 self-start px-3 py-2 text-sm text-ink"
-        onClick={() => setOverlay(false)}
-      >
-        <ArrowLeft size={16} /> 返回 AI 工作台
-      </button>
-      <div className="min-h-0 flex-1">
-        <BrowserWorkspace />
-      </div>
-    </div>
-  ) : null;
-}
 
 function PlatformPicker() {
   const { links, initialize, error } = useCreatorCenterStore();

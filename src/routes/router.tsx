@@ -1,23 +1,54 @@
-import { BrowserWorkspace, BrowserRouteListener } from "@/features/creator-center/BrowserWorkspace";
+import { lazy } from "react";
+import {
+  BrowserWorkspace,
+  BrowserRouteListener,
+} from "@/features/creator-center/BrowserRouteListener";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { AppLayout } from "@/layouts/AppLayout";
-import { AdaptersPage } from "@/views/adapters";
-import { AiSettingsPage } from "@/views/settings/ai";
-import { AnalyticsPage } from "@/views/analytics";
-import { AssistantPage } from "@/views/assistant";
-import { ContentPage } from "@/views/content";
-import { ContentStudioPage } from "@/views/studio";
-import { CreatorCentersPage } from "@/views/creator-centers";
-import { DashboardPage } from "@/views/dashboard";
-import { DiagnosticsPage } from "@/views/settings/diagnostics";
-import { EcosystemPage } from "@/views/ecosystem";
-import { PlatformsPage } from "@/views/platforms";
-import { PublishingPage } from "@/views/publishing";
-import { SettingsPage } from "@/views/settings";
-import { StudioPage } from "@/views/studio/classic";
-import { Workbench } from "@/views/workbench";
 
 import { SOP_ROUTES } from "./navigation";
+
+const AdaptersPage = lazy(() =>
+  import("@/views/adapters").then((m) => ({ default: m.AdaptersPage })),
+);
+const AiSettingsPage = lazy(() =>
+  import("@/views/settings/ai").then((m) => ({ default: m.AiSettingsPage })),
+);
+const AnalyticsPage = lazy(() =>
+  import("@/views/analytics").then((m) => ({ default: m.AnalyticsPage })),
+);
+const AssistantPage = lazy(() =>
+  import("@/views/assistant").then((m) => ({ default: m.AssistantPage })),
+);
+const ContentPage = lazy(() => import("@/views/content").then((m) => ({ default: m.ContentPage })));
+const ContentStudioPage = lazy(() =>
+  import("@/views/studio").then((m) => ({ default: m.ContentStudioPage })),
+);
+const CreatorCentersPage = lazy(() =>
+  import("@/views/creator-centers").then((m) => ({ default: m.CreatorCentersPage })),
+);
+const DashboardPage = lazy(() =>
+  import("@/views/dashboard").then((m) => ({ default: m.DashboardPage })),
+);
+const DiagnosticsPage = lazy(() =>
+  import("@/views/settings/diagnostics").then((m) => ({ default: m.DiagnosticsPage })),
+);
+const EcosystemPage = lazy(() =>
+  import("@/views/ecosystem").then((m) => ({ default: m.EcosystemPage })),
+);
+const PlatformsPage = lazy(() =>
+  import("@/views/platforms").then((m) => ({ default: m.PlatformsPage })),
+);
+const PublishingPage = lazy(() =>
+  import("@/views/publishing").then((m) => ({ default: m.PublishingPage })),
+);
+const SettingsPage = lazy(() =>
+  import("@/views/settings").then((m) => ({ default: m.SettingsPage })),
+);
+const StudioPage = lazy(() =>
+  import("@/views/studio/classic").then((m) => ({ default: m.StudioPage })),
+);
+const Workbench = lazy(() => import("@/views/workbench").then((m) => ({ default: m.Workbench })));
 
 function LegacyCreationLink() {
   const { pathname, search, hash, state } = useLocation();

@@ -8,6 +8,11 @@
 
 ## 阶段任务总结
 
+### 2027-01-01 悬停交互和页面懒加载
+
+已实现 CreationNavigation 悬停展开与移出收起，router.tsx 按需导入页面，BrowserRouteListener.tsx 独立保留浏览器监听。[专项验证记录](verification/M1-verification-2027-01-01.md)覆盖交互、模块请求和构建。验证 partial，无实现阻塞，下一步复核原生启动耗时与浏览器联动。本次增量未验收，未创建新报告。
+
+
 ### 2027-01-01 创作流程悬浮菜单
 
 已在 src/layouts/AppLayout.tsx 和 CreationNavigation.tsx 将固定列改为通用悬浮菜单，点击选择后跳转。[专项验证记录](verification/M1-verification-2027-01-01.md)补充两种窗口下的布局与关闭行为。验证 partial，无已知阻塞，下一步复核原生窗口。本次增量未验收，未创建新报告。

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ChevronsUpDown,
@@ -471,7 +471,18 @@ export function AppLayout() {
 
               <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
                 <div key={location.pathname} className="cr-page-enter h-full w-full min-w-0">
-                  {currentOutlet}
+                  <Suspense
+                    fallback={
+                      <div
+                        role="status"
+                        className="grid h-full place-items-center text-sm text-ink-muted"
+                      >
+                        正在加载页面…
+                      </div>
+                    }
+                  >
+                    {currentOutlet}
+                  </Suspense>
                 </div>
               </div>
             </div>
