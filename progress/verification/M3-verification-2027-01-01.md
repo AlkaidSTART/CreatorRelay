@@ -39,3 +39,15 @@ M3-AC-05 本地浏览器会话隔离 pass。两个临时小红书账号同时访
 - 在 src-tauri 执行 `cargo test --lib` 87 通过、6 忽略。`cargo test --lib live_profile_owner_survives_duplicate_start -- --ignored --nocapture` 1 通过，第二实例被拒绝，原端口文件不变，原实例关闭后新实例可启动。`cargo test --lib concurrent_profiles_and_frame_rate -- --ignored --nocapture` 1 通过，双账号隔离及重启通过。
 - M3-AC-05 临时账号隔离 pass，M3-AC-01 生命周期 partial，其余 AC 本轮 not verified。未操作真实平台页面，未实测 Tauri 整体退出。强制终止或开发模式热重启可能绕过退出回调。Unix 使用 SingletonLock 检查，不自动结束其他实例。Windows 未验证。
 - 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.61 MiB）。
+
+## 重启后恢复账号浏览器
+
+2027-01-01，macOS。基线 a43948b，重连实现 01e5b79，测试 47ada1d，另含 BrowserWorkspace.tsx 的重试入口。未对真实账号执行发布、关闭或页面刷新。
+
+- `ps -ww -p 18743 -o uid=,ppid=,command=` 显示 PPID 1，账号目录与启动参数匹配。`/usr/sbin/lsof -nP -a -p 18743 -iTCP -sTCP:LISTEN -Fun` 显示本机端口 55013。只读 CDP SystemInfo.getProcessInfo 返回浏览器 PID 18743。
+- `lsof -nP -iTCP:55013 |head` 显示应用 39012 连接原浏览器，热重载后再次运行 `lsof -nP -iTCP:55013 |tail -2` 显示 40751 已连接同一端口。`lsof -nP -p 40751 |grep CreatorRelay.lock |cut -c 1-65` 显示持有锁文件。
+- 在 src-tauri 运行 `cargo test --lib recover_orphan_preserves_draft -- --ignored --nocapture` 1 通过。临时浏览器父进程退出，环境种子错配、端口文件错配均被拒绝，恢复后原页面文本仍为 draft，独占锁阻止二次获取，停止后释放。
+- 在 src-tauri 运行 `cargo test --lib` 88 通过、7 忽略。`cargo test --lib browser_bridge:: -- --include-ignored --test-threads=1 --nocapture` 11 通过。未设置 CREATORRELAY_LIVE_BROWSER_TEST，未验证线上登录。
+- 根目录 `pnpm test` 18 文件 65 通过。`pnpm lint` 无错误，OverviewTrendChart.tsx 和 navigation.ts 各一条既有警告。`git diff --check a43948b` 无输出。
+- AC 快照：M3-AC-05 partial，覆盖并行临时环境与重连隔离，未手工检查跨账号重连后真实登录态。M3-AC-01 至 04、06 至 08 本轮 not verified。重试按钮未人工点击，多标签时首个匹配页未必是上次前台页。本轮未新增验收报告。
+- 根目录 `pnpm tauri build --debug --bundles app` 成功，生成 src-tauri/target/debug/bundle/macos/creatorrelay.app（55.80 MiB）。

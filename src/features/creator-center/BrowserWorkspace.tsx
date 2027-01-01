@@ -148,16 +148,19 @@ function PlatformPicker() {
   const [platform, setPlatform] = useState("xiaohongshu");
   const [alias, setAlias] = useState("");
   const [busy, setBusy] = useState("");
+  const [retry, setRetry] = useState<{ platformId: string; accountId: string }>();
   useEffect(() => {
     void initialize();
   }, [initialize]);
   async function open(platformId: string, accountId?: string) {
     if (!isTauri()) return setError("请在 CreatorRelay 桌面版中使用内置浏览器");
+    setRetry(undefined);
     setBusy(accountId || platformId);
     setError("");
     try {
       await invoke("open_platform", { platformId, accountId });
     } catch (e) {
+      if (accountId) setRetry({ platformId, accountId });
       setError(String(e));
     } finally {
       setBusy("");
@@ -170,12 +173,27 @@ function PlatformPicker() {
         <p className="mt-2 mb-5 text-sm text-ink-secondary">
           每个账号独立保存登录状态。同一平台的多个账号可以同时打开。
         </p>
-        {(error || pickerError) && <p className="mb-3 text-err">{error || pickerError}</p>}
+        {(error || pickerError) && (
+          <p className="mb-3 text-err">
+            {error || pickerError}
+            {!error && pickerError && retry && (
+              <button
+                type="button"
+                className="ml-3 text-ink underline"
+                disabled={!!busy}
+                onClick={() => void open(retry.platformId, retry.accountId)}
+              >
+                重新连接
+              </button>
+            )}
+          </p>
+        )}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             if (!alias.trim() || busy) return;
             if (!isTauri()) return setError("请使用桌面版添加账号");
+            setRetry(undefined);
             setBusy("new");
             try {
               const account = await createAccount(platform, alias.trim());
