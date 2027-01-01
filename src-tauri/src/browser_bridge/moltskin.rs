@@ -234,21 +234,29 @@ fn stage_images(
     let identity = isolated(
         target,
         r#"
+        if (['/publish/publish','/publish/publish/'].includes(location.pathname))
+          return {editor:true};
         if (!['/', '/new/home', '/new/home/'].includes(location.pathname))
           throw Error('请先核对已有草稿并返回小红书首页');
         return readVisibleIdentity();
     "#,
     )?;
-    if identity["uid"] != job["uid"] {
-        return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
+    if identity["editor"] == true {
+        // Retry in place. Recheck the account in a separate tab so a draft is never reloaded.
+        verify_session(bridge, job["uid"].as_str().ok_or("缺少任务账号")?)?;
+        bridge.present(&target.id)?;
+    } else {
+        if identity["uid"] != job["uid"] {
+            return Err("请先在 Moltskin 小红书首页显示与任务一致的账号 ID".into());
+        }
+        bridge.present(&target.id)?;
+        let mut c = Session::connect(&target.websocket_url)?;
+        c.set_timeout(20)?;
+        c.call(
+            "Page.navigate",
+            json!({"url":"https://creator.xiaohongshu.com/publish/publish"}),
+        )?;
     }
-    bridge.present(&target.id)?;
-    let mut c = Session::connect(&target.websocket_url)?;
-    c.set_timeout(20)?;
-    c.call(
-        "Page.navigate",
-        json!({"url":"https://creator.xiaohongshu.com/publish/publish"}),
-    )?;
     for _ in 0..60 {
         std::thread::sleep(std::time::Duration::from_millis(250));
         let ready = isolated(

@@ -31,7 +31,7 @@ function setEditorText(element, value) {
     const uid = readVisibleIdentity()?.uid;
     if (uid && uid !== active.uid) throw Error("小红书账号已切换");
   }
-  async function waitFor(find, ms = 15000) {
+  async function waitFor(find, ms = 15000, message = "未识别到预期控件，请核对页面") {
     const end = Date.now() + ms;
     do {
       guard();
@@ -39,7 +39,7 @@ function setEditorText(element, value) {
       if (found) return found;
       await delay(150);
     } while (Date.now() < end);
-    throw Error("未识别到预期控件，请核对页面");
+    throw Error(message);
   }
   const titles = () => shown(document, "input[placeholder*='标题'],textarea[placeholder*='标题']");
   const bodies = () =>
@@ -67,25 +67,38 @@ function setEditorText(element, value) {
     selection.addRange(range);
     if (!document.execCommand("insertText", false, text)) throw Error("正文写入失败");
   }
-  async function prepare(post) {
-    const tab = shown(document, ".creator-tab,.upload-tab,[role=tab]").find((el) =>
-      /^上传图文$|^图文$/.test(el.innerText.trim()),
-    );
-    if (tab && !tab.matches(".active,[aria-selected=true]")) tab.click();
-    const input = await waitFor(() =>
-      unique(
-        [...document.querySelectorAll("input[type=file]")].filter(
-          (el) => /image|jpg|png|jpeg/i.test(el.accept) && !el.disabled,
-        ),
-      ),
-    );
-    if (
-      input.files.length ||
-      titles().length ||
-      bodies().length ||
-      shown(document, ".img-preview,.upload-item,.image-item").length
-    )
+  function imageTab() {
+    // The creator page renders offscreen and overlapping copies of the tabs.
+    return shown(document, ".creator-tab,.upload-tab,[role=tab]").find((el) => {
+      if (!/^(上传图文|图文)$/.test(el.innerText.trim()) || el.matches(":disabled,[aria-disabled=true]"))
+        return false;
+      const rect = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    });
+  }
+  function imageInput() {
+    return unique([...document.querySelectorAll("input[type=file]")].filter(
+      (el) => /image|jpg|png|jpeg/i.test(el.accept) && !/video|mp4/i.test(el.accept) && !el.disabled,
+    ));
+  }
+  function checkEmpty() {
+    if (titles().length || bodies().length ||
+        [...document.querySelectorAll("input[type=file]")].some((el) => el.files.length) ||
+        shown(document, ".img-preview,.upload-item,.image-item,.uploading").length)
       throw Error("页面已有草稿，请先核对");
+  }
+  async function prepare(post) {
+    checkEmpty();
+    const tab = await waitFor(imageTab, 15000, "未找到可点击的上传图文标签，请检查页面遮挡");
+    checkEmpty();
+    if (!tab.matches(".active,[aria-selected=true]")) tab.click();
+    const input = await waitFor(() => {
+      const selected = imageTab();
+      if (!selected || (document.querySelector(".creator-tab.active") &&
+          !selected.matches(".active,[aria-selected=true]"))) return null;
+      return imageInput();
+    }, 15000, "切换上传图文后未找到图片上传框，请检查页面");
+    checkEmpty();
     if (!input.multiple && files.files.length > 1) throw Error("当前控件不支持多图");
     input.files = files.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));

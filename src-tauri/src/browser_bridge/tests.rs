@@ -112,15 +112,33 @@ fn moltskin_local_compose() {
         if(identity?.nickname!=='测试昵称'||identity.uid!=='123456') throw Error("登录身份解析失败");
         document.body.innerText+='\n小红书账号：999999';
         if(readVisibleIdentity()!==null) throw Error("身份冲突未拦截");
-        document.body.innerHTML='小红书账号：123456<input type=file multiple accept="image/png"><button>发布</button>';
+        document.body.innerHTML='小红书账号：123456<input type=file multiple accept=".mp4"><button>发布</button>';
         let clicked=false;
         document.querySelector('button').onclick=()=>clicked=true;
         const input=document.querySelector("input");
+        setTimeout(()=>{{
+            for (const left of [-9726,100,100]) {{
+                const tab=document.createElement("div");
+                tab.className="creator-tab";
+                tab.innerHTML="<span>上传图文</span>";
+                tab.style.cssText="position:absolute;top:80px;left:"+left+"px;width:100px;height:40px";
+                tab.onclick=()=>clicked=true;
+                document.body.append(tab);
+            }}
+            const real=document.body.lastChild;
+            real.onclick=()=>{{
+                real.classList.add("active");
+                setTimeout(()=>input.accept=".jpg,.jpeg,.png,.webp",200);
+            }};
+        }},250);
         input.onchange=()=>document.body.insertAdjacentHTML('beforeend','<input placeholder="标题"><textarea placeholder="正文"></textarea>');
         const fill=({});
         const job={{uid:'123456',expires:Date.now()/1000+30,post:{{count:2,title:'标题测试',body:'正文测试',tags:['标签']}}}};
         const images=['{}','Yg=='].map((data,index)=>({{index,mime:'image/png',data}}));
         await fill(job,images);
+        let protectedDraft=false;
+        try {{ await fill(job,images) }} catch(e) {{ protectedDraft=e.message.includes("已有草稿") }}
+        if(!protectedDraft) throw Error("未拦截已有草稿");
         let blocked=false;
         try {{ await fill({{...job,uid:'654321'}},images) }} catch(e) {{ blocked=e.message.includes("账号已切换") }}
         return [input.files[0].size,await input.files[1].text(),document.querySelector('textarea').value,clicked,blocked];
