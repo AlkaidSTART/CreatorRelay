@@ -12,7 +12,10 @@ pub fn complete_manual_publish_task(
     if task_record(conn, task_id)?.next_action.as_deref() == Some("verify_browser_submission") {
         return Err("请先核对浏览器提交结果".into());
     }
-    finish(conn, task_id, input, "manual")
+    let tx=conn.transaction().map_err(|e|e.to_string())?;
+ let result=finish(&tx, task_id, input, "manual")?;
+ tx.commit().map_err(|e|e.to_string())?;
+ Ok(result)
 }
 
 pub(crate) fn finish(

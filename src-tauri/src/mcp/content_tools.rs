@@ -467,6 +467,7 @@ fn materialize_reference(
 }
 
 pub(super) fn execute_prepared_content(
+ conn:&rusqlite::Connection,
     workspace: &Path,
     payload: &PreparedContent,
 ) -> Result<Value, McpCallError> {
@@ -524,7 +525,11 @@ pub(super) fn execute_prepared_content(
         }))
     })();
     match result {
-        Ok(value) => Ok(value),
+        Ok(value) => {
+crate::operations::index_source(conn,workspace,crate::operations::PublishSourceType::Content,&target_id)
+.map_err(|message|McpCallError{code:"CONTENT_INDEX_FAILED".into(),message:format!("内容已保存，版本登记失败：{message}"),field_errors:vec![]})?;
+Ok(value)
+},
         Err(error) => {
             if cleanup_on_error {
                 let _ = content::delete_content_package(workspace, &target_id);
@@ -539,6 +544,7 @@ pub(super) fn execute_prepared_content(
 }
 
 pub(super) fn execute_content_tool(
+ conn:&rusqlite::Connection,
     workspace: &Path,
     tool_name: &str,
     arguments: &Value,
@@ -642,7 +648,7 @@ pub(super) fn execute_content_tool(
                     field_errors,
                 }
             })?;
-            let result = execute_prepared_content(workspace, &payload)?;
+            let result = execute_prepared_content(conn,workspace, &payload)?;
             success_result(result)
         }
         "studio_update_content" => {
@@ -653,7 +659,7 @@ pub(super) fn execute_content_tool(
                     field_errors,
                 }
             })?;
-            let result = execute_prepared_content(workspace, &payload)?;
+            let result = execute_prepared_content(conn,workspace, &payload)?;
             success_result(result)
         }
         "content_delete_draft" => {
@@ -668,6 +674,7 @@ pub(super) fn execute_content_tool(
                     field_errors: vec![field_error("contentId", "内容删除失败")],
                 }
             })?;
+            crate::operations::archive_content(conn,workspace,content_id).map_err(|message|McpCallError{code:"CONTENT_ARCHIVE_FAILED".into(),message,field_errors:vec![]})?;
             success_result(json!({ "contentId": content_id, "deleted": true }))
         }
         _ => {

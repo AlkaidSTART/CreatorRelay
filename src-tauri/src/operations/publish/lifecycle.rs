@@ -46,6 +46,7 @@ pub(super) fn register_source(conn:&Connection,workspace:&Path,key:&str,s:&Sourc
 // A workspace preference alone cannot establish ownership of a historical task.
 // Compare the original source hash AND the entire stored publish payload.
 pub(crate) fn backfill_versions(conn:&Connection)->Result<(),String>{
+ if !conn.table_exists(None,"app_settings").map_err(|e|e.to_string())?{return Ok(())}
  let Some(workspace)=crate::workspace::settings::active_workspace(conn)? else{return Ok(())};
  if !workspace.is_dir(){return Ok(())}
  let key=workspace_key(&workspace)?;
@@ -64,5 +65,11 @@ pub(crate) fn backfill_versions(conn:&Connection)->Result<(),String>{
  let version=register(conn,&key,&s)?;
  conn.execute("UPDATE publish_tasks SET version_id=?1 WHERE id=?2",params![version,id]).map_err(|e|e.to_string())?;
  }
+ Ok(())
+}
+
+pub(crate) fn archive_content(conn:&Connection,workspace:&Path,id:&str)->Result<(),String>{
+ conn.execute("UPDATE contents SET archived_at=?1 WHERE workspace_key=?2 AND content_id=?3",
+ params![chrono::Utc::now().to_rfc3339(),workspace_key(workspace)?,id]).map_err(|e|e.to_string())?;
  Ok(())
 }

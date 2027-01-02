@@ -152,9 +152,8 @@ pub(super) fn insert_or_update_task_work(
     let source_key = format!("publish:{}", task.id);
     if let Some(existing) = conn
         .query_row(
-            "SELECT id FROM external_works WHERE source_key=?1
-             OR (platform_id=?2 AND account_id=?3 AND external_id=?4)",
-            params![source_key, task.platform_id, task.account_id, external_id],
+            "SELECT id FROM external_works WHERE platform_id=?1 AND account_id=?2 AND external_id=?3",
+            params![task.platform_id, task.account_id, external_id],
             |row| row.get::<_, String>(0),
         )
         .optional()

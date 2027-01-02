@@ -28,7 +28,11 @@ pub(crate) async fn create_content_package(
     state: State<'_, AppState>,
 ) -> Result<content::ContentPackage, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::create_content_package(&workspace, kind, &title)).await
+    let root=workspace.clone();
+    let result=run_blocking(move || content::create_content_package(&workspace, kind, &title)).await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::Content,&result.manifest.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?;
+    Ok(result)
 }
 
 #[tauri::command]
@@ -47,7 +51,11 @@ pub(crate) async fn save_content_package(
     state: State<'_, AppState>,
 ) -> Result<content::ContentPackage, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::save_content_package(&workspace, &package_id, input)).await
+    let root=workspace.clone();
+    let result=run_blocking(move || content::save_content_package(&workspace, &package_id, input)).await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::Content,&result.manifest.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?;
+    Ok(result)
 }
 
 #[tauri::command]
@@ -94,10 +102,14 @@ pub(crate) async fn derive_content_package(
     state: State<'_, AppState>,
 ) -> Result<content::ContentPackage, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || {
+    let root=workspace.clone();
+    let result=run_blocking(move || {
         content::derive_content_package(&workspace, &source_id, target_kind, title)
     })
-    .await
+    .await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::Content,&result.manifest.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?;
+    Ok(result)
 }
 
 #[tauri::command]
@@ -119,7 +131,11 @@ pub(crate) async fn create_platform_drafts(
         return Err("一次最多生成 12 个平台稿".to_string());
     }
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::create_platform_drafts(&workspace, &content_id, &targets)).await
+    let root=workspace.clone();
+    let result=run_blocking(move || content::create_platform_drafts(&workspace, &content_id, &targets)).await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    for result in &result { crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::PlatformDraft,&result.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?; }
+    Ok(result)
 }
 
 #[tauri::command]
@@ -138,7 +154,11 @@ pub(crate) async fn save_platform_draft(
     state: State<'_, AppState>,
 ) -> Result<content::PlatformDraft, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::save_platform_draft(&workspace, &draft_id, input)).await
+    let root=workspace.clone();
+    let result=run_blocking(move || content::save_platform_draft(&workspace, &draft_id, input)).await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::PlatformDraft,&result.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?;
+    Ok(result)
 }
 
 #[tauri::command]
@@ -147,7 +167,11 @@ pub(crate) async fn acknowledge_platform_draft(
     state: State<'_, AppState>,
 ) -> Result<content::PlatformDraft, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::acknowledge_platform_draft_source(&workspace, &draft_id)).await
+    let root=workspace.clone();
+    let result=run_blocking(move || content::acknowledge_platform_draft_source(&workspace, &draft_id)).await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::PlatformDraft,&result.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?;
+    Ok(result)
 }
 
 #[tauri::command]
@@ -156,7 +180,11 @@ pub(crate) async fn regenerate_platform_draft(
     state: State<'_, AppState>,
 ) -> Result<content::PlatformDraft, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::regenerate_platform_draft(&workspace, &draft_id)).await
+    let root=workspace.clone();
+    let result=run_blocking(move || content::regenerate_platform_draft(&workspace, &draft_id)).await?;
+    let conn=state.db.lock().map_err(|e|e.to_string())?;
+    crate::operations::index_source(&conn,&root,crate::operations::PublishSourceType::PlatformDraft,&result.id).map_err(|e|format!("文件已保存，但内容版本登记失败：{e}"))?;
+    Ok(result)
 }
 
 #[tauri::command]
