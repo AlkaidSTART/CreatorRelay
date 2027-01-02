@@ -55,8 +55,17 @@ async (job, mode, reviewed) => {
     throw Error(msg);
   };
   const clean = (s) => s.replace(/\r/g, "").trim();
-  const read = (e) =>
-    e ? clean(e.matches("input,textarea,select") ? e.value : (e.innerText ?? "")) : "";
+  const read = (e) => {
+    if (!e) return "";
+    const mirror = e.closest(".CodeMirror");
+    if (mirror && e.matches("textarea"))
+      return clean(
+        [...mirror.querySelectorAll(".CodeMirror-code .CodeMirror-line")]
+          .map((line) => line.textContent.replace(/\u200b/g, ""))
+          .join("\n"),
+      );
+    return clean(e.matches("input,textarea,select") ? e.value : (e.innerText ?? ""));
+  };
   const success = () =>
     all(
       "[role=alert],[role=status],[role=dialog],.publish-success,.success-panel,ytcp-video-share-dialog",
@@ -187,7 +196,13 @@ async (job, mode, reviewed) => {
   const write = (el, value) => {
     if (!el || !value) return;
     el.focus();
-    if (el.isContentEditable) {
+    if (el.closest(".CodeMirror") && el.matches("textarea")) {
+      const data = new DataTransfer();
+      data.setData("text/plain", value);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    } else if (el.isContentEditable) {
       if (!el.ownerDocument.execCommand("insertText", false, value))
         throw Error("编辑器拒绝输入，请人工处理");
     } else {
@@ -207,7 +222,14 @@ async (job, mode, reviewed) => {
   };
   if (mode === "fill") {
     const f = await wait(ready, "未找到标题或正文，素材可能已上传，请核对页面", 180);
-    if (read(f.body) || read(f.title)) throw Error("检测到已有文字，未覆盖，请人工核对");
+    const generatedTitle = video && job.filename && read(f.title) === job.filename;
+    if (read(f.body) || (read(f.title) && !generatedTitle))
+      throw Error("检测到已有文字，未覆盖，请人工核对");
+    if (generatedTitle && f.title.isContentEditable) {
+      f.title.focus();
+      const selection = f.title.ownerDocument.getSelection();
+      selection.selectAllChildren(f.title);
+    }
     write(f.title, job.title.trim());
     write(fields().body, expected(f));
     await new Promise((r) => setTimeout(r, 500));
@@ -223,7 +245,7 @@ async (job, mode, reviewed) => {
     )
       return null;
     const media = previews();
-    if (media.length < job.count + Number(job.cover)) return null;
+    if (media.length !== job.count + Number(job.cover)) return null;
     const btn = single(
       all("button,[role=button],ytcp-button").filter(
         (e) =>

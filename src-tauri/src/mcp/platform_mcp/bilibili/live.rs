@@ -26,6 +26,17 @@ fn parse_work(link: WorkLink<'_>) -> Option<(String, serde_json::Value)> {
         {
             *id
         }
+        ("www.bilibili.com", ["read", id])
+            if id
+                .strip_prefix("cv")
+                .is_some_and(super::super::live::digits) =>
+        {
+            return Some(link.item(
+                "articleId",
+                id,
+                format!("https://{}{}", link.host, link.path),
+            ));
+        }
         _ => return None,
     };
     Some(link.item(field, id, format!("https://{}{}", link.host, link.path)))

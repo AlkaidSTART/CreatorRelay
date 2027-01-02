@@ -99,6 +99,8 @@ export function usePublishing() {
       if (task) {
         if (compose && task.status === "NEEDS_MANUAL_ACTION")
           return await handleCompose(task, true);
+        if (!compose && task.nextAction === "browser_publish" && task.platformId !== "xiaohongshu")
+          return await handleStartManual(task);
         showToast(
           task.status === "SUCCESS"
             ? "发布成功，外部作品已归档"

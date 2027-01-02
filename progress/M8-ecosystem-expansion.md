@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2027-01-02 · 推荐流循环、AI 评论与互动历史
+
+- 实现状态 partial。新增[会话内循环](../src/views/ecosystem/engagementStore.ts)、[按笔记生成评论和本地留存](../src-tauri/src/browser_bridge/engagement.rs)及[历史列表](../src/views/ecosystem/components/InteractionHistory.tsx)。
+- [验证记录](verification/M8-verification-2027-01-02.md#推荐流循环ai-评论与互动历史)显示本地测试与构建通过。下一步在授权环境核验真实推荐页、默认模型、互动回执和重启后列表。
+- 真实平台未验证，M6 前置阻塞仍保留。本增量未验收，未创建验收报告。
+
+
 ### 2027-01-02 · 小红书推荐流互动
 
 - 实现状态 partial。[生态治理入口](../src/views/ecosystem/components/Engagement.tsx)已连接[单次点赞及评论脚本](../src-tauri/src/browser_bridge/xhs_engage.js)，保留平台审查面板。

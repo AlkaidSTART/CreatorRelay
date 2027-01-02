@@ -8,6 +8,12 @@
 
 ## 阶段任务总结
 
+### 2027-01-02 · 九个平台的浏览器发布
+
+- 实现状态 partial。[账号与发布流程](../src-tauri/src/browser_bridge/platforms.rs)、[编辑器脚本](../src-tauri/src/browser_bridge/platform_compose.js)和[发布预览](../src/views/publishing/components/PublishPreviewModal.tsx)已接入实验性立即发布、二次确认、结果待核对及作品归档。
+- [本地验证与实测步骤](verification/M6-verification-2027-01-02.md)已记录。真实账号识别、上传、各形态排版、多步发布和回执未验证，M2 前置仍阻塞。
+- M6 未验收，报告未创建。下一步由用户在真实平台测试，按反馈补齐页面差异。
+
 ### 2027-01-01 · 图文任务停在上传视频页
 
 - 已修改 [compose.js](../src-tauri/src/browser_bridge/compose.js) 等待可点击的图文标签和图片输入框。[moltskin.rs](../src-tauri/src/browser_bridge/moltskin.rs) 支持在编辑页重新核对账号后原地重试。

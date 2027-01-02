@@ -353,4 +353,3 @@ fn verify_session(bridge: &super::BrowserBridge, uid: &str) -> Result<(), String
     let _ = super::cdp::cdp_command(&home.websocket_url, "Page.close", json!({}));
     result
 }
-

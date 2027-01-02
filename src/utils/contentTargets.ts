@@ -62,7 +62,9 @@ export function buildDraftTargets(
   for (const account of accounts) {
     if (account.enabled === false || account.status === "DISABLED") continue;
     const isBridgeBound =
-      account.status === "UNAUTHORIZED" &&
+      (account.status === "UNAUTHORIZED" ||
+        (account.platformId === "xiaohongshu" && account.status !== "ACTIVE") ||
+        (account.status === "ACTIVE" && account.capabilities.contentPublish === "unsupported")) &&
       Boolean(account.uid) &&
       Boolean(PLATFORM_KINDS[account.platformId]);
     if (account.status !== "ACTIVE" && !isBridgeBound) continue;

@@ -64,12 +64,21 @@ pub(crate) fn platform_identity(
         return Ok(Value::Null);
     }
     bridge.with_current(&id, |target, _| {
-        let identity=read_identity(target,&id)?;
-        if let Some(uid)=expected {
-            if identity["uid"]!=uid || uid.is_empty(){return Err("账号变化，请重新核对".into())}
-            let db=state.db.try_lock().map_err(|_|"请稍后重新绑定")?;
-            let n=db.execute("UPDATE platform_accounts SET uid=?1,updated_at=?2,last_checked_at=?2 WHERE id=?3 AND platform_id=?4 AND enabled=1 AND (uid='' OR uid=?1) AND NOT EXISTS(SELECT 1 FROM platform_accounts WHERE platform_id=?4 AND uid=?1 AND id<>?3)",params![uid,chrono::Utc::now().to_rfc3339(),account_id,id]).map_err(|e|e.to_string())?;
-            if n!=1{return Err("账号不匹配或已绑定".into())}
+        let identity = read_identity(target, &id)?;
+        if let Some(uid) = expected {
+            if identity["uid"] != uid || uid.is_empty() {
+                return Err("账号变化，请重新核对".into());
+            }
+            let db = state.db.try_lock().map_err(|_| "请稍后重新绑定")?;
+            let n=db.execute(
+                    "UPDATE platform_accounts SET uid=?1,updated_at=?2,last_checked_at=?2
+                     WHERE id=?3 AND platform_id=?4 AND enabled=1 AND (uid='' OR uid=?1)
+                     AND NOT EXISTS(SELECT 1 FROM platform_accounts WHERE platform_id=?4 AND uid=?1 AND id<>?3)",
+                    params![uid,chrono::Utc::now().to_rfc3339(),account_id,id]
+                ).map_err(|e|e.to_string())?;
+            if n != 1 {
+                return Err("账号不匹配或已绑定".into());
+            }
         }
         Ok(identity)
     })
@@ -135,56 +144,111 @@ pub(crate) fn platform_compose(
         bridge.open_creator_center(&reader, id)?;
     }
     bridge.with_current(id, |target, name| {
-        verify(&bridge,id,&uid)?;
+        verify(&bridge, id, &uid)?;
         bridge.present(&target.id)?;
-        let job=json!({"id":id,"kind":task.content_kind.as_str(),"title":task.title,"body":task.body,"tags":task.tags,"count":files[0].len(),"cover":!files[1].is_empty()});
-        let run=|mode:&str,review:&Value,paths:Option<&[std::path::PathBuf]>|{
-            evaluate_at(target,&site,&format!("return ({})({job},{},{review})",include_str!("platform_compose.js"),json!(mode)),paths)
+        let job = json!({
+            "id":id, "kind":task.content_kind.as_str(), "title":task.title,
+            "body":task.body, "tags":task.tags, "count":files[0].len(),
+            "cover":!files[1].is_empty(),
+            "filename":files[0].first().and_then(|p|p.file_stem()).and_then(|s|s.to_str())
+        });
+        let run = |mode: &str, review: &Value, paths: Option<&[std::path::PathBuf]>| {
+            evaluate_at(
+                target,
+                &site,
+                &format!(
+                    "return ({})({job},{},{review})",
+                    include_str!("platform_compose.js"),
+                    json!(mode)
+                ),
+                paths,
+            )
         };
-        if run("editor",&Value::Null,None)!=Ok(json!(true)){
-            let current=url::Url::parse(&target.url).map_err(|e|e.to_string())?;
-            let entry=url::Url::parse(home(id)?).map_err(|e|e.to_string())?;
-            if current.origin()!=entry.origin() || !(current.path()==entry.path() || matches!(current.path(),"/"|"/creator/"|"/creator/home"|"/profile"|"/creator-micro/home"|"/cgi-bin/home") || (id=="youtube" && current.path().starts_with("/channel/") && current.path().matches('/').count()==2)){
-                return Err("请先保留已有草稿，返回创作首页或打开空白编辑器".into())
+        if run("editor", &Value::Null, None) != Ok(json!(true)) {
+            let current = url::Url::parse(&target.url).map_err(|e| e.to_string())?;
+            let entry = url::Url::parse(home(id)?).map_err(|e| e.to_string())?;
+            let channel = id == "youtube"
+                && current.path().starts_with("/channel/")
+                && current.path().matches('/').count() == 2;
+            let landing = matches!(
+                current.path(),
+                "/" | "/creator/"
+                    | "/creator/home"
+                    | "/profile"
+                    | "/creator-micro/home"
+                    | "/cgi-bin/home"
+            );
+            if current.origin() != entry.origin()
+                || !(current.path() == entry.path() || landing || channel)
+            {
+                return Err("请先保留已有草稿，返回创作首页或打开空白编辑器".into());
             }
-            if matches!(id.as_str(),"youtube"|"wechat"|"weibo"|"kuaishou"){
-                run("open",&Value::Null,None)?;
+            if matches!(id.as_str(), "youtube" | "wechat" | "weibo" | "kuaishou") {
+                run("open", &Value::Null, None)?;
             } else {
-                cdp::cdp_command(&target.websocket_url,"Page.navigate",json!({"url":url}))?;
+                cdp::cdp_command(&target.websocket_url, "Page.navigate", json!({"url":url}))?;
             }
             for _ in 0..60 {
                 sleep(Duration::from_millis(300));
-                if run("editor",&Value::Null,None)==Ok(json!(true)){break}
+                if run("editor", &Value::Null, None) == Ok(json!(true)) {
+                    break;
+                }
             }
         }
-        run("empty",&Value::Null,None)?;
-        for (group,mode) in files.iter().zip(["media","cover"]){
-            if !group.is_empty(){run(mode,&Value::Null,Some(group))?;}
+        run("empty", &Value::Null, None)?;
+        for (group, mode) in files.iter().zip(["media", "cover"]) {
+            if !group.is_empty() {
+                run(mode, &Value::Null, Some(group))?;
+            }
         }
-        run("fill",&Value::Null,None)?;
-        if !publish{return Ok("已填写，请在平台核对并自行提交".into())}
-        let snapshot=run("inspect",&Value::Null,None)?;
-        use tauri_plugin_dialog::{DialogExt,MessageDialogButtons};
-        let prompt=format!("{name} · {}（{uid}）\n{}\n素材 {} 个。请核对正文、封面、标签和可见范围。确认后将点击「{}」，可能立即公开。",task.account_alias,task.title,files[0].len(),snapshot["label"].as_str().unwrap_or_default());
-        if !app.dialog().message(prompt).title("确认发布").buttons(MessageDialogButtons::OkCancelCustom("确认发布".into(),"暂不发布".into())).blocking_show(){
-            return Ok("未提交，内容保留在编辑页".into())
+        run("fill", &Value::Null, None)?;
+        if !publish {
+            return Ok("已填写，请在平台核对并自行提交".into());
         }
-        verify(&bridge,id,&uid)?;
-        if run("inspect",&Value::Null,None)?!=snapshot{return Err("编辑页已变化，未提交".into())}
+        let snapshot = run("inspect", &Value::Null, None)?;
+        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+        let prompt = format!(
+            "{name} · {}（{uid}）\n{}\n素材 {} 个。请核对正文、封面、标签和可见范围。确认后将点击「{}」，可能立即公开。",
+            task.account_alias,
+            task.title,
+            files[0].len(),
+            snapshot["label"].as_str().unwrap_or_default()
+        );
+        if !app
+            .dialog()
+            .message(prompt)
+            .title("确认发布")
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                "确认发布".into(),
+                "暂不发布".into(),
+            ))
+            .blocking_show()
         {
-            let mut db=state.db.try_lock().map_err(|_|"数据库忙，未提交")?;
-            if active_workspace(&db)?.as_ref()!=Some(&ws) || operations::browser_files(&db,&ws,&task_id)?!=files{return Err("任务素材或工作区变化".into())}
-            operations::claim_browser_submission(&mut db,&task_id,&version,&task.account_id,&uid)?;
+            return Ok("未提交，内容保留在编辑页".into());
         }
-        let _=run("submit",&snapshot,None);
-        let uncertain="结果待核对，请查看平台作品管理，勿重复提交";
+        verify(&bridge, id, &uid)?;
+        if run("inspect", &Value::Null, None)? != snapshot {
+            return Err("编辑页已变化，未提交".into());
+        }
+        {
+            let mut db = state.db.try_lock().map_err(|_| "数据库忙，未提交")?;
+            if active_workspace(&db)?.as_ref() != Some(&ws)
+                || operations::browser_files(&db, &ws, &task_id)? != files
+            {
+                return Err("任务素材或工作区变化".into());
+            }
+            operations::claim_browser_submission(&mut db, &task_id, &version, &task.account_id, &uid)?;
+        }
+        let _ = run("submit", &snapshot, None);
+        let uncertain = "结果待核对，请查看平台作品管理，勿重复提交";
         for _ in 0..50 {
             sleep(Duration::from_millis(400));
-            if let Ok(Value::String(link))=run("receipt",&Value::Null,None)
-                && platform_mcp::published_link(id,&link).is_some(){
-                let mut db=state.db.try_lock().map_err(|_|uncertain)?;
-                operations::record_browser_receipt(&mut db,&task_id,&link).map_err(|_|uncertain)?;
-                return Ok("已核对平台回执并归档作品".into())
+            if let Ok(Value::String(link)) = run("receipt", &Value::Null, None)
+                && platform_mcp::published_link(id, &link).is_some()
+            {
+                let mut db = state.db.try_lock().map_err(|_| uncertain)?;
+                operations::record_browser_receipt(&mut db, &task_id, &link).map_err(|_| uncertain)?;
+                return Ok("已核对平台回执并归档作品".into());
             }
         }
         Err(uncertain.into())
