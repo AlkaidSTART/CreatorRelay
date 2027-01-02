@@ -354,8 +354,8 @@ fn upsert_external_work(
     );
     if let Some(existing) = conn
         .query_row(
-            "SELECT id FROM external_works WHERE source_key=?1",
-            [&source_key],
+            "SELECT id FROM external_works WHERE platform_id=?1 AND account_id=?2 AND external_id=?3",
+            params![input.platform_id,input.account_id,work.external_id],
             |row| row.get::<_, String>(0),
         )
         .optional()

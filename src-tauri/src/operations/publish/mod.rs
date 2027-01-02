@@ -1,3 +1,4 @@
+pub(crate) mod lifecycle;
 mod source;
 pub(super) use source::validate_source_unchanged;
 

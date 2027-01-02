@@ -61,7 +61,10 @@ pub fn create_publish_tasks(
     let tx = conn
         .transaction()
         .map_err(|error| format!("无法开始发布任务事务：{error}"))?;
+    let key=super::lifecycle::workspace_key(workspace)?;
+    let version=super::lifecycle::register_source(&tx,workspace,&key,&snapshot)?;
     for target in &input.targets {
+        if snapshot.platform_id.as_ref().is_some_and(|p|p!=&target.platform_id){return Err("平台稿与发布平台不匹配".into())}
         if target.platform_id.trim().is_empty()
             || target.platform_name.trim().is_empty()
             || target.account_id.trim().is_empty()
@@ -72,7 +75,7 @@ pub fn create_publish_tasks(
         if !seen_targets.insert(target.account_id.clone()) {
             continue;
         }
-        let idempotency_key = digest(&format!(
+        let legacy_key = digest(&format!(
             "{}:{}:{}:{}:{}",
             snapshot.source_type.as_str(),
             snapshot.source_id,
@@ -80,10 +83,11 @@ pub fn create_publish_tasks(
             target.account_id,
             snapshot.content_kind.as_str()
         ));
+        let idempotency_key=digest(&format!("{version}:{legacy_key}"));
         if let Some(existing_id) = tx
             .query_row(
-                "SELECT id FROM publish_tasks WHERE idempotency_key=?1",
-                [&idempotency_key],
+                "SELECT id FROM publish_tasks WHERE idempotency_key=?1 OR (idempotency_key=?2 AND version_id=?3)",
+                params![idempotency_key,legacy_key,version],
                 |row| row.get::<_, String>(0),
             )
             .optional()
@@ -104,9 +108,9 @@ pub fn create_publish_tasks(
                 platform_id, platform_name, account_id, account_alias, adapter_id,
                 title, body, tags_json, cover_json, media_json, execution_mode, status,
                 scheduled_at, error_code, error_message, next_action, idempotency_key,
-                created_at, updated_at
+                created_at, updated_at, version_id
              ) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-                      ?15, ?16, 'manual', ?17, ?18, ?19, ?20, 'review_and_confirm', ?21, ?22, ?22)",
+                      ?15, ?16, 'manual', ?17, ?18, ?19, ?20, 'review_and_confirm', ?21, ?22, ?22, ?23)",
             params![
                 id,
                 snapshot.source_type.as_str(),
@@ -134,7 +138,7 @@ pub fn create_publish_tasks(
                 error_code,
                 error_message,
                 idempotency_key,
-                now,
+                now,version,
             ],
         )
         .map_err(|error| format!("发布任务创建失败：{error}"))?;

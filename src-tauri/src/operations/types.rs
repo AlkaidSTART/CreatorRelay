@@ -245,6 +245,9 @@ pub struct PublishTaskEvent {
 
 #[derive(Debug, Clone)]
 pub(super) struct SourceSnapshot {
+    pub(super) summary: String,
+    pub(super) platform_id: Option<String>,
+    pub(super) base_hash: Option<String>,
     pub(super) source_type: PublishSourceType,
     pub(super) source_id: String,
     pub(super) content_id: String,
