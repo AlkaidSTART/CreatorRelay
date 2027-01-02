@@ -45,7 +45,9 @@ pub(super) fn migrate_to_version(
             .map_err(|_| format!("无法开始 schema v{version} 迁移事务"))?;
         tx.execute_batch(migration_sql(version)?)
             .map_err(|error| format!("schema v{version} 迁移失败：{error}"))?;
-        if version == 11 { crate::operations::backfill_versions(&tx)?; }
+        if version == 11 {
+            crate::operations::backfill_versions(&tx)?;
+        }
         tx.execute(
             "INSERT INTO schema_migrations(version, applied_at) VALUES(?1, ?2)",
             params![version, Utc::now().to_rfc3339()],

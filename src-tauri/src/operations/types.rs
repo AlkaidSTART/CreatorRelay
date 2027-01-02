@@ -118,6 +118,8 @@ pub struct CreatePublishTasksInput {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PublishTask {
+    pub version_id: Option<String>,
+    pub work_id: Option<String>,
     pub id: String,
     pub source_type: PublishSourceType,
     pub source_id: String,
@@ -262,6 +264,8 @@ pub(super) struct SourceSnapshot {
 
 #[derive(Debug, Clone)]
 pub(super) struct TaskRow {
+    pub(super) version_id: Option<String>,
+    pub(super) work_id: Option<String>,
     pub(super) id: String,
     pub(super) source_type: PublishSourceType,
     pub(super) source_id: String,
@@ -320,6 +324,8 @@ impl TaskRow {
 
     pub(super) fn to_view(&self) -> Result<PublishTask, String> {
         Ok(PublishTask {
+            version_id: self.version_id.clone(),
+            work_id: self.work_id.clone(),
             id: self.id.clone(),
             source_type: self.source_type,
             source_id: self.source_id.clone(),

@@ -34,7 +34,10 @@ pub(crate) fn set_workspace_path(
         setup_workspace(&path)?;
         let conn = state.db.lock().map_err(|e| e.to_string())?;
         sync_index(&conn, &path, Some(&state.history_root))?;
-        set_workspace(&conn, &path)?;
+        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+        set_workspace(&tx, &path)?;
+        crate::operations::backfill_versions(&tx)?;
+        tx.commit().map_err(|e| e.to_string())?;
         Ok(WorkspaceInfo {
             name: path
                 .file_name()
@@ -58,6 +61,9 @@ pub(crate) fn rebuild_workspace_index(state: State<'_, AppState>) -> Result<usiz
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     let workspace = active_workspace(&conn)?.ok_or("请先选择工作区")?;
     sync_index(&conn, &workspace, Some(&state.history_root))?;
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    crate::operations::backfill_versions(&tx)?;
+    tx.commit().map_err(|e| e.to_string())?;
     let count: i64 = conn
         .query_row("SELECT COUNT(*) FROM documents", [], |row| row.get(0))
         .map_err(|e| e.to_string())?;

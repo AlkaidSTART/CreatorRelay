@@ -145,8 +145,8 @@ pub fn resolve_uncertain_publish_task(
         return Err("只有结果不确定或待核对的发布任务可以记录人工核对结果".to_string());
     }
     let now = Utc::now().to_rfc3339();
-    let tx=conn.transaction().map_err(|e|e.to_string())?;
-    let conn=&*tx;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    let conn = &*tx;
     match input.outcome {
         UncertainOutcome::Success => {
             let external_id = input
@@ -217,8 +217,8 @@ pub fn resolve_uncertain_publish_task(
         "MANUALLY_VERIFIED",
         input.note.as_deref().unwrap_or("已记录人工核对结果"),
     )?;
-    let result=publish_task(conn, task_id)?;
-    tx.commit().map_err(|e|e.to_string())?;
+    let result = publish_task(conn, task_id)?;
+    tx.commit().map_err(|e| e.to_string())?;
     Ok(result)
 }
 

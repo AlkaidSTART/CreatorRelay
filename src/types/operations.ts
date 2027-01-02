@@ -16,6 +16,8 @@ export type PublishExecutionMode = "auto" | "manual";
 export type PublishSourceType = "platformDraft" | "content";
 
 export interface PublishTask {
+  versionId?: string | null;
+  workId?: string | null;
   id: string;
   sourceType: PublishSourceType;
   sourceId: string;

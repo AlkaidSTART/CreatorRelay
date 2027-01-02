@@ -25,7 +25,10 @@ fn migrates_fresh_database_to_current_schema() {
     let report = migrate(&mut conn).unwrap();
     assert_eq!(report.from_version, 0);
     assert_eq!(report.to_version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(report.applied_versions, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert_eq!(
+        report.applied_versions,
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    );
     assert_eq!(current_version(&conn).unwrap(), CURRENT_SCHEMA_VERSION);
     let has_sync_cursor: i64 = conn
         .query_row(
@@ -44,7 +47,10 @@ fn migrates_v1_fixture_without_losing_data() {
     let report = migrate(&mut conn).unwrap();
     assert_eq!(report.from_version, 1);
     assert_eq!(report.to_version, CURRENT_SCHEMA_VERSION);
-    assert_eq!(report.applied_versions, vec![2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert_eq!(
+        report.applied_versions,
+        vec![2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    );
     let workspace: String = conn
         .query_row(
             "SELECT value FROM app_settings WHERE key='workspace_path'",

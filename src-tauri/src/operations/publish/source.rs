@@ -41,9 +41,9 @@ pub(super) fn source_snapshot(
             Ok(SourceSnapshot {
                 source_type,
                 source_id: draft.id,
-                summary:draft.summary,
-                platform_id:Some(draft.platform_id),
-                base_hash:Some(draft.source_version),
+                summary: draft.summary,
+                platform_id: Some(draft.platform_id),
+                base_hash: Some(draft.source_version),
                 content_id: draft.content_id,
                 content_version: draft.hash,
                 content_kind: package.manifest.kind,
@@ -59,8 +59,9 @@ pub(super) fn source_snapshot(
             Ok(SourceSnapshot {
                 source_type,
                 source_id: package.manifest.id.clone(),
-                summary:package.manifest.summary.clone(),
-                platform_id:None,base_hash:None,
+                summary: package.manifest.summary.clone(),
+                platform_id: None,
+                base_hash: None,
                 content_id: package.manifest.id.clone(),
                 content_version: package.content_version,
                 content_kind: package.manifest.kind,
@@ -89,7 +90,8 @@ pub(in crate::operations) fn validate_source_unchanged(
         return Err("源内容版本已经变化，请重新创建发布任务以核对最新内容".to_string());
     }
     if snapshot.content_kind != task.content_kind
-        || snapshot.tags != task.tags()? || snapshot.title != task.title
+        || snapshot.tags != task.tags()?
+        || snapshot.title != task.title
         || snapshot.body != task.body
         || snapshot.media != task.media()?
         || snapshot.cover != task.cover()?

@@ -19,7 +19,8 @@ mod dashboard;
 mod external_works;
 mod manual_package;
 mod publish;
-pub(crate) use publish::lifecycle::{backfill_versions,index_source,archive_content};
+pub(crate) use publish::lifecycle::{archive_content, backfill_versions, index_source};
+pub use publish::lifecycle::{confirm_publication, content_performance};
 mod types;
 
 pub use analytics::{

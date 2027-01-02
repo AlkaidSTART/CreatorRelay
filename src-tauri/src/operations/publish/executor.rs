@@ -211,8 +211,8 @@ pub(super) fn execute_auto_publish(
                 return publish_task(conn, &task.id);
             }
             let now = Utc::now().to_rfc3339();
-            let tx=conn.transaction().map_err(|e|e.to_string())?;
-            let conn=&*tx;
+            let tx = conn.transaction().map_err(|e| e.to_string())?;
+            let conn = &*tx;
             insert_or_update_task_work(
                 conn,
                 &task,
@@ -261,7 +261,7 @@ pub(super) fn execute_auto_publish(
                     output.cover_asset_id.as_deref().unwrap_or("none")
                 ),
             )?;
-            tx.commit().map_err(|e|e.to_string())?;
+            tx.commit().map_err(|e| e.to_string())?;
         }
         Err(error) => {
             if error.uncertain {

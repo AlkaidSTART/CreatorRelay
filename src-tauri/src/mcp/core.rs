@@ -45,7 +45,7 @@ fn execute_core_tool(
             | "studio_update_content"
             | "content_delete_draft"
     ) {
-        return content_tools::execute_content_tool(conn,workspace, tool_name, arguments, scope);
+        return content_tools::execute_content_tool(conn, workspace, tool_name, arguments, scope);
     }
     if matches!(tool_name, "external_content_list" | "analytics_get_trend") {
         return analytics_tools::execute_analytics_tool(conn, tool_name, arguments);

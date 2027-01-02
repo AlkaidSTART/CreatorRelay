@@ -113,6 +113,8 @@ pub fn run() {
             commands::operations::list_external_works,
             commands::operations::get_external_work_detail,
             commands::operations::get_analytics_trend,
+            commands::operations::get_content_performance,
+            commands::operations::confirm_publication,
             commands::operations::get_operations_dashboard,
             commands::operations::list_sync_runs,
             commands::operations::list_publish_task_events,

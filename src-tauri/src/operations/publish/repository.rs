@@ -13,7 +13,8 @@ pub(super) fn task_select() -> &'static str {
             title, body, tags_json, cover_json, media_json, execution_mode, status,
             is_paused, pause_reason, scheduled_at, confirmation_token, confirmation_hash,
             confirmation_expires_at, external_id, external_url, error_code, error_message,
-            next_action, attempt_count, idempotency_key, created_at, updated_at
+            next_action, attempt_count, idempotency_key, created_at, updated_at,version_id,
+ (SELECT work_id FROM publication_links WHERE task_id=publish_tasks.id)
        FROM publish_tasks"
 }
 
@@ -65,6 +66,8 @@ pub(super) fn task_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<TaskRow
         idempotency_key: row.get(30)?,
         created_at: row.get(31)?,
         updated_at: row.get(32)?,
+        version_id: row.get(33)?,
+        work_id: row.get(34)?,
     })
 }
 

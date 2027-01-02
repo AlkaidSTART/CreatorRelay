@@ -61,10 +61,16 @@ pub fn create_publish_tasks(
     let tx = conn
         .transaction()
         .map_err(|error| format!("无法开始发布任务事务：{error}"))?;
-    let key=super::lifecycle::workspace_key(workspace)?;
-    let version=super::lifecycle::register_source(&tx,workspace,&key,&snapshot)?;
+    let key = super::lifecycle::workspace_key(workspace)?;
+    let version = super::lifecycle::register_source(&tx, workspace, &key, &snapshot)?;
     for target in &input.targets {
-        if snapshot.platform_id.as_ref().is_some_and(|p|p!=&target.platform_id){return Err("平台稿与发布平台不匹配".into())}
+        if snapshot
+            .platform_id
+            .as_ref()
+            .is_some_and(|p| p != &target.platform_id)
+        {
+            return Err("平台稿与发布平台不匹配".into());
+        }
         if target.platform_id.trim().is_empty()
             || target.platform_name.trim().is_empty()
             || target.account_id.trim().is_empty()
@@ -83,7 +89,7 @@ pub fn create_publish_tasks(
             target.account_id,
             snapshot.content_kind.as_str()
         ));
-        let idempotency_key=digest(&format!("{version}:{legacy_key}"));
+        let idempotency_key = digest(&format!("{version}:{legacy_key}"));
         if let Some(existing_id) = tx
             .query_row(
                 "SELECT id FROM publish_tasks WHERE idempotency_key=?1 OR (idempotency_key=?2 AND version_id=?3)",
