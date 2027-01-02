@@ -1059,3 +1059,150 @@ fn browser_publish_requires_bound_account_and_matching_first_image() {
             .unwrap();
     }
 }
+
+#[test]
+fn lifecycle_reuses_published_work_on_sync_and_traces_draft_metrics() {
+    let mut f = fixture();
+    enable_adapter(&mut f, "creatorrelay.official.sync-adapter");
+    insert_account(&mut f, "account-sync", "juejin", "同步主号");
+    let package = create_image_text(&f, 3);
+    let draft = content::create_platform_drafts(
+        &f.workspace,
+        &package.manifest.id,
+        &[content::DraftTarget {
+            platform_id: "juejin".into(),
+            platform_name: "掘金".into(),
+            account_id: "account-sync".into(),
+            account_alias: "同步主号".into(),
+            adapter_id: None,
+        }],
+    )
+    .unwrap()
+    .remove(0);
+    let make = |f: &mut Fixture| {
+        create_tasks(
+            f,
+            PublishSourceType::PlatformDraft,
+            &draft.id,
+            vec![target("juejin", "掘金", "account-sync", "同步主号", None)],
+        )
+        .remove(0)
+    };
+    let t = make(&mut f);
+    assert_eq!(make(&mut f).id, t.id);
+    let version = t.version_id.unwrap();
+    assert!(
+        f.conn
+            .query_row(
+                "SELECT base_id IS NOT NULL FROM content_versions WHERE id=?1",
+                [&version],
+                |r| r.get::<_, bool>(0)
+            )
+            .unwrap()
+    );
+    assert!(
+        f.conn
+            .execute("UPDATE content_versions SET snapshot_json='{}'", [])
+            .is_err()
+    );
+    assert!(
+        f.conn
+            .execute("UPDATE publish_tasks SET version_id=NULL", [])
+            .is_err()
+    );
+    assert_eq!(
+        prepare_and_confirm(&mut f, &t.id).status,
+        PublishTaskStatus::NeedsManualAction
+    );
+    let completed = operations::complete_manual_publish_task(
+        &mut f.conn,
+        &t.id,
+        &ManualCompletionInput {
+            external_id: Some("account-sync-image-text-001".into()),
+            external_url: None,
+        },
+    )
+    .unwrap();
+    let work = completed.work_id.unwrap();
+    let input = SyncPlatformWorksInput {
+        account_id: "account-sync".into(),
+        platform_id: "juejin".into(),
+        platform_name: "掘金".into(),
+        account_alias: "同步主号".into(),
+        adapter_id: "creatorrelay.official.sync-adapter".into(),
+        as_of: Some("2026-11-23T09:00:00Z".into()),
+        cursor: None,
+    };
+    for _ in 0..2 {
+        let run = operations::sync_platform_works(&mut f.conn, &f.runtime, &input).unwrap();
+        assert_eq!(run.status, "SUCCESS");
+        assert_eq!(run.error_count, 0);
+        assert_eq!(
+            f.conn
+                .query_row("SELECT count(*) FROM external_works", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            4
+        );
+    }
+    let rows =
+        operations::content_performance(&f.conn, &f.workspace, &package.manifest.id).unwrap();
+    assert!(!rows.is_empty());
+    assert!(
+        rows.iter()
+            .all(|r| r["workId"] == work && r["versionId"] == version && r["taskId"] == t.id)
+    );
+    assert!(
+        operations::content_performance(&f.conn, f._temp.path(), &package.manifest.id)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(operations::confirm_publication(&mut f.conn, &t.id, &work).is_err());
+}
+
+#[test]
+fn lifecycle_manual_confirmation_rejects_cross_account_and_rolls_back_on_failure() {
+    let mut f = fixture();
+    let article = create_article(&f);
+    let t = create_tasks(
+        &mut f,
+        PublishSourceType::Content,
+        &article.manifest.id,
+        vec![target("csdn", "CSDN", "acct", "账号", None)],
+    )
+    .remove(0);
+    prepare_and_confirm(&mut f, &t.id);
+    let input = ManualCompletionInput {
+        external_id: None,
+        external_url: None,
+    };
+    f.conn.execute_batch("CREATE TRIGGER bad_event BEFORE INSERT ON publish_task_events BEGIN SELECT RAISE(ABORT,'fault'); END;").unwrap();
+    assert!(operations::complete_manual_publish_task(&mut f.conn, &t.id, &input).is_err());
+    assert_eq!(
+        f.conn
+            .query_row("SELECT count(*) FROM external_works", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    f.conn.execute_batch("DROP TRIGGER bad_event").unwrap();
+    let result = operations::complete_manual_publish_task(&mut f.conn, &t.id, &input).unwrap();
+    assert!(result.work_id.is_none());
+    f.conn.execute_batch("INSERT INTO external_works(id,source_key,account_id,platform_id,platform_name,account_alias,external_id,title,content_kind,original_content_type,published_at,source,synced_at,created_at,updated_at)
+    VALUES('w','key','other','csdn','CSDN','A','42','Title','article','article','ts','sync','ts','ts','ts')").unwrap();
+    assert!(operations::confirm_publication(&mut f.conn, &t.id, "w").is_err());
+    f.conn
+        .execute(
+            "UPDATE external_works SET account_id='acct' WHERE id='w'",
+            [],
+        )
+        .unwrap();
+    operations::confirm_publication(&mut f.conn, &t.id, "w").unwrap();
+    assert_eq!(
+        operations::publish_task(&f.conn, &t.id)
+            .unwrap()
+            .work_id
+            .as_deref(),
+        Some("w")
+    );
+}

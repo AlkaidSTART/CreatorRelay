@@ -306,3 +306,48 @@ fn v10_adds_missing_centers_without_replacing_custom_urls() {
         );
     }
 }
+
+#[test]
+fn v11_backfills_only_unambiguous_successes_and_handles_late_sync() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate_to_version(&mut db, 10).unwrap();
+    for (id, status, receipt) in [
+        ("ok", "SUCCESS", "1"),
+        ("failed", "FAILED", "2"),
+        ("dup", "SUCCESS", "3"),
+        ("dup2", "SUCCESS", "3"),
+        ("late", "SUCCESS", "4"),
+    ] {
+        db.execute("INSERT INTO publish_tasks(id,source_type,source_id,content_id,content_version,content_kind,platform_id,platform_name,account_id,account_alias,title,status,idempotency_key,created_at,updated_at,external_id)
+ VALUES(?1,'content','pkg','pkg','h','article','p','P','a','A','title',?2,?1,'ts','ts',?3)",[id,status,receipt]).unwrap();
+    }
+    let work="INSERT INTO external_works(id,source_key,account_id,platform_id,platform_name,account_alias,external_id,title,content_kind,original_content_type,published_at,source,synced_at,created_at,updated_at)
+ VALUES(?1,?1,'a','p','P','A',?1,'Title','article','article','ts','sync','ts','ts','ts')";
+    for i in ["1", "2", "3"] {
+        db.execute(work, [i]).unwrap();
+    }
+    assert_eq!(migrate(&mut db).unwrap().applied_versions, vec![11]);
+    let linked = |db: &Connection| {
+        db.query_row("SELECT group_concat(task_id) FROM (SELECT task_id FROM publication_links ORDER BY task_id)",[],|r|r.get::<_,String>(0)).unwrap()
+    };
+    assert_eq!(linked(&db), "ok");
+    db.execute(work, ["4"]).unwrap();
+    assert_eq!(linked(&db), "late,ok");
+    assert!(
+        db.execute(
+            "UPDATE external_works SET external_id='oops' WHERE id='1'",
+            []
+        )
+        .is_err()
+    );
+    assert!(migrate(&mut db).unwrap().applied_versions.is_empty());
+    assert_eq!(
+        db.query_row(
+            "SELECT count(*) FROM publish_tasks WHERE version_id IS NULL",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        5
+    );
+}
