@@ -8,6 +8,13 @@
 
 ## 阶段任务总结
 
+### 2027-01-02 · 小红书推荐流互动
+
+- 实现状态 partial。[生态治理入口](../src/views/ecosystem/components/Engagement.tsx)已连接[单次点赞及评论脚本](../src-tauri/src/browser_bridge/xhs_engage.js)，保留平台审查面板。
+- [本地验证记录](verification/M8-verification-2027-01-02.md#小红书推荐流互动)显示编译和模拟测试通过。下一步需授权测试账号验证主页身份读取、推荐流和真实互动回执。
+- 本次增量未验收，未创建验收报告。M6 前置阻塞仍保留。
+
+
 ### 2027-01-01 · 小红书网页登录与绑定状态
 
 - 已实现[在线身份读取](../src-tauri/src/browser_bridge/moltskin.rs)和[账号状态展示](../src/views/platforms/browserStatus.ts)。平台管理页区分网页已登录和首次绑定，确认后强制刷新。
