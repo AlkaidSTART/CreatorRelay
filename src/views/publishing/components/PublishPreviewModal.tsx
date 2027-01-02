@@ -8,6 +8,7 @@ type Props = ReturnType<typeof usePublishing>["publishPreviewModal"];
 export function PublishPreviewModal({ preview, clearPreview, confirming, handleConfirm }: Props) {
   const action = preview?.actions.find((item) => item.id === "browser_publish");
   const browser = action?.available;
+  const firstCover = browser && preview?.task.platformId === "xiaohongshu";
   return (
     preview && (
       <div
@@ -37,7 +38,9 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
 
           {browser ? (
             <p className="mt-4 border-y border-line py-3 text-xs leading-5 text-ink-secondary">
-              自动上传并填写图文，首图为封面。核对后点击「确认发布」才会公开提交。
+              {firstCover
+                ? "自动上传并填写图文，首图为封面。核对后点击「确认发布」才会公开提交。"
+                : "浏览器发布（实验性）会上传素材、填写标题和正文，话题追加到文末。请核对排版和可见范围，确认后才提交。若平台要求分类、验证或额外确认，请在编辑页完成。"}
             </p>
           ) : (
             <div className="mt-4 border-y border-line py-3 text-xs text-ink-secondary">
@@ -53,14 +56,13 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
             <pre className="mt-2 max-h-40 overflow-y-auto border border-line bg-canvas p-3 font-sans text-xs whitespace-pre-wrap text-ink-secondary">
               {preview.task.body || "该形态无 Markdown 正文，请核对下方媒体文件。"}
             </pre>
-            {preview.task.platformId === "xiaohongshu" &&
-              preview.task.contentKind === "imageText" && (
-                <div className="mt-2 space-y-1 text-xs text-ink-secondary">
-                  {preview.task.tags.length > 0 && (
-                    <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
-                  )}
-                </div>
-              )}
+            {preview.task.tags.length > 0 && (
+              <div className="mt-2 space-y-1 text-xs text-ink-secondary">
+                {preview.task.tags.length > 0 && (
+                  <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="mt-4">
@@ -84,7 +86,7 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
                       <span className="w-4 text-ink-muted">{asset.order}</span>
                       <span className="min-w-0 flex-1 truncate">{asset.originalName}</span>
 
-                      {(browser ? index === 0 : preview.task.cover?.id === asset.id) && (
+                      {(firstCover ? index === 0 : preview.task.cover?.id === asset.id) && (
                         <span className="text-accent-deep">封面</span>
                       )}
                     </li>
@@ -93,7 +95,7 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
             ) : (
               <p className="mt-2 text-xs text-ink-muted">此形态无媒体文件。</p>
             )}
-            {!browser &&
+            {!firstCover &&
               preview.task.cover &&
               !preview.task.media.some((asset) => asset.id === preview.task.cover?.id) && (
                 <p className="mt-2 text-xs text-ink-secondary">
@@ -114,6 +116,16 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
             <Button variant="secondary" size="md" disabled={confirming} onClick={clearPreview}>
               返回
             </Button>
+            {browser && !firstCover && (
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={confirming || !preview.confirmationToken}
+                onClick={() => void handleConfirm(false)}
+              >
+                转人工发布
+              </Button>
+            )}
             <Button
               variant="primary"
               size="md"

@@ -61,9 +61,11 @@ export function buildDraftTargets(
   const targets: DraftTargetCandidate[] = [];
   for (const account of accounts) {
     if (account.enabled === false || account.status === "DISABLED") continue;
-    const isXhsBridgeBound =
-      account.platformId === "xiaohongshu" && account.status !== "ACTIVE" && Boolean(account.uid);
-    if (account.status !== "ACTIVE" && !isXhsBridgeBound) continue;
+    const isBridgeBound =
+      account.status === "UNAUTHORIZED" &&
+      Boolean(account.uid) &&
+      Boolean(PLATFORM_KINDS[account.platformId]);
+    if (account.status !== "ACTIVE" && !isBridgeBound) continue;
     if (!platformSupportsKind(account.platformId, kind)) {
       targets.push({
         platformId: account.platformId,
@@ -77,7 +79,7 @@ export function buildDraftTargets(
       });
       continue;
     }
-    if (isXhsBridgeBound) {
+    if (isBridgeBound) {
       targets.push({
         platformId: account.platformId,
         platformName: account.platformName,
@@ -87,9 +89,11 @@ export function buildDraftTargets(
         capability: "restricted",
         selectable: true,
         reason:
-          kind === "imageText"
-            ? "可在发布中心上传图文，核对后由浏览器提交"
-            : "请在内置浏览器核对账号后手动发布",
+          account.platformId !== "xiaohongshu"
+            ? "浏览器发布（实验性），需复核账号和平台页面"
+            : kind === "imageText"
+              ? "可在发布中心上传图文，核对后由浏览器提交"
+              : "请在内置浏览器核对账号后手动发布",
       });
       continue;
     }

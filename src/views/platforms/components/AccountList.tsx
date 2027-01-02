@@ -187,6 +187,14 @@ export function AccountList({
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-40">
+                        {account.platformId !== "xiaohongshu" && (
+                          <DropdownMenuItem
+                            disabled={busy || disabled}
+                            onSelect={() => void handleBrowserAccount(account)}
+                          >
+                            {account.uid ? "核对浏览器账号" : "绑定浏览器账号"}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           disabled={busy || disabled}
                           onSelect={() => void handleCheck(account)}

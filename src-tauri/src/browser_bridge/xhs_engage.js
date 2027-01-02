@@ -23,6 +23,7 @@ try {
 } finally {
   frame.remove();
 }
+async function openMatch() {
 const cards = await waitFor(() => find(document, "section.note-item .title") && document.querySelectorAll("section.note-item"), "未加载到推荐内容");
 for (const card of cards) {
   const title = find(card, ".title")?.innerText?.trim();
@@ -30,7 +31,16 @@ for (const card of cards) {
   if (!title?.includes(input.keyword) || !link || card.querySelector('a[href^="'+owner+'"]')) continue;
   const path = link.pathname;
   if (!/^\/explore\/[a-zA-Z0-9]+$/.test(path) || location.pathname !== "/explore" || profile() !== owner) throw Error("推荐页状态变化");
+  if(input.seen?.includes(path)) continue;
   link.click();
+  return {title,path,owner};
+}
+}
+const selected = input.selected || await openMatch();
+if (!selected) return {title:"",status:"当前推荐内容没有新的匹配笔记"};
+const {title,path}=selected;
+if(selected.owner!==owner) throw Error("登录身份变化");
+
   const note = await waitFor(() => location.pathname === path && find(document, "#noteContainer"), "未打开目标笔记");
   function check() {
     if (profile() !== owner || location.pathname !== path || !visible(note) ||
@@ -38,6 +48,10 @@ for (const card of cards) {
         find(document, ".login-container,.captcha-container,#captcha")) throw Error("账号或目标笔记状态变化，已停止");
   }
   check();
+  const text = find(note,"#detail-desc")?.innerText?.trim().slice(0,4000) || "";
+  const author = find(note,".author-wrapper .name,.author .name")?.innerText?.trim().slice(0,100) || "";
+  if(input.inspect) return {title,path,owner,text,author,liked:find(note,".interact-container .like-wrapper")?.querySelector("use")?.href.baseVal==="#liked"};
+  if(input.selected && (text!==selected.text || author!==selected.author)) throw Error("笔记内容变化，已停止");
   const hasComment = () => [...note.querySelectorAll(".comment-item")].some(item =>
     item.querySelector(".author a")?.pathname === owner && item.querySelector(".content")?.innerText.trim() === input.comment
   );
@@ -55,11 +69,15 @@ for (const card of cards) {
   check();
   if (icon() !== "#like" || send.innerText.trim() !== "发送") throw Error("互动控件变化");
   like().click();
+  let liked=false;
+  try {
   await waitFor(() => icon() === "#liked", "已尝试点赞，结果未知，未发送评论");
+  liked=true;
   check();
   if (!visible(send) || send.disabled || editor.innerText.trim() !== input.comment) throw Error("已点赞，评论状态变化，未发送");
   send.click();
   await waitFor(hasComment, "页面已显示点赞，评论提交结果未知，请人工核对");
-  return {title,status:"页面已显示点赞和本人评论"};
-}
-return {title:"",status:"当前推荐内容没有匹配的笔记，未执行互动"};
+  return {title,liked:true,sent:true,status:"页面已显示点赞和本人评论"};
+  } catch(e) {
+    return {title,liked,uncertain:true,status:e.message};
+  }

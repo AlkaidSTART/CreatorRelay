@@ -88,7 +88,8 @@ export function usePlatformAccounts() {
   async function handleBrowserAccount(account: PlatformAccountItem) {
     setBusyAccountId(account.id);
     try {
-      const identity = await invoke<{ uid: string; nickname: string } | null>("xhs_identity", {
+      const command = account.platformId === "xiaohongshu" ? "xhs_identity" : "platform_identity";
+      const identity = await invoke<{ uid: string; nickname: string } | null>(command, {
         accountId: account.id,
       });
       if (!identity) {
@@ -97,7 +98,9 @@ export function usePlatformAccounts() {
       }
       if (
         !(await ask(
-          "确认将小红书 " +
+          "确认将" +
+            account.platformName +
+            " " +
             identity.nickname +
             "（" +
             identity.uid +
@@ -107,10 +110,10 @@ export function usePlatformAccounts() {
         ))
       )
         return;
-      await invoke("xhs_identity", { accountId: account.id, expected: identity.uid });
+      await invoke(command, { accountId: account.id, expected: identity.uid });
       await initialize(true);
       recheck((n) => n + 1);
-      showToast("已核对并绑定小红书账号");
+      showToast("已核对并绑定" + account.platformName + "账号");
     } catch (error) {
       showToast(String(error));
     } finally {

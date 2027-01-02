@@ -26,7 +26,7 @@ pub(super) fn isolated(target: &CdpTarget, body: &str) -> Result<Value, String> 
     run_isolated(target, "https://creator.xiaohongshu.com", body)
 }
 
-fn run_isolated(target: &CdpTarget, origin: &str, body: &str) -> Result<Value, String> {
+pub(super) fn run_isolated(target: &CdpTarget, origin: &str, body: &str) -> Result<Value, String> {
     evaluate_at(target, origin, body, None)
 }
 
@@ -354,60 +354,3 @@ fn verify_session(bridge: &super::BrowserBridge, uid: &str) -> Result<(), String
     result
 }
 
-#[tauri::command(async)]
-pub(crate) fn xhs_engage(
-    state: State<'_, AppState>,
-    account_id: String,
-    keyword: String,
-    comment: String,
-) -> Result<Value, String> {
-    let keyword = keyword.trim();
-    let comment = comment.trim();
-    if keyword.is_empty()
-        || keyword.chars().count() > 50
-        || comment.is_empty()
-        || comment.chars().count() > 200
-    {
-        return Err("请填写关键词（最多 50 字）和评论（最多 200 字）".into());
-    }
-    let (bridge, uid) = {
-        let db = state.db.lock().map_err(|e| e.to_string())?;
-        let uid: String = db.query_row(
-            "SELECT uid FROM platform_accounts WHERE id=?1 AND platform_id='xiaohongshu' AND enabled=1 AND uid<>''",
-            [&account_id], |row| row.get(0)
-        ).map_err(|_| "请选择已绑定并启用的小红书账号")?;
-        (state.browser_for(&db, XHS, Some(&account_id))?, uid)
-    };
-    let _guard = bridge.operations.try_lock().map_err(|_| "账号正在操作中")?;
-    bridge.start_internal()?;
-    let port = bridge
-        .state
-        .lock()
-        .map_err(|e| e.to_string())?
-        .devtools_port
-        .ok_or("浏览器未启动")?;
-    let target = super::tabs::new_tab(port, "https://www.xiaohongshu.com/explore")?;
-    bridge.present(&target.id)?;
-    let origin = "https://www.xiaohongshu.com";
-    let mut ready = false;
-    for _ in 0..40 {
-        if run_isolated(
-            &target,
-            origin,
-            "return location.pathname === '/explore' && !!document.body",
-        )
-        .ok()
-            == Some(json!(true))
-        {
-            ready = true;
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(250));
-    }
-    if !ready {
-        return Err("小红书推荐页未就绪，请检查登录状态".into());
-    }
-    let input = json!({"uid":uid,"keyword":keyword,"comment":comment});
-    let body = format!("const input={input};\n{}", include_str!("xhs_engage.js"));
-    run_isolated(&target, origin, &body)
-}

@@ -31,7 +31,7 @@ export function PublishingPage() {
   const successCount = tasks.filter((task) => task.status === "SUCCESS").length;
   const sopHint =
     createdCount > 0
-      ? `有 ${createdCount} 条任务待确认。小红书图文可在上传后核对并发布。`
+      ? `有 ${createdCount} 条任务待确认。请在预览中核对账号和可用发布方式。`
       : manualCount > 0
         ? `有 ${manualCount} 条任务待处理。已提交的作品请先核对结果，勿重复发布。`
         : successCount > 0

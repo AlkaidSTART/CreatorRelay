@@ -50,10 +50,11 @@ export function matchesTaskFilter(task: PublishTask, filter: TaskFilter): boolea
 
 export function isBrowserPost(task: PublishTask) {
   return (
-    task.platformId === "xiaohongshu" &&
-    task.contentKind === "imageText" &&
     task.executionMode === "manual" &&
-    (task.status === "CREATED" ||
+    ((task.status === "CREATED" &&
+      task.platformId === "xiaohongshu" &&
+      task.contentKind === "imageText") ||
+      task.nextAction === "confirm_browser_publish" ||
       task.nextAction === "browser_publish" ||
       task.nextAction === "verify_browser_submission") &&
     !task.scheduledAt &&

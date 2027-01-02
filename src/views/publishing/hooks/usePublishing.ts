@@ -17,9 +17,8 @@ export function usePublishing() {
   const loadTasks = useOperationsStore((state) => state.loadTasks);
   const watchPosts = tasks.some(
     (t) =>
-      t.platformId === "xiaohongshu" &&
       t.status === "NEEDS_MANUAL_ACTION" &&
-      t.contentKind === "imageText",
+      (t.nextAction === "browser_publish" || t.nextAction === "verify_browser_submission"),
   );
   useEffect(() => {
     if (!watchPosts) return;
@@ -75,11 +74,14 @@ export function usePublishing() {
   async function handleCompose(task: PublishTask, publish = false) {
     try {
       setWorking(true);
-      const message = await invoke<string>("xhs_compose", {
-        publish,
-        taskId: task.id,
-        version: task.contentVersion,
-      });
+      const message = await invoke<string>(
+        task.platformId === "xiaohongshu" ? "xhs_compose" : "platform_compose",
+        {
+          publish,
+          taskId: task.id,
+          version: task.contentVersion,
+        },
+      );
       showToast(message);
     } catch (error) {
       showToast(String(error));

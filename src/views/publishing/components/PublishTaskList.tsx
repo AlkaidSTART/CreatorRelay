@@ -57,7 +57,7 @@ export function PublishTaskList({
                 task.status === "NEEDS_MANUAL_ACTION" && !task.paused && !isUncertain(task);
 
               const hasMenu = task.status === "CREATED" || isManualPending || canCancel;
-              const hasXhsAutoCompose = isManualPending && isBrowserPost(task) && !task.errorCode;
+              const hasBrowserCompose = isManualPending && isBrowserPost(task) && !task.errorCode;
               const menuOpen = openMenuId === task.id;
               const hasIssue = Boolean(task.paused || task.errorMessage);
 
@@ -115,7 +115,7 @@ export function PublishTaskList({
                   {/* Fixed Status Column */}
                   <div className="shrink-0">
                     <StatusText tone={tone} variant="plain">
-                      {isUncertain(task) ? "待核对" : hasXhsAutoCompose ? "待提交" : meta.label}
+                      {isUncertain(task) ? "待核对" : hasBrowserCompose ? "待提交" : meta.label}
                     </StatusText>
                   </div>
 
@@ -155,7 +155,7 @@ export function PublishTaskList({
                       </Button>
                     )}
 
-                    {hasXhsAutoCompose && (
+                    {hasBrowserCompose && (
                       <Button
                         variant="primary"
                         size="sm"
@@ -194,7 +194,7 @@ export function PublishTaskList({
                         >
                           核对平台结果
                         </Button>
-                      ) : hasXhsAutoCompose ? null : (
+                      ) : hasBrowserCompose ? null : (
                         <Button
                           variant="primary"
                           size="sm"
@@ -206,7 +206,7 @@ export function PublishTaskList({
 
                     {task.status === "NEEDS_MANUAL_ACTION" &&
                       !task.paused &&
-                      !hasXhsAutoCompose &&
+                      !hasBrowserCompose &&
                       !isUncertain(task) && (
                         <Button
                           variant="secondary"
@@ -247,13 +247,13 @@ export function PublishTaskList({
                             </DropdownMenuItem>
                           )}
 
-                          {hasXhsAutoCompose && (
+                          {hasBrowserCompose && (
                             <>
                               <DropdownMenuItem
                                 disabled={working}
                                 onSelect={() => void handleCompose(task)}
                               >
-                                仅填写图文
+                                仅上传并填稿
                               </DropdownMenuItem>
                               <DropdownMenuItem onSelect={() => void handleStartManual(task)}>
                                 导出人工发布包
