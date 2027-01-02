@@ -327,3 +327,18 @@ fn rejects_non_local_plain_http_endpoints() {
     assert!(error.contains("HTTPS"));
     assert!(normalize_base_url("https://api.example.com/v1/").is_ok());
 }
+
+#[test]
+fn engagement_generates_from_note_without_account_data() {
+    let conn = db();
+    let vault = MemoryVault::default();
+    let (base_url, server) =
+        fixture_server(r#"{"choices":[{"message":{"content":"海边骑行的路线很实用。"}}]}"#);
+    save_provider_with_vault(&conn, &input(&base_url, "fixture-key"), &vault).unwrap();
+    let note = serde_json::json!({"title":"夏日路线","text":"沿海骑行","owner":"private-account","author":"private-author"});
+    let comment = crate::browser_bridge::engagement::generate(&conn, &note, &vault).unwrap();
+    assert_eq!(comment, "海边骑行的路线很实用。");
+    let request = server.join().unwrap();
+    assert!(request.contains("夏日路线") && request.contains("沿海骑行"));
+    assert!(!request.contains("private-account") && !request.contains("private-author"));
+}

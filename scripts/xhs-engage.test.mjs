@@ -8,16 +8,23 @@ const run = new (async () => {}).constructor(
   "setTimeout",
   readFileSync(new URL("../src-tauri/src/browser_bridge/xhs_engage.js", import.meta.url), "utf8"),
 );
-function fixture({ uid = "12345", liked = false, receipt = true, keyword = "旅行" } = {}) {
+function fixture({
+  uid = "12345",
+  liked = false,
+  receipt = true,
+  keyword = "旅行",
+  input = {},
+} = {}) {
   const actions = [];
   const owner = "/user/profile/abc";
-  const location = { pathname: "/explore" };
+  const location = { pathname: input.selected?.path ?? "/explore" };
   const el = (props) => ({ getClientRects: () => [1], ...props });
   const editor = el({ innerText: "", focus() {} });
   const item = {
     querySelector: (s) => (s === ".author a" ? { pathname: owner } : { innerText: "评论" }),
   };
   const elements = {
+    "#detail-desc": el({ innerText: "沿海骑行" }),
     "#detail-title": el({ innerText: "旅行" }),
     ".interact-container .like-wrapper": el({
       querySelector: () => ({ href: { baseVal: liked ? "#liked" : "#like" } }),
@@ -75,7 +82,7 @@ function fixture({ uid = "12345", liked = false, receipt = true, keyword = "旅�
   };
   return {
     actions,
-    result: run({ uid, keyword, comment: "评论" }, document, location, (cb) => cb()),
+    result: run({ uid, keyword, comment: "评论", ...input }, document, location, (cb) => cb()),
   };
 }
 test("one like and comment with receipt", async () => {
@@ -97,6 +104,22 @@ test("skip liked and unrelated content", async () => {
 });
 test("no retry without receipt", async () => {
   const f = fixture({ receipt: false });
-  await assert.rejects(f.result, /未知/);
+  assert.equal((await f.result).uncertain, true);
   assert.deepEqual(f.actions, ["like", "send"]);
+});
+test("read note before writing and recheck when resuming", async () => {
+  const first = fixture({ input: { inspect: true } });
+  const selected = await first.result;
+  assert.equal(selected.text, "沿海骑行");
+  assert.deepEqual(first.actions, []);
+  const resumed = fixture({ input: { selected } });
+  assert.equal((await resumed.result).sent, true);
+  const changed = fixture({ input: { selected: { ...selected, text: "其他" } } });
+  await assert.rejects(changed.result, /变化/);
+  assert.deepEqual(changed.actions, []);
+});
+test("skip historical notes", async () => {
+  const f = fixture({ input: { seen: ["/explore/abc"] } });
+  assert.match((await f.result).status, /没有/);
+  assert.deepEqual(f.actions, []);
 });

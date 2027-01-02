@@ -58,9 +58,7 @@ export function PublishPreviewModal({ preview, clearPreview, confirming, handleC
             </pre>
             {preview.task.tags.length > 0 && (
               <div className="mt-2 space-y-1 text-xs text-ink-secondary">
-                {preview.task.tags.length > 0 && (
-                  <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
-                )}
+                <p>话题 {preview.task.tags.map((t) => "#" + t.replace(/^#+/, "")).join(" ")}</p>
               </div>
             )}
           </div>

@@ -185,3 +185,79 @@ fn browser_receipt_requires_single_matching_confirmed_attempt() {
         1
     );
 }
+
+#[test]
+fn platform_receipts_reject_other_sites_and_replays() {
+    for (platform, kind, url, expected) in [
+        (
+            "juejin",
+            "article",
+            "https://juejin.cn/post/12345678",
+            "12345678",
+        ),
+        (
+            "csdn",
+            "article",
+            "https://blog.csdn.net/author/article/details/12345678",
+            "12345678",
+        ),
+        (
+            "zhihu",
+            "article",
+            "https://zhuanlan.zhihu.com/p/12345678",
+            "12345678",
+        ),
+        (
+            "bilibili",
+            "video",
+            "https://www.bilibili.com/video/BV1234567890",
+            "BV1234567890",
+        ),
+        (
+            "youtube",
+            "video",
+            "https://www.youtube.com/watch?v=abcd1234567",
+            "abcd1234567",
+        ),
+        (
+            "wechat",
+            "imageArticle",
+            "https://mp.weixin.qq.com/s/abc123",
+            "abc123",
+        ),
+        (
+            "weibo",
+            "imageText",
+            "https://weibo.com/12345/abc123",
+            "abc123",
+        ),
+        (
+            "douyin",
+            "imageText",
+            "https://www.douyin.com/note/12345678",
+            "12345678",
+        ),
+        (
+            "kuaishou",
+            "video",
+            "https://www.kuaishou.com/short-video/abc123",
+            "abc123",
+        ),
+    ] {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::database::migrate(&mut db).unwrap();
+        db.execute("INSERT INTO platform_accounts(id,platform_id,alias,uid,status,profile_id,credential_ref,created_at,updated_at)
+          VALUES('a',?,'测试','123456','UNAUTHORIZED','p','r','now','now')",[platform]).unwrap();
+        db.execute("INSERT INTO publish_tasks(id,source_type,source_id,content_id,content_version,content_kind,platform_id,platform_name,account_id,account_alias,title,status,idempotency_key,created_at,updated_at,confirmed_at,next_action)
+          VALUES('t','content','s','c','v',?1,?2,'测试','a','测试','测试','NEEDS_MANUAL_ACTION','k','now','now','now','browser_publish')",params![kind,platform]).unwrap();
+        let claim = |db: &mut Connection| claim_browser_submission(db, "t", "v", "a", "123456");
+        claim(&mut db).unwrap();
+        assert!(claim(&mut db).is_err());
+        assert!(record_browser_receipt(&mut db, "t", "https://example.org/post/12345678").is_err());
+        record_browser_receipt(&mut db, "t", url).unwrap();
+        let task = publish_task(&db, "t").unwrap();
+        assert_eq!(task.external_id.as_deref(), Some(expected));
+        assert_eq!(task.status, PublishTaskStatus::Success);
+        assert!(record_browser_receipt(&mut db, "t", url).is_err());
+    }
+}

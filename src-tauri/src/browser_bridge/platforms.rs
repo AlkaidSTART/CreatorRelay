@@ -63,7 +63,7 @@ pub(crate) fn platform_identity(
         bridge.open_creator_center(&reader, &id)?;
         return Ok(Value::Null);
     }
-    bridge.with_current(&id,|target,_|{
+    bridge.with_current(&id, |target, _| {
         let identity=read_identity(target,&id)?;
         if let Some(uid)=expected {
             if identity["uid"]!=uid || uid.is_empty(){return Err("账号变化，请重新核对".into())}
@@ -134,7 +134,7 @@ pub(crate) fn platform_compose(
         let reader = rusqlite::Connection::open(&state.database_path).map_err(|e| e.to_string())?;
         bridge.open_creator_center(&reader, id)?;
     }
-    bridge.with_current(id,|target,name|{
+    bridge.with_current(id, |target, name| {
         verify(&bridge,id,&uid)?;
         bridge.present(&target.id)?;
         let job=json!({"id":id,"kind":task.content_kind.as_str(),"title":task.title,"body":task.body,"tags":task.tags,"count":files[0].len(),"cover":!files[1].is_empty()});
@@ -144,10 +144,14 @@ pub(crate) fn platform_compose(
         if run("editor",&Value::Null,None)!=Ok(json!(true)){
             let current=url::Url::parse(&target.url).map_err(|e|e.to_string())?;
             let entry=url::Url::parse(home(id)?).map_err(|e|e.to_string())?;
-            if current.origin()!=entry.origin() || !(current.path()==entry.path() || matches!(current.path(),"/"|"/creator/"|"/creator-micro/home"|"/cgi-bin/home") || (id=="youtube" && current.path().starts_with("/channel/") && current.path().matches('/').count()==2)){
+            if current.origin()!=entry.origin() || !(current.path()==entry.path() || matches!(current.path(),"/"|"/creator/"|"/creator/home"|"/profile"|"/creator-micro/home"|"/cgi-bin/home") || (id=="youtube" && current.path().starts_with("/channel/") && current.path().matches('/').count()==2)){
                 return Err("请先保留已有草稿，返回创作首页或打开空白编辑器".into())
             }
-            cdp::cdp_command(&target.websocket_url,"Page.navigate",json!({"url":url}))?;
+            if matches!(id.as_str(),"youtube"|"wechat"|"weibo"|"kuaishou"){
+                run("open",&Value::Null,None)?;
+            } else {
+                cdp::cdp_command(&target.websocket_url,"Page.navigate",json!({"url":url}))?;
+            }
             for _ in 0..60 {
                 sleep(Duration::from_millis(300));
                 if run("editor",&Value::Null,None)==Ok(json!(true)){break}
