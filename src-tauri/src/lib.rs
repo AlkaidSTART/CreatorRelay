@@ -48,6 +48,8 @@ pub fn run() {
             commands::ai::delete_ai_provider,
             commands::ai::set_default_ai_provider,
             commands::ai::test_ai_provider,
+            commands::ai::discover_ai_models,
+            commands::ai::test_ai_draft,
             commands::ai::ai_generate,
             commands::workspace::get_workspace,
             commands::workspace::set_workspace_path,

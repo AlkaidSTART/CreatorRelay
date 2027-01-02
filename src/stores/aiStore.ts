@@ -81,7 +81,7 @@ const createAiStoreState: StateCreator<AiStore> = (set, get) => ({
         const providers = await invoke<AiProvider[]>("list_ai_providers");
         set({ providers });
       } else {
-        set({ providers: [demoProvider()] });
+        if (!force) set({ providers: [demoProvider()] });
       }
     } catch (cause) {
       useUiStore.getState().setError(cause instanceof Error ? cause.message : String(cause));
@@ -112,8 +112,16 @@ const createAiStoreState: StateCreator<AiStore> = (set, get) => ({
           updatedAt: new Date().toISOString(),
         };
       }
-      await get().initialize(true);
-      if (provider.isDefault) await get().setDefaultProvider(provider.id);
+      if (isTauri()) await get().initialize(true);
+      else
+        set(({ providers }) => ({
+          providers: [
+            ...providers
+              .filter((item) => item.id !== provider.id)
+              .map((item) => (provider.isDefault ? { ...item, isDefault: false } : item)),
+            provider,
+          ],
+        }));
       useUiStore.getState().showToast("AI 供应商配置已保存");
       return get().providers.find((item) => item.id === provider.id) ?? provider;
     } catch (cause) {

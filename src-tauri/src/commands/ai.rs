@@ -59,3 +59,33 @@ pub(crate) fn ai_generate(
     .map_err(|e| e.to_string())?;
     ai::generate_with_vault(&conn, &request, &ai::keyring_vault())
 }
+
+fn draft_key(state: &AppState, input: &ai::AiProviderInput) -> Result<String, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    ai::draft_key(&conn, input, &ai::keyring_vault())
+}
+
+#[tauri::command(async)]
+pub(crate) fn discover_ai_models(
+    input: ai::AiProviderInput,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
+    ai::discover_models(&input.base_url, &draft_key(&state, &input)?)
+}
+
+#[tauri::command(async)]
+pub(crate) fn test_ai_draft(
+    input: ai::AiProviderInput,
+    state: State<'_, AppState>,
+) -> Result<u64, String> {
+    let key = draft_key(&state, &input)?;
+    let started = std::time::Instant::now();
+    ai::chat_completion(
+        &input.base_url,
+        &key,
+        input.model.trim(),
+        "Reply with the single word OK.",
+        std::time::Duration::from_secs(15),
+    )?;
+    Ok(started.elapsed().as_millis() as u64)
+}

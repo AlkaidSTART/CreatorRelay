@@ -1,5 +1,6 @@
 import { Checkbox } from "@/components/Checkbox";
-import { useEffect, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/Button";
 import { Plus } from "@/components/Icons";
 import { StatusText } from "@/components/StatusText";
@@ -45,9 +46,57 @@ export function AiProviderSettings() {
   const testProvider = useAiStore((state) => state.testProvider);
   const busyAction = useAiStore((state) => state.busyAction);
   const showToast = useUiStore((state) => state.showToast);
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, updateForm] = useState<FormState>(emptyForm);
   const [editing, setEditing] = useState(false);
   const [testResult, setTestResult] = useState<AiTestResult | null>(null);
+
+  const [models, setModels] = useState<string[]>([]);
+  const [pending, setPending] = useState("");
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const revision = useRef(0);
+  function setForm(next: React.SetStateAction<FormState>) {
+    const value = typeof next === "function" ? next(form) : next;
+    if (
+      typeof next !== "function" ||
+      value.baseUrl !== form.baseUrl ||
+      value.apiKey !== form.apiKey ||
+      value.model !== form.model
+    ) {
+      revision.current++;
+      setFeedback(null);
+      setPending("");
+      if (
+        typeof next !== "function" ||
+        value.baseUrl !== form.baseUrl ||
+        value.apiKey !== form.apiKey
+      )
+        setModels([]);
+    }
+    updateForm(value);
+  }
+  async function probe(action: "discover" | "test") {
+    const current = ++revision.current;
+    setPending(action);
+    setFeedback(null);
+    const input = { ...form, id: form.id || null };
+    try {
+      if (!isTauri()) throw new Error("请在桌面应用中发现或测试模型，浏览器预览不会发送密钥。");
+      if (action === "discover") {
+        setModels([]);
+        const list = await invoke<string[]>("discover_ai_models", { input });
+        if (current === revision.current) setModels(list);
+      } else {
+        const ms = await invoke<number>("test_ai_draft", { input });
+        if (current === revision.current)
+          setFeedback({ ok: true, message: form.model + " 连接成功 · " + ms + " ms" });
+      }
+    } catch (error) {
+      if (current === revision.current)
+        setFeedback({ ok: false, message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      if (current === revision.current) setPending("");
+    }
+  }
 
   useEffect(() => {
     void initialize();
@@ -94,14 +143,14 @@ export function AiProviderSettings() {
     <section className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-ink">
-          自带模型供应商（BYOK）
+          模型配置（{providers.length}）
         </h2>
         <Button
           variant="primary"
           size="sm"
           onClick={() => {
             setEditing(true);
-            setForm(emptyForm);
+            setForm({ ...emptyForm, isDefault: !providers.some((p) => p.isDefault) });
             setTestResult(null);
           }}
         >
@@ -134,16 +183,16 @@ export function AiProviderSettings() {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="truncate text-sm font-semibold text-ink">{provider.name}</span>
+                  <span className="truncate text-sm font-semibold text-ink">{provider.model}</span>
                   {provider.isDefault && (
-                    <span className="text-xs font-medium text-accent">默认</span>
+                    <span className="text-xs font-medium text-accent">当前默认</span>
                   )}
                   <StatusText tone={provider.configured ? "ok" : "warn"} variant="plain">
                     {provider.configured ? "钥匙串已配置" : "缺少 API Key"}
                   </StatusText>
                 </div>
                 <div className="mt-1 truncate text-xs text-ink-muted">
-                  {provider.baseUrl} · {provider.model}
+                  {provider.name} · {provider.baseUrl}
                 </div>
                 {provider.lastTestStatus && (
                   <div
@@ -160,7 +209,7 @@ export function AiProviderSettings() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={busyAction === `test:${provider.id}`}
+                  disabled={!!busyAction}
                   onClick={() => void handleTest(provider.id)}
                 >
                   {busyAction === `test:${provider.id}` ? "测试中" : "测试"}
@@ -168,10 +217,14 @@ export function AiProviderSettings() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={provider.isDefault || !provider.configured}
-                  onClick={() => void setDefaultProvider(provider.id)}
+                  disabled={!!busyAction || provider.isDefault || !provider.configured}
+                  onClick={async () => {
+                    await setDefaultProvider(provider.id);
+                    if (useAiStore.getState().defaultProvider()?.id === provider.id)
+                      updateForm((prev) => ({ ...prev, isDefault: prev.id === provider.id }));
+                  }}
                 >
-                  设为默认
+                  {provider.isDefault ? "使用中" : "切换为默认"}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => editProvider(provider)}>
                   编辑
@@ -180,6 +233,7 @@ export function AiProviderSettings() {
                   variant="ghost"
                   size="sm"
                   className="text-err"
+                  disabled={!!busyAction || (editing && form.id === provider.id)}
                   onClick={() => void deleteProvider(provider.id)}
                 >
                   删除
@@ -218,6 +272,7 @@ export function AiProviderSettings() {
                     setForm((current) => ({
                       ...current,
                       name: preset.label,
+                      apiKey: "",
                       baseUrl: preset.baseUrl,
                       model: preset.model,
                     }))
@@ -240,22 +295,6 @@ export function AiProviderSettings() {
                 value={form.name}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, name: event.target.value }))
-                }
-                required
-                className="w-full"
-              />
-            </div>
-
-            <div className="grid grid-cols-[120px_1fr] items-center gap-4">
-              <label htmlFor="ai-model" className="text-sm text-ink-secondary">
-                模型
-              </label>
-              <TextInput
-                id="ai-model"
-                size="md"
-                value={form.model}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, model: event.target.value }))
                 }
                 required
                 className="w-full"
@@ -296,9 +335,67 @@ export function AiProviderSettings() {
                 onChange={(event) =>
                   setForm((current) => ({ ...current, apiKey: event.target.value }))
                 }
-                placeholder={form.id ? "留空则保留现有 Key" : "sk-..."}
+                placeholder={form.id ? "地址不变可留空，更换地址需重新输入" : "sk-..."}
                 className="w-full"
               />
+            </div>
+
+            <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-4">
+              <label htmlFor="ai-model" className="pt-2 text-sm text-ink-secondary">
+                模型
+              </label>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TextInput
+                    id="ai-model"
+                    size="md"
+                    required
+                    maxLength={200}
+                    className="min-w-0 flex-1"
+                    placeholder="手动输入模型 ID 或从列表选择"
+                    value={form.model}
+                    onChange={(e) => setForm((prev) => ({ ...prev, model: e.target.value }))}
+                  />
+                  <Button
+                    disabled={!!pending || !form.baseUrl.trim()}
+                    onClick={() => void probe("discover")}
+                  >
+                    {pending === "discover" ? "发现中…" : "发现模型"}
+                  </Button>
+                  <Button
+                    disabled={!!pending || !form.baseUrl.trim() || !form.model.trim()}
+                    onClick={() => void probe("test")}
+                  >
+                    {pending === "test" ? "测试中…" : "测试模型"}
+                  </Button>
+                </div>
+                {models.length > 0 && (
+                  <select
+                    aria-label="发现的模型"
+                    className="w-full rounded-lg border border-line bg-transparent p-2 text-sm text-ink"
+                    value={models.includes(form.model) ? form.model : ""}
+                    onChange={(e) => setForm((prev) => ({ ...prev, model: e.target.value }))}
+                  >
+                    <option value="" disabled>
+                      发现 {models.length} 个模型，点击选择
+                    </option>
+                    {models.map((id) => (
+                      <option key={id} value={id}>
+                        {id}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div role="status" className="text-xs text-ink-muted">
+                  {feedback ? (
+                    <StatusText tone={feedback.ok ? "ok" : "err"} variant="plain">
+                      {feedback.message}
+                    </StatusText>
+                  ) : (
+                    "测试会发送一条简短请求，可能产生费用。无需先保存。"
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-[120px_1fr] items-center gap-4">
@@ -326,7 +423,7 @@ export function AiProviderSettings() {
             >
               取消
             </Button>
-            <Button type="submit" variant="primary" size="md" disabled={busyAction === "save"}>
+            <Button type="submit" variant="primary" size="md" disabled={!!busyAction || !!pending}>
               {busyAction === "save" ? "保存中..." : form.id ? "更新供应商" : "添加供应商"}
             </Button>
           </div>

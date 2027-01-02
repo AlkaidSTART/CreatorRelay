@@ -142,3 +142,33 @@ pub use service::{generate_with_vault, test_provider_with_vault};
 
 mod audit;
 pub use audit::{assert_secret_absent_from_path, audit_database_for_secret};
+
+pub(crate) fn draft_key(
+    conn: &rusqlite::Connection,
+    input: &AiProviderInput,
+    vault: &dyn crate::platforms::CredentialVault,
+) -> Result<String, String> {
+    let url = provider::normalize_base_url(&input.base_url)?;
+    if let Some(key) = input
+        .api_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
+    {
+        provider::validate_key(key)?;
+        return Ok(key.into());
+    }
+    let id = input
+        .id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .ok_or("请提供 API Key")?;
+    if provider::provider_record(conn, id)?.base_url != url {
+        return Err("更改 Base URL 后请重新输入 API Key".into());
+    }
+    vault
+        .get(&provider::secret_reference(id))?
+        .ok_or_else(|| "请提供 API Key".into())
+}
+
+pub(crate) use client::discover_models;

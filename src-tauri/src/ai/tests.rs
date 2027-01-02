@@ -342,3 +342,23 @@ fn engagement_generates_from_note_without_account_data() {
     assert!(request.contains("夏日路线") && request.contains("沿海骑行"));
     assert!(!request.contains("private-account") && !request.contains("private-author"));
 }
+
+#[test]
+fn draft_discovery_uses_bound_secret_without_mutating_saved_config() {
+    let conn = db();
+    let vault = MemoryVault::default();
+    let (url, server) = fixture_server(r#"{"data":[{"id":"b"},{"id":"a"},{"id":"a"},{}]}"#);
+    let saved = save_provider_with_vault(&conn, &input(&url, "fixture-key"), &vault).unwrap();
+    let mut draft = input(&url, "");
+    draft.id = Some(saved.id);
+    draft.model.clear();
+    let key = super::draft_key(&conn, &draft, &vault).unwrap();
+    assert_eq!(super::discover_models(&url, &key).unwrap(), ["a", "b"]);
+    let req = server.join().unwrap().to_lowercase();
+    assert!(req.starts_with("get /models ") && req.contains("authorization: bearer fixture-key"));
+    draft.base_url = "https://other.example".into();
+    assert!(super::draft_key(&conn, &draft, &vault).is_err());
+    draft.model = "new".into();
+    assert!(save_provider_with_vault(&conn, &draft, &vault).is_err());
+    assert_eq!(list_providers(&conn).unwrap()[0].model, "fixture-model");
+}

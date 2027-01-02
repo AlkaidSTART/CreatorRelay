@@ -156,12 +156,13 @@ pub fn save_provider_with_vault(
         .map(str::trim)
         .filter(|value| !value.is_empty());
     if let Some(key) = api_key {
-        if key.len() > MAX_API_KEY_LENGTH || key.chars().any(char::is_control) {
-            return Err("API Key 格式无效".to_string());
-        }
+        validate_key(key)?;
         vault.set(&secret_reference(&id), key)?;
     } else if existing.as_ref().is_none_or(|record| !record.has_secret) {
         return Err("请提供 API Key".to_string());
+    }
+    if api_key.is_none() && existing.as_ref().is_some_and(|r| r.base_url != base_url) {
+        return Err("更改 Base URL 后请重新输入 API Key".into());
     }
     let has_secret = if api_key.is_some() {
         1
@@ -178,7 +179,7 @@ pub fn save_provider_with_vault(
     if let Some(record) = existing {
         conn.execute(
             "UPDATE ai_providers SET name=?1, base_url=?2, model=?3, api_style=?4,
-                has_secret=?5, updated_at=?6 WHERE id=?7",
+                last_test_status=NULL, last_test_error=NULL, has_secret=?5, updated_at=?6 WHERE id=?7",
             params![name, base_url, model, api_style, has_secret, now, record.id],
         )
         .map_err(|e| e.to_string())?;
@@ -223,4 +224,11 @@ pub fn delete_provider_with_vault(
 
 pub fn keyring_vault() -> KeyringVault {
     KeyringVault
+}
+
+pub(super) fn validate_key(key: &str) -> Result<(), String> {
+    if key.len() > MAX_API_KEY_LENGTH || key.chars().any(char::is_control) {
+        return Err("API Key 格式无效".to_string());
+    }
+    Ok(())
 }
