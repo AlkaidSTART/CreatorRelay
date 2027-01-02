@@ -586,3 +586,21 @@ pub(super) fn handoff(
         notes: notes.to_string(),
     }
 }
+
+pub(crate) fn editor_url(id: &str, kind: ContentKind) -> Result<String, String> {
+    let p = platform(id)?;
+    (p.stage_url)(&(p.profile)(), kind).map(str::to_owned)
+}
+
+pub(crate) fn published_link(id: &str, href: &str) -> Option<(String, String)> {
+    let url = url::Url::parse(href).ok()?;
+    let video = url
+        .query_pairs()
+        .find(|(k, _)| k == "v")
+        .map(|(_, v)| v.into_owned());
+    let (key, item) = live::work(
+        &(platform(id).ok()?.profile)(),
+        &json!({"title":"receipt","url":href,"videoId":video}),
+    )?;
+    Some((key.split_once(':')?.1.into(), item["url"].as_str()?.into()))
+}

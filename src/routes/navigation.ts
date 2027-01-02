@@ -210,7 +210,7 @@ export const PRD_ROUTES: RouteMeta[] = [
     icon: ShieldCheck,
     availability: "available",
     milestone: "M8",
-    hint: "审查平台准入矩阵、账号级能力降级与合约兼容性",
+    hint: "配置小红书推荐流互动，查看平台准入与兼容性",
   },
   {
     id: "settings-diagnostics",

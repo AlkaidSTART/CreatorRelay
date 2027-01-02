@@ -102,7 +102,7 @@ pub(super) fn slug(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
 
-fn work(profile: &PlatformMcpProfile, link: &Value) -> Option<(String, Value)> {
+pub(super) fn work(profile: &PlatformMcpProfile, link: &Value) -> Option<(String, Value)> {
     let title = link["title"].as_str()?.trim();
     let url = Url::parse(link["url"].as_str()?).ok()?;
     if title.is_empty()

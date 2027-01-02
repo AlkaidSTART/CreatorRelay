@@ -1,7 +1,7 @@
 use crate::app::AppState;
 use crate::content;
 use crate::workspace::settings::require_active_workspace;
-use tauri::{ipc::Response, State};
+use tauri::{State, ipc::Response};
 
 async fn run_blocking<T, F>(f: F) -> Result<T, String>
 where
@@ -80,8 +80,9 @@ pub(crate) async fn read_content_asset(
     state: State<'_, AppState>,
 ) -> Result<Response, String> {
     let workspace = require_active_workspace(&state)?;
-    let asset = run_blocking(move || content::read_content_asset(&workspace, &package_id, &asset_id))
-        .await?;
+    let asset =
+        run_blocking(move || content::read_content_asset(&workspace, &package_id, &asset_id))
+            .await?;
     Ok(Response::new(asset.bytes))
 }
 
@@ -93,8 +94,10 @@ pub(crate) async fn derive_content_package(
     state: State<'_, AppState>,
 ) -> Result<content::ContentPackage, String> {
     let workspace = require_active_workspace(&state)?;
-    run_blocking(move || content::derive_content_package(&workspace, &source_id, target_kind, title))
-        .await
+    run_blocking(move || {
+        content::derive_content_package(&workspace, &source_id, target_kind, title)
+    })
+    .await
 }
 
 #[tauri::command]

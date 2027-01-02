@@ -128,3 +128,49 @@ pub(crate) fn check_browser_cover(
     }
     Ok(())
 }
+
+pub(crate) fn browser_kind(platform: &str, kind: &str) -> bool {
+    match platform {
+        "xiaohongshu" => kind == "imageText",
+        "csdn" | "zhihu" | "juejin" => matches!(kind, "article" | "imageArticle"),
+        "douyin" => matches!(kind, "video" | "imageText"),
+        "youtube" | "kuaishou" => kind == "video",
+        "bilibili" => matches!(kind, "video" | "article" | "imageArticle"),
+        "weibo" => matches!(kind, "imageText" | "article"),
+        "wechat" => matches!(kind, "article" | "imageArticle" | "imageText" | "video"),
+        _ => false,
+    }
+}
+
+pub(crate) fn browser_files(
+    conn: &Connection,
+    workspace: &Path,
+    id: &str,
+) -> Result<Vec<Vec<std::path::PathBuf>>, String> {
+    let task = publish::task_record(conn, id)?;
+    let mut source = publish::validate_source_unchanged(workspace, &task)?;
+    if source.tags != task.tags()? || !browser_kind(&task.platform_id, task.content_kind.as_str()) {
+        return Err("内容形态或标签已变化，请重新生成任务".into());
+    }
+    source.media.sort_by_key(|a| a.order);
+    let mut groups = vec![vec![], vec![]];
+    for (i, assets) in [source.media, source.cover.into_iter().collect()]
+        .into_iter()
+        .enumerate()
+    {
+        for a in assets {
+            let path = content::publishing_asset(
+                workspace,
+                matches!(task.source_type, PublishSourceType::PlatformDraft),
+                &task.source_id,
+                &a.file,
+            )?;
+            if a.byte_size == 0 || path.metadata().map_err(|e| e.to_string())?.len() != a.byte_size
+            {
+                return Err("发布素材已变化".into());
+            }
+            groups[i].push(path);
+        }
+    }
+    Ok(groups)
+}

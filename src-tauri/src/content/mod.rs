@@ -198,3 +198,17 @@ mod tests;
 
 pub use drafts::*;
 pub use package::*;
+
+pub(crate) fn publishing_asset(
+    workspace: &std::path::Path,
+    draft: bool,
+    id: &str,
+    file: &str,
+) -> Result<std::path::PathBuf, String> {
+    let dir = if draft {
+        paths::draft_directory(workspace, id)?
+    } else {
+        paths::package_directory(workspace, id)?
+    };
+    package::validate_asset_path(&dir, file)
+}

@@ -83,14 +83,18 @@ pub(crate) fn claim_browser_submission(
     uid: &str,
 ) -> Result<(), String> {
     let tx = conn.transaction().map_err(|e| e.to_string())?;
+    let task = task_record(&tx, id)?;
+    if !crate::operations::browser_kind(&task.platform_id, task.content_kind.as_str()) {
+        return Err("不支持此发布形态".into());
+    }
     let n=tx.execute("UPDATE publish_tasks SET error_code='RESULT_UNCERTAIN',
-        error_message='提交结果待核对，请先查看小红书笔记管理，切勿重复发布',
+        error_message='提交结果待核对，请先查看平台作品管理，切勿重复发布',
         next_action='verify_browser_submission', attempt_count=attempt_count+1,updated_at=?1
         WHERE id=?2 AND content_version=?3 AND account_id=?4 AND status='NEEDS_MANUAL_ACTION'
-        AND platform_id='xiaohongshu' AND content_kind='imageText' AND execution_mode='manual'
+        AND execution_mode='manual'
         AND next_action='browser_publish' AND confirmed_at IS NOT NULL
         AND scheduled_at IS NULL AND is_paused=0 AND error_code IS NULL AND coalesce(external_id,'')=''
-        AND EXISTS(SELECT 1 FROM platform_accounts WHERE id=?4 AND uid=?5 AND uid<>'' AND enabled=1 AND platform_id='xiaohongshu')",
+        AND EXISTS(SELECT 1 FROM platform_accounts WHERE id=?4 AND uid=?5 AND uid<>'' AND enabled=1 AND platform_id=publish_tasks.platform_id)",
         params![Utc::now().to_rfc3339(),id,version,account,uid]).map_err(|e|e.to_string())?;
     if n != 1 {
         return Err("任务或账号已变化，或已经提交，请核对结果".into());
@@ -99,7 +103,7 @@ pub(crate) fn claim_browser_submission(
         &tx,
         id,
         "BROWSER_SUBMIT_CONFIRMED",
-        "已确认小红书图文提交，等待平台回执",
+        "已确认浏览器提交，等待平台回执",
     )?;
     tx.commit().map_err(|e| e.to_string())
 }
@@ -109,13 +113,21 @@ pub(crate) fn record_browser_receipt(
     id: &str,
     note: &str,
 ) -> Result<(), String> {
-    if note.len() != 24 || !note.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("无效的小红书作品 ID".into());
-    }
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     let task = task_record(&tx, id)?;
-    if task.platform_id != "xiaohongshu"
-        || task.error_code.as_deref() != Some("RESULT_UNCERTAIN")
+    let (external_id, url) = if task.platform_id == "xiaohongshu" {
+        if note.len() != 24 || !note.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err("无效的小红书作品 ID".into());
+        }
+        (
+            note.to_owned(),
+            format!("https://www.xiaohongshu.com/explore/{note}"),
+        )
+    } else {
+        crate::mcp::platform_mcp::published_link(&task.platform_id, note)
+            .ok_or("无法验证平台作品链接")?
+    };
+    if task.error_code.as_deref() != Some("RESULT_UNCERTAIN")
         || task.next_action.as_deref() != Some("verify_browser_submission")
     {
         return Err("任务状态变化，请人工核对结果".into());
@@ -124,8 +136,8 @@ pub(crate) fn record_browser_receipt(
         &tx,
         id,
         &ManualCompletionInput {
-            external_id: Some(note.into()),
-            external_url: Some(format!("https://www.xiaohongshu.com/explore/{note}")),
+            external_id: Some(external_id),
+            external_url: Some(url),
         },
         "browser",
     )?;
