@@ -90,7 +90,12 @@ pub(crate) fn discover_models(base_url: &str, key: &str) -> Result<Vec<String>, 
         .iter()
         .filter_map(|item| item["id"].as_str())
         .map(str::trim)
-        .filter(|id| !id.is_empty() && id.chars().count() <= 200 && !id.contains(key))
+        .filter(|id| {
+            !id.is_empty()
+                && id.chars().count() <= 200
+                && *id != key
+                && (key.len() < 8 || !id.contains(key))
+        })
         .map(String::from)
         .collect();
     models.sort();

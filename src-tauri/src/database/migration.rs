@@ -45,6 +45,7 @@ pub(super) fn migrate_to_version(
             .map_err(|_| format!("无法开始 schema v{version} 迁移事务"))?;
         tx.execute_batch(migration_sql(version)?)
             .map_err(|error| format!("schema v{version} 迁移失败：{error}"))?;
+        if version == 11 { crate::operations::backfill_versions(&tx)?; }
         tx.execute(
             "INSERT INTO schema_migrations(version, applied_at) VALUES(?1, ?2)",
             params![version, Utc::now().to_rfc3339()],
@@ -78,6 +79,7 @@ fn migration_sql(version: i64) -> Result<&'static str, String> {
         6 => Ok(include_str!("migrations/006.sql")),
         7 => Ok(include_str!("migrations/007.sql")),
         8 => Ok(include_str!("migrations/008.sql")),
+        11 => Ok(include_str!("migrations/011.sql")),
         10 => Ok(include_str!("migrations/010.sql")),
         9 => Ok(include_str!("migrations/009.sql")),
         _ => Err(format!("没有定义 schema v{version} 的迁移脚本")),
